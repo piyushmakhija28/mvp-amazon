@@ -11,7 +11,7 @@
 - Admin product/order/user operations, category assignment from the seeded catalog (categories are read-only), stock warnings, COD collection audit, period revenue/order/customer analytics, order-status breakdown, and top-selling products.
 - Responsive Angular routes, product cards, profile/cart/checkout/order screens, and a guarded admin workspace.
 
-The catalog minimum-discount filter is implemented across the backend query/API and storefront filter state. Final full H2/PostgreSQL reruns are in progress before marking its cross-database verification complete.
+The catalog minimum-discount filter is implemented across the backend query/API and storefront filter state; its API and persistence changes are included in the latest passing full H2 and PostgreSQL suites.
 
 ## Confirmed functional gaps
 
@@ -35,13 +35,12 @@ The catalog minimum-discount filter is implemented across the backend query/API 
 
 ## Recommended sequence
 
-1. Finish full H2 and fresh-PostgreSQL verification of the discount filter and latest analytics changes.
-2. Implement shipment/tracking plus customer order notifications so shipped/delivered statuses have real customer-visible events.
-3. Add category administration, then a return request/admin processing state machine with item-level quantity/refund/restock rules. Test retries, partial returns, over-refund, duplicate webhooks, and already-cancelled/refunded lines on both database engines.
-4. Add server-authoritative promotions and a checkout quote; never calculate payable discounts only in Angular.
-5. Add reason-coded inventory adjustments with concurrency protection and audit trail; then supplier receiving/purchase orders if needed.
-6. Add product variants and structured attributes before promising apparel-style size/color filtering; add brand filter and best-selling sort to the current catalog.
-7. Add review moderation and customer support workflows; then consent-aware session analytics, exports, and customer segmentation.
+1. Implement shipment/tracking plus customer order notifications so shipped/delivered statuses have real customer-visible events.
+2. Add category administration, then a return request/admin processing state machine with item-level quantity/refund/restock rules. Test retries, partial returns, over-refund, duplicate webhooks, and already-cancelled/refunded lines on both database engines.
+3. Add server-authoritative promotions and a checkout quote; never calculate payable discounts only in Angular.
+4. Add reason-coded inventory adjustments with concurrency protection and audit trail; then supplier receiving/purchase orders if needed.
+5. Add product variants and structured attributes before promising apparel-style size/color filtering; add brand filter and best-selling sort to the current catalog.
+6. Add review moderation and customer support workflows; then consent-aware session analytics, exports, and customer segmentation.
 
 ## Research references
 
