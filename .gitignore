@@ -1,0 +1,33 @@
+# Local database files and runtime logs
+/data/
+/backend/data/
+*.mv.db
+*.trace.db
+*.lock.db
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# Java build output
+/backend/target/
+
+# Angular dependencies and generated output
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.angular/cache/
+/frontend/coverage/
+/frontend/test-results/
+
+# Local credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+/backend/src/main/resources/application-local.yml
+/backend/src/main/resources/application-local.properties
+
+# IDE and operating-system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

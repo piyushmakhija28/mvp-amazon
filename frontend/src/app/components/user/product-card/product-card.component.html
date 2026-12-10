@@ -1,0 +1,70 @@
+<article class="product-card">
+  <div class="card-media">
+    <a [routerLink]="['/products', product().id]" class="media-link" [attr.aria-label]="'View ' + product().title">
+      @if (product().imageUrl && failedImageUrl() !== product().imageUrl) {
+        <img [src]="product().imageUrl" [alt]="product().title" width="400" height="400" loading="lazy" decoding="async" (error)="handleImageError()" />
+      } @else {
+        <span class="image-fallback" aria-hidden="true"><span class="fallback-mark">◇</span><span>Image unavailable</span></span>
+      }
+    </a>
+    <button
+      type="button"
+      class="wishlist-btn"
+      [class.active]="inWishlist()"
+      [attr.aria-pressed]="inWishlist()"
+      [attr.aria-label]="inWishlist() ? 'Remove ' + product().title + ' from wishlist' : 'Save ' + product().title + ' to wishlist'"
+      (click)="onToggleWishlist()">
+      <span aria-hidden="true">@if (inWishlist()) { &#9829; } @else { &#9825; }</span>
+    </button>
+    @if (product().discountPercent > 0) {
+      <span class="discount-badge tabular-nums">{{ product().discountPercent }}% off</span>
+    }
+  </div>
+
+  <div class="card-body">
+    @if (product().brand) {
+      <span class="brand-label">{{ product().brand }}</span>
+    }
+
+    <a [routerLink]="['/products', product().id]" class="product-title">
+      {{ product().title }}
+    </a>
+
+    @if (product().reviewCount > 0) {
+      <div class="rating-line" [attr.aria-label]="product().averageRating + ' out of 5 stars, ' + product().reviewCount + ' reviews'">
+        <app-star-rating [rating]="product().averageRating" [reviewCount]="product().reviewCount" />
+      </div>
+    } @else {
+      <span class="no-reviews">No reviews yet</span>
+    }
+
+    <div class="price-row tabular-nums">
+      <span class="current-price">{{ product().price | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+      @if (product().mrp > product().price) {
+        <span class="mrp-price"><span class="sr-only">List price </span>{{ product().mrp | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+      }
+    </div>
+
+    <div class="meta-row">
+      @if (product().isPrimeEligible) {
+        <span class="badge member-eligible">Eligible for member benefits</span>
+      }
+      @if (product().availableStockQuantity > 5) {
+        <span class="badge badge-success">In Stock</span>
+      } @else if (product().availableStockQuantity > 0) {
+        <span class="badge badge-warning">Only {{ product().availableStockQuantity }} left</span>
+      } @else {
+        <span class="badge badge-error">Out of Stock</span>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary add-cart-btn"
+      [disabled]="product().availableStockQuantity <= 0 || addingToCart()"
+      [attr.aria-busy]="addingToCart()"
+      (click)="onAddToCart()">
+      @if (addingToCart()) { Adding to cart… } @else { {{ product().availableStockQuantity > 0 ? 'Add to Cart' : 'Unavailable' }} }
+    </button>
+  </div>
+</article>

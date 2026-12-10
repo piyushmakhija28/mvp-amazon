@@ -1,0 +1,126 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../dto/admin/admin-dashboard.dto';
+import type {
+  OrderDto,
+  CodCollectionDto,
+  OrderStatus,
+  OrderSummaryDto,
+  PageDto,
+  ProductDto,
+  UserDto,
+  UserSummaryDto
+} from '../../dto/shared';
+import type { OrderStatusUpdateForm } from '../../forms/admin/order-status.form';
+import type { CodCollectionForm } from '../../forms/admin/cod-collection.form';
+import type { ProductCreateForm, ProductUpdateForm } from '../../forms/admin/product.form';
+import type { UserRoleUpdateForm } from '../../forms/shared/auth.form';
+import { ApiClientService } from '../shared/api-client.service';
+
+/**
+ * Provides administrator dashboard metrics, product CRUD, order fulfillment, and user management.
+ */
+@Injectable({ providedIn: 'root' })
+export class AdminService {
+  private readonly api = inject(ApiClientService);
+
+  /**
+   * Retrieves aggregate revenue, order, product, and user KPI metrics.
+   *
+   * @returns Observable emitting the admin dashboard DTO
+   */
+  getDashboard(): Observable<AdminDashboardDto> {
+    return this.api.get<AdminDashboardDto>('/admin/dashboard');
+  }
+
+  /** Retrieves real period-based sales and order analytics for the selected dashboard range. */
+  getDashboardAnalytics(range: '7d' | '30d' | '12m' = '30d'): Observable<AdminDashboardAnalyticsDto> {
+    return this.api.get<AdminDashboardAnalyticsDto>('/admin/dashboard/analytics', { range });
+  }
+
+  /** Lists active and archived catalog entries; omit active to include both states. */
+  listProducts(active?: boolean, page = 0, size = 50): Observable<PageDto<ProductDto>> {
+    return this.api.get<PageDto<ProductDto>>('/admin/products', { active, page, size });
+  }
+
+  /**
+   * Creates a new product in the catalog.
+   *
+   * @param form - New product creation payload
+   * @returns Observable emitting the created product DTO
+   */
+  createProduct(form: ProductCreateForm): Observable<ProductDto> {
+    return this.api.post<ProductDto, ProductCreateForm>('/admin/products', form);
+  }
+
+  /**
+   * Updates an existing catalog product.
+   *
+   * @param productId - Product identifier
+   * @param form - Updated product fields
+   * @returns Observable emitting the updated product DTO
+   */
+  updateProduct(productId: number, form: ProductUpdateForm): Observable<ProductDto> {
+    return this.api.put<ProductDto, ProductUpdateForm>(`/admin/products/${productId}`, form);
+  }
+
+  /**
+   * Archives or soft-deletes a product from the catalog.
+   *
+   * @param productId - Product identifier
+   * @returns Observable completing when deleted
+   */
+  deleteProduct(productId: number): Observable<void> {
+    return this.api.delete<void>(`/admin/products/${productId}`);
+  }
+
+  /**
+   * Lists paginated platform orders with an optional status filter.
+   *
+   * @param status - Optional order status filter
+   * @param page - Zero-based page index
+   * @param size - Page size
+   * @returns Observable emitting paginated order summaries
+   */
+  listOrders(status?: OrderStatus, page = 0, size = 20): Observable<PageDto<OrderSummaryDto>> {
+    return this.api.get<PageDto<OrderSummaryDto>>('/admin/orders', { status, page, size });
+  }
+
+  /**
+   * Updates an order's fulfillment status and records a timeline entry.
+   *
+   * @param orderId - Order identifier
+   * @param form - New order status and optional note
+   * @returns Observable emitting the updated order DTO
+   */
+  updateOrderStatus(orderId: number, form: OrderStatusUpdateForm): Observable<OrderDto> {
+    return this.api.patch<OrderDto, OrderStatusUpdateForm>(`/admin/orders/${orderId}/status`, form);
+  }
+
+  /** Records delivered COD cash collection with a server-authenticated admin audit identity. */
+  recordCodCollection(orderId: number, form: CodCollectionForm): Observable<CodCollectionDto> {
+    return this.api.post<CodCollectionDto, CodCollectionForm>(`/admin/orders/${orderId}/cod-collection`, form);
+  }
+
+  /**
+   * Lists paginated registered platform users.
+   *
+   * @param page - Zero-based page index
+   * @param size - Page size
+   * @returns Observable emitting paginated user summaries
+   */
+  listUsers(page = 0, size = 20): Observable<PageDto<UserSummaryDto>> {
+    return this.api.get<PageDto<UserSummaryDto>>('/admin/users', { page, size });
+  }
+
+  /**
+   * Updates a user's authorization role or active enabled state.
+   *
+   * @param userId - User identifier
+   * @param form - Updated role or enabled flag
+   * @returns Observable emitting the updated user DTO
+   */
+  updateUserRole(userId: number, form: UserRoleUpdateForm): Observable<UserDto> {
+    return this.api.patch<UserDto, UserRoleUpdateForm>(`/admin/users/${userId}/role`, form);
+  }
+}

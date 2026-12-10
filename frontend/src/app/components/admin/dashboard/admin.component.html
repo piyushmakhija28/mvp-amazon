@@ -1,0 +1,434 @@
+﻿<div class="container-app admin-page">
+  <header class="workspace-header dashboard-toolbar">
+    <div class="workspace-heading">
+      <p class="page-kicker">Marketlane / Store operations</p>
+      <h1>Operations overview</h1>
+    </div>
+    <div class="workspace-header-actions">
+      <span class="scope-label">All store activity</span>
+      @if (dashboard(); as store) { <button type="button" class="btn btn-secondary stock-shortcut" (click)="openSection('products')" [attr.aria-label]="'Review ' + store.lowStockProducts + ' low-stock products'">Low stock <span>{{ store.lowStockProducts }}</span></button> }
+      <button type="button" class="btn btn-primary add-product-shortcut" (click)="activeTab.set('products'); openNewProductForm()">+ Add product</button>
+      <button type="button" class="btn btn-secondary refresh-button" (click)="refreshOverview()" aria-label="Refresh store data">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5M4 17v-5h5"></path><path d="M5.8 9a7 7 0 0 1 11.7-2L20 9M4 15l2.5 2a7 7 0 0 0 11.7-2"></path></svg>
+        Refresh data
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace-layout">
+    <aside class="operations-sidebar" aria-label="Store workspace navigation">
+      <details class="sidebar-details" open>
+        <summary class="sidebar-summary"><span>Store workspace</span><span class="sidebar-chevron" aria-hidden="true">⌄</span></summary>
+        <nav class="operations-nav" role="tablist" aria-label="Store operations" aria-orientation="vertical">
+      <span class="nav-group-label" role="presentation" aria-hidden="true">Overview</span>
+      <button id="admin-tab-overview" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'overview'" [attr.aria-selected]="activeTab() === 'overview'" [attr.aria-controls]="'admin-panel-overview'" [attr.tabindex]="activeTab() === 'overview' ? 0 : -1" (keydown)="onTabKeydown($event, 'overview')" (click)="openOverview()">
+        <span class="nav-item-icon overview-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1"></rect><rect x="13.5" y="3.5" width="7" height="4" rx="1"></rect><rect x="13.5" y="10.5" width="7" height="10" rx="1"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1"></rect></svg></span>
+        <span>Overview</span>
+      </button>
+      <span class="nav-group-label" role="presentation" aria-hidden="true">Store management</span>
+      <button id="admin-tab-products" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'products'" [attr.aria-selected]="activeTab() === 'products'" [attr.aria-controls]="'admin-panel-products'" [attr.tabindex]="activeTab() === 'products' ? 0 : -1" (keydown)="onTabKeydown($event, 'products')" (click)="activeTab.set('products')">
+        <span class="nav-item-icon inventory-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"></path><path d="m4.5 7.7 7.5 4.4 7.5-4.4M12 12.2V21"></path></svg></span>
+        <span>Products &amp; inventory</span>
+        @if (dashboard()?.lowStockProducts) { <span class="nav-count nav-count-warning">{{ dashboard()?.lowStockProducts }}</span> }
+      </button>
+      <span class="nav-group-label nav-group-spaced" role="presentation" aria-hidden="true">Fulfillment</span>
+      <button id="admin-tab-orders" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'orders'" [attr.aria-selected]="activeTab() === 'orders'" [attr.aria-controls]="'admin-panel-orders'" [attr.tabindex]="activeTab() === 'orders' ? 0 : -1" (keydown)="onTabKeydown($event, 'orders')" (click)="activeTab.set('orders')">
+        <span class="nav-item-icon orders-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4zM8 9h8M8 13h5"></path></svg></span>
+        <span>Orders &amp; fulfillment</span>
+        @if (dashboard()?.pendingOrders) { <span class="nav-count">{{ dashboard()?.pendingOrders }}</span> }
+      </button>
+      <span class="nav-group-label nav-group-spaced" role="presentation" aria-hidden="true">People</span>
+      <button id="admin-tab-users" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'users'" [attr.aria-selected]="activeTab() === 'users'" [attr.aria-controls]="'admin-panel-users'" [attr.tabindex]="activeTab() === 'users' ? 0 : -1" (keydown)="onTabKeydown($event, 'users')" (click)="activeTab.set('users')">
+        <span class="nav-item-icon customers-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 19c.5-3.3 2.4-5 5.5-5s5 1.7 5.5 5M16 5.5a3 3 0 0 1 0 5.8M17 14c2.1.6 3.3 2.2 3.6 5"></path></svg></span>
+        <span>User accounts</span>
+      </button>
+        </nav>
+      </details>
+    </aside>
+
+    <div class="workspace-content">
+
+    <section id="admin-panel-overview" class="overview-panel" role="tabpanel" aria-labelledby="admin-tab-overview" tabindex="0" [hidden]="activeTab() !== 'overview'">
+      @if (activeTab() === 'overview') {
+      @if (dashboard(); as kpi) {
+        @if (dashboardError()) {
+          <div class="refresh-alert" role="alert"><span>{{ dashboardError() }} The figures may be out of date.</span><button type="button" class="btn btn-secondary" (click)="refreshOverview()">Try again</button></div>
+        } @else if (dashboardLoading()) { <p class="refresh-status" role="status">Refreshing store data…</p> }
+
+        <section class="kpi-grid" aria-label="Store performance totals">
+          <article class="kpi-card revenue-kpi"><span class="kpi-label">Revenue</span><strong class="kpi-value tabular-nums">{{ (analytics()?.revenue?.current ?? kpi.totalRevenue) | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>@if (analytics(); as data) { @if (data.revenue.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.revenue.changePercent < 0">{{ data.revenue.changePercent > 0 ? '+' : '' }}{{ data.revenue.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">No comparable baseline</span> } } @else { <span class="kpi-note">All-time captured</span> }</article>
+          <article class="kpi-card"><span class="kpi-label">Orders</span><strong class="kpi-value tabular-nums">{{ analytics()?.orders?.current ?? kpi.totalOrders }}</strong>@if (analytics(); as data) { @if (data.orders.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.orders.changePercent < 0">{{ data.orders.changePercent > 0 ? '+' : '' }}{{ data.orders.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">No comparable baseline</span> } } @else { <span class="kpi-note">{{ kpi.pendingOrders }} in progress</span> }</article>
+          <article class="kpi-card conversion-kpi"><span class="kpi-label">Conversion</span>@if (analytics(); as data) { @if (data.conversionTrackingAvailable && data.conversionRatePercent !== null) { <strong class="kpi-value">{{ data.conversionRatePercent }}%</strong><span class="kpi-note">For selected period</span> } @else { <strong class="kpi-unavailable">Not tracked</strong><span class="kpi-note">Conversion tracking isn’t available for this store.</span> } } @else { <strong class="kpi-unavailable">Not tracked</strong><span class="kpi-note">Conversion tracking isn’t available for this store.</span> }</article>
+          <article class="kpi-card"><span class="kpi-label">{{ analytics() ? 'Active customers' : 'User accounts' }}</span><strong class="kpi-value tabular-nums">{{ analytics()?.activeCustomers?.current ?? kpi.totalUsers }}</strong>@if (analytics(); as data) { @if (data.activeCustomers.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.activeCustomers.changePercent < 0">{{ data.activeCustomers.changePercent > 0 ? '+' : '' }}{{ data.activeCustomers.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">No comparable baseline</span> } } @else { <span class="kpi-note">All user accounts</span> }</article>
+        </section>
+
+        <div class="analytics-toolbar" aria-label="Analytics period">
+          <label for="admin-analytics-range">Reporting period</label>
+          <select id="admin-analytics-range" [ngModel]="analyticsRange()" (ngModelChange)="setAnalyticsRange($event)">
+            <option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="12m">Last 12 months</option>
+          </select>
+          @if (analytics(); as data) { <span class="period-note">From {{ data.periodStart | date: 'mediumDate' }} through exclusive end {{ data.periodEndExclusive | date: 'mediumDate' }} ({{ data.timezone }})</span> }
+        </div>
+
+        <section class="dashboard-grid" aria-label="Store analytics and operations">
+          @if (analytics(); as data) {
+            <article class="workspace-card card revenue-series-panel span-8" aria-labelledby="revenue-series-title">
+              <div class="section-heading"><div><span class="section-kicker">Revenue</span><h2 id="revenue-series-title">Captured revenue by period</h2></div>
+                @if (data.revenue.changePercent !== null) { <span class="change-note">{{ data.revenue.changePercent }}% vs previous period</span> }
+              </div>
+              @if (data.series.length > 0) {
+                <div class="series-chart" role="img" [attr.aria-label]="'Captured revenue series for ' + data.range + ', values scaled to period revenue'">
+                  @for (point of data.series; track point.bucketStart) {
+                    <div class="series-column"><span class="series-bar" [style.height.%]="data.revenue.current > 0 ? point.capturedRevenue / data.revenue.current * 100 : 0"></span><span class="series-label">{{ point.label }}</span></div>
+                  }
+                </div>
+                <table class="sr-only"><caption>Captured revenue by period</caption><thead><tr><th>Period</th><th>Captured revenue</th><th>Orders</th></tr></thead><tbody>@for (point of data.series; track point.bucketStart) { <tr><td>{{ point.label }}</td><td>{{ point.capturedRevenue | currency: 'INR' }}</td><td>{{ point.orders }}</td></tr> }</tbody></table>
+              } @else { <p class="panel-empty">No revenue activity for this period.</p> }
+            </article>
+
+            <article class="workspace-card card order-status-panel span-4" aria-labelledby="order-status-title">
+              <div class="section-heading"><div><span class="section-kicker">Fulfillment</span><h2 id="order-status-title">Order status</h2></div></div>
+              @if (data.orderStatuses.length > 0) {
+                <ul class="status-list">@for (status of data.orderStatuses; track status.status) {
+                  <li><span>{{ status.status }}</span><strong>{{ status.count }}</strong></li>
+                }</ul>
+              } @else { <p class="panel-empty">No orders in this period.</p> }
+            </article>
+
+            <article class="workspace-card card inventory-watch span-4" aria-labelledby="inventory-watch-title">
+              <div class="section-heading"><div><span class="section-kicker">Inventory</span><h2 id="inventory-watch-title">Stock watch <span class="count-pill">{{ kpi.lowStockProducts }}</span></h2></div><button type="button" class="text-action" (click)="openSection('products')">Manage</button></div>
+              @if (kpi.lowStockProductList.length === 0) { <p class="panel-empty">All active products are above the low-stock threshold.</p> } @else {
+                <div class="table-wrap" role="region" aria-label="Low-stock products table. Scroll to view all columns." tabindex="0"><table class="data-table inventory-table"><thead><tr><th scope="col">SKU</th><th scope="col">Product</th><th scope="col">Available</th><th scope="col">Status</th></tr></thead><tbody>@for (product of kpi.lowStockProductList; track product.id) {
+                  <tr><td class="tabular-nums">{{ product.sku }}</td><td><strong>{{ product.title }}</strong></td><td class="tabular-nums">{{ product.availableStockQuantity }}</td><td><span class="badge" [class.badge-warning]="product.availableStockQuantity > 0" [class.badge-error]="product.availableStockQuantity === 0">{{ product.availableStockQuantity === 0 ? 'Out of stock' : product.availableStockQuantity <= 2 ? 'Critical' : 'Low' }}</span></td></tr>
+                }</tbody></table></div>
+                @if (kpi.lowStockProducts > kpi.lowStockProductList.length) { <p class="data-window-note">Showing {{ kpi.lowStockProductList.length }} of {{ kpi.lowStockProducts }} low-stock products.</p> }
+              }
+            </article>
+
+            <article class="workspace-card card conversion-panel span-4" aria-labelledby="conversion-title">
+              <div class="section-heading"><div><span class="section-kicker">Customer journey</span><h2 id="conversion-title">Conversion rate</h2></div></div>
+              @if (data.conversionTrackingAvailable && data.conversionRatePercent !== null) { <strong class="conversion-value">{{ data.conversionRatePercent }}%</strong> }
+          @else { <strong class="conversion-unavailable">Not tracked</strong><p class="panel-empty">Conversion tracking isn’t available for this store.</p> }
+            </article>
+
+            <article class="workspace-card card top-products-panel span-4" aria-labelledby="top-products-title">
+              <div class="section-heading"><div><span class="section-kicker">Merchandising</span><h2 id="top-products-title">Top products</h2></div></div>
+              @if (data.topProducts.length > 0) {
+                <div class="table-wrap" role="region" aria-label="Top products table. Scroll to view all columns." tabindex="0"><table class="data-table top-products-table"><thead><tr><th scope="col">Product</th><th scope="col">Units sold</th><th scope="col">Revenue</th></tr></thead><tbody>@for (product of data.topProducts.slice(0, 5); track product.productId) {
+                  <tr><td><strong>{{ product.title }}</strong><small class="payment-summary">{{ product.sku }} · {{ product.categoryName || 'Uncategorized' }}</small></td><td class="tabular-nums">{{ product.unitsSold }}</td><td class="tabular-nums">{{ product.revenue | currency: 'INR' : 'symbol' : '1.0-0' }}</td></tr>
+                }</tbody></table></div>
+              } @else { <p class="panel-empty">No product sales are recorded for this period.</p> }
+            </article>
+          } @else if (analyticsLoading()) {
+            <article class="workspace-card card analytics-empty span-8" role="status"><h2>Loading analytics</h2><p>Period metrics are being retrieved.</p></article>
+          } @else {
+            <article class="workspace-card card analytics-empty span-8" role="alert"><h2>Analytics unavailable</h2><p>{{ analyticsError() || 'Period metrics could not be loaded. Existing store totals remain available above.' }}</p><button type="button" class="btn btn-secondary" (click)="refreshOverview()">Try again</button></article>
+          }
+
+          <article class="workspace-card card recent-orders-panel span-12">
+            <div class="section-heading"><div><span class="section-kicker">Fulfillment</span><h2>Recent orders</h2></div><button type="button" class="text-action" (click)="openSection('orders')">View all orders</button></div>
+            @if (ordersLoading()) { <p role="status" class="state-message">Loading recent orders…</p> }
+            @else if (ordersError()) { <div role="alert" class="state-message state-error"><p>Recent orders could not be loaded.</p><button type="button" class="text-action" (click)="refreshOverview()">Try again</button></div> }
+            @else {
+                <div class="table-wrap recent-orders-wrap" role="region" aria-label="Recent orders table. Scroll to view all columns." tabindex="0"><table class="data-table recent-orders-table"><thead><tr><th scope="col">Order and customer</th><th scope="col">Product</th><th scope="col">Placed</th><th scope="col">Payment</th><th scope="col">Status</th><th scope="col">Total</th><th scope="col">Action</th></tr></thead><tbody>
+                @for (ord of orders().slice(0, 5); track ord.id) {
+                  <tr>
+                    <td><strong>{{ ord.orderNumber }}</strong><small class="payment-summary">{{ ord.customerName || 'Customer name unavailable' }}</small></td>
+                    <td><div class="order-item-preview">@if (ord.primaryItemImageUrl) { <img [src]="ord.primaryItemImageUrl" [alt]="ord.primaryItemTitle || 'Ordered product'" loading="lazy" /> } @else { <span class="order-image-fallback" aria-hidden="true">Item</span> }<span><strong>{{ ord.primaryItemTitle || 'Order items' }}</strong><small class="payment-summary">{{ ord.itemCount }} items</small></span></div></td>
+                    <td>{{ ord.createdAt | date: 'mediumDate' }}</td><td>{{ ord.paymentMethod || '—' }}<small class="payment-summary">{{ ord.paymentStatus || 'Status unavailable' }}</small></td>
+                    <td><span class="badge badge-info">{{ ord.status }}</span></td><td class="tabular-nums">{{ ord.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                    <td><button type="button" class="text-action" [attr.aria-label]="'Manage order ' + ord.orderNumber" (click)="openSection('orders')">Manage</button></td>
+                  </tr>
+                }
+                @empty { <tr><td colspan="7" class="panel-empty">No orders yet.</td></tr> }
+              </tbody></table></div>
+              @if (orders().length > 0) { <p class="data-window-note">Latest 5 from the first 50 recent orders.</p> }
+            }
+          </article>
+        </section>      } @else if (dashboardError()) {
+        <section class="workspace-card card overview-loading" role="alert"><h2>Business overview unavailable</h2><p>{{ dashboardError() }}</p><button type="button" class="btn btn-primary" (click)="refreshOverview()">Try again</button></section>
+      } @else if (dashboardLoading()) { <section class="workspace-card card overview-loading" role="status">Loading business overview…</section> }
+      }
+    </section>
+    <section id="admin-panel-products" role="tabpanel" aria-labelledby="admin-tab-products" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'products'">
+      @if (activeTab() === 'products') {
+      <div class="toolbar">
+        <div><p class="section-kicker">CATALOG &amp; INVENTORY</p><h2>Manage products <span class="count-pill">{{ productTotalElements() }}</span></h2></div>
+        <div class="filter-inline">
+          <label for="admin-product-filter">Show:</label>
+          <select id="admin-product-filter" [ngModel]="productActiveFilter" (ngModelChange)="updateProductFilter($event)">
+            <option value="all">Active and archived</option>
+            <option value="active">Active</option>
+            <option value="archived">Archived</option>
+          </select>
+          <button type="button" class="btn btn-primary" (click)="openNewProductForm()">+ Add New Product</button>
+        </div>
+      </div>
+
+      @if (showProductForm()) {
+        <form class="product-form" (ngSubmit)="saveProduct()">
+          <h3>{{ editingProductId() !== null ? 'Edit Product' : 'Create New Product' }}</h3>
+          <div class="grid-3">
+            <div class="form-field">
+              <label for="p-sku">SKU</label>
+              <input id="p-sku" type="text" [(ngModel)]="productForm.sku" name="sku" [disabled]="editingProductId() !== null" required />
+            </div>
+            <div class="form-field">
+              <label for="p-title">Title</label>
+              <input id="p-title" type="text" [(ngModel)]="productForm.title" name="title" required />
+            </div>
+            <div class="form-field">
+              <label for="p-brand">Brand</label>
+              <input id="p-brand" type="text" [(ngModel)]="productForm.brand" name="brand" />
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="form-field">
+              <label for="p-cat">Category</label>
+              <select id="p-cat" [(ngModel)]="productForm.categoryId" name="categoryId">
+                @for (cat of categories(); track cat.id) {
+                  <option [value]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="p-price">Price (INR)</label>
+              <input id="p-price" type="number" step="0.01" [(ngModel)]="productForm.price" name="price" required />
+            </div>
+            <div class="form-field">
+              <label for="p-mrp">MRP (INR)</label>
+              <input id="p-mrp" type="number" step="0.01" [(ngModel)]="productForm.mrp" name="mrp" required />
+            </div>
+            <div class="form-field">
+              <label for="p-stock">Stock</label>
+              <input id="p-stock" type="number" [(ngModel)]="productForm.stockQuantity" name="stockQuantity" required />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-field">
+              <label for="p-gst">GST rate (%)</label>
+              <input id="p-gst" type="number" min="0" max="100" step="0.01" [(ngModel)]="productForm.gstRatePercent" name="gstRatePercent" required />
+            </div>
+            <div class="form-field">
+              <label for="p-hsn">HSN code (4, 6, or 8 digits)</label>
+              <input id="p-hsn" type="text" maxlength="8" pattern="([0-9]{4}|[0-9]{6}|[0-9]{8})" [(ngModel)]="productForm.hsnCode" name="hsnCode" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="p-img">Image URL</label>
+            <input id="p-img" type="url" [(ngModel)]="productForm.imageUrl" name="imageUrl" />
+          </div>
+
+          <div class="form-field">
+            <label for="p-desc">Description</label>
+            <textarea id="p-desc" rows="3" [(ngModel)]="productForm.description" name="description" required></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Product</button>
+            <button type="button" class="btn btn-secondary" (click)="showProductForm.set(false)">Cancel</button>
+          </div>
+        </form>
+      }
+
+      @if (productsLoading()) {
+        <p class="table-state" role="status">Loading products…</p>
+      } @else if (productsError()) {
+        <div class="table-state table-error" role="alert"><p>Products could not be loaded: {{ productsError() }}</p><button type="button" class="btn btn-secondary" (click)="loadProducts()">Retry</button></div>
+      } @else if (productTotalElements() === 0) {
+        <div class="table-state table-empty"><h3>No products in this view</h3><p>Add your first product or change the active/archive filter.</p><button type="button" class="btn btn-primary" (click)="openNewProductForm()">Add product</button></div>
+      } @else {
+      <div class="table-wrap" role="region" aria-label="Product catalog table. Scroll to view all columns." tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of products(); track p.id) {
+              <tr>
+                <td class="tabular-nums">{{ p.sku }}</td>
+                <td>{{ p.title }}</td>
+                <td>{{ p.category?.name || '—' }}</td>
+                <td class="tabular-nums">{{ p.price | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                <td class="tabular-nums">
+                  <span class="badge" [class.badge-warning]="p.stockQuantity <= 5" [class.badge-success]="p.stockQuantity > 5">
+                    {{ p.stockQuantity }}
+                  </span>
+                </td>
+                <td class="actions-cell">
+                  @if (!p.active) { <span class="badge badge-warning">Archived</span> }
+                  <button type="button" class="btn btn-secondary" [attr.aria-label]="'Edit product ' + p.title" (click)="editProduct(p.id)">Edit</button>
+                  @if (p.active) {
+                    <button type="button" class="btn btn-danger" [attr.aria-label]="'Archive product ' + p.title" (click)="deleteProduct(p.id)">Archive</button>
+                  } @else {
+                    <button type="button" class="btn btn-primary" [attr.aria-label]="'Restore product ' + p.title" (click)="setProductActive(p.id, true)">Restore</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <nav class="pagination" aria-label="Product pages">
+        <span>Showing {{ productPage() * pageSize + 1 }}–{{ productPage() * pageSize + products().length }} of {{ productTotalElements() }}</span>
+        <div><button type="button" class="btn btn-secondary" [disabled]="productPage() === 0" (click)="changeProductPage(productPage() - 1)">Previous</button><span>Page {{ productPage() + 1 }} of {{ productTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="productPage() + 1 >= productTotalPages()" (click)="changeProductPage(productPage() + 1)">Next</button></div>
+      </nav>
+      }
+      }
+    </section>
+    <section id="admin-panel-orders" role="tabpanel" aria-labelledby="admin-tab-orders" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'orders'">
+      @if (activeTab() === 'orders') {
+      <div class="toolbar">
+        <div><p class="section-kicker">FULFILLMENT</p><h2>Manage orders <span class="count-pill">{{ orderTotalElements() }}</span></h2></div>
+        <div class="filter-inline">
+          <label for="admin-order-filter">Filter:</label>
+          <select id="admin-order-filter" [ngModel]="orderStatusFilter" (ngModelChange)="updateOrderFilter($event)">
+            <option value="">All Statuses</option>
+            @for (st of orderStatuses; track st) {
+              <option [value]="st">{{ st }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="Orders table. Scroll to view all columns." tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Update Fulfillment</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (ordersLoading()) {
+              <tr><td colspan="6" role="status">Loading orders…</td></tr>
+            } @else if (ordersError()) {
+              <tr><td colspan="6" role="alert">Orders could not be loaded. <button type="button" class="text-action" (click)="loadOrders()">Retry</button></td></tr>
+            } @else if (orderTotalElements() === 0) {
+              <tr><td colspan="6">No orders match this status filter.</td></tr>
+            } @else { @for (ord of orders(); track ord.id) {
+              <tr>
+                <td class="tabular-nums"><strong>{{ ord.orderNumber }}</strong></td>
+                <td>{{ ord.createdAt | date: 'mediumDate' }}</td>
+                <td class="tabular-nums">{{ ord.itemCount }}</td>
+                <td class="tabular-nums">{{ ord.grandTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                <td>
+                  <span class="badge badge-info">{{ ord.status }}</span>
+                  @if (ord.paymentMethod && ord.paymentStatus) {
+                    <small class="payment-summary">{{ ord.paymentMethod }} · {{ ord.paymentStatus }}</small>
+                  }
+                </td>
+                <td>
+                  <select
+                    [attr.aria-label]="'Update status for order ' + ord.orderNumber"
+                    [ngModel]="ord.status"
+                    (ngModelChange)="updateOrderStatus(ord.id, $event)">
+                    @for (st of orderStatusOptions(ord.status); track st) {
+                      <option [value]="st">{{ st }}</option>
+                    }
+                  </select>
+                  @if (needsCodCollection(ord)) {
+                    <div class="cod-collection-action">
+                      <input
+                        type="text"
+                        maxlength="100"
+                        [attr.aria-label]="'COD receipt reference for order ' + ord.orderNumber"
+                        placeholder="Optional receipt reference"
+                        [ngModel]="codCollectionReference(ord.id)"
+                        (ngModelChange)="setCodCollectionReference(ord.id, $event)" />
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        [attr.aria-label]="'Record COD collection for order ' + ord.orderNumber"
+                        (click)="recordCodCollection(ord.id)">
+                        Record cash collected
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            } }
+          </tbody>
+        </table>
+      </div>
+      @if (orderTotalElements() > 0) {
+        <nav class="pagination" aria-label="Order pages"><span>Showing {{ orderPage() * pageSize + 1 }}–{{ orderPage() * pageSize + orders().length }} of {{ orderTotalElements() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="orderPage() === 0" (click)="changeOrderPage(orderPage() - 1)">Previous</button><span>Page {{ orderPage() + 1 }} of {{ orderTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="orderPage() + 1 >= orderTotalPages()" (click)="changeOrderPage(orderPage() + 1)">Next</button></div></nav>
+      }
+      }
+    </section>
+    <section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'users'">
+      @if (activeTab() === 'users') {
+      <div class="toolbar">
+        <div><p class="section-kicker">CUSTOMER DIRECTORY</p><h2>User accounts <span class="count-pill">{{ userTotalElements() }}</span></h2></div>
+        <button type="button" class="btn btn-secondary" (click)="loadUsers()">Refresh</button>
+      </div>
+      <div class="table-wrap" role="region" aria-label="User accounts table. Scroll to view all columns." tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Role</th><th>Account</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            @if (usersLoading()) {
+              <tr><td colspan="5" role="status">Loading user accounts…</td></tr>
+            } @else if (usersError()) {
+              <tr><td colspan="5" role="alert">User accounts could not be loaded. <button type="button" class="text-action" (click)="loadUsers()">Retry</button></td></tr>
+            } @else if (userTotalElements() === 0) {
+              <tr><td colspan="5">No user accounts found.</td></tr>
+            } @else { @for (user of users(); track user.id) {
+              <tr>
+                <td>{{ user.fullName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td><span class="badge" [class.badge-success]="user.enabled" [class.badge-warning]="!user.enabled">{{ user.enabled ? 'Enabled' : 'Disabled' }}</span></td>
+                <td class="actions-cell">
+                  @if (isCurrentAdmin(user.id)) {
+                    <span class="badge badge-info">Signed-in admin</span>
+                    <small class="muted-text">Use another administrator account to change this account.</small>
+                  } @else {
+                    <button type="button" class="btn btn-secondary" (click)="updateUser(user.id, { role: user.role === 'ADMIN' ? 'CUSTOMER' : 'ADMIN' })">
+                      {{ user.role === 'ADMIN' ? 'Make customer' : 'Make admin' }}
+                    </button>
+                    <button type="button" class="btn" [class.btn-danger]="user.enabled" [class.btn-primary]="!user.enabled" (click)="updateUser(user.id, { role: user.role, enabled: !user.enabled })">
+                      {{ user.enabled ? 'Disable' : 'Enable' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            } }
+          </tbody>
+        </table>
+      </div>
+      @if (userTotalElements() > 0) {
+        <nav class="pagination" aria-label="User account pages"><span>Showing {{ userPage() * pageSize + 1 }}–{{ userPage() * pageSize + users().length }} of {{ userTotalElements() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="userPage() === 0" (click)="changeUserPage(userPage() - 1)">Previous</button><span>Page {{ userPage() + 1 }} of {{ userTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="userPage() + 1 >= userTotalPages()" (click)="changeUserPage(userPage() + 1)">Next</button></div></nav>
+      }
+      }
+    </section>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+

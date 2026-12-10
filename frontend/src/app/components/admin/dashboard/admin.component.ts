@@ -1,0 +1,479 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../../dto/admin/admin-dashboard.dto';
+import type { CategoryDto, OrderStatus, OrderSummaryDto, ProductDto, UserRole, UserSummaryDto } from '../../../dto/shared';
+import type { ProductCreateForm, ProductUpdateForm } from '../../../forms/admin/product.form';
+import { AdminService } from '../../../services/admin/admin.service';
+import { ProductService } from '../../../services/shared/product.service';
+import { AuthService } from '../../../services/user/auth.service';
+import { ToastService } from '../../../services/shared/toast.service';
+
+/**
+ * Store administrator portal for KPI monitoring, catalog CRUD, and order fulfillment updates.
+ */
+@Component({
+  selector: 'app-admin',
+  standalone: true,
+  imports: [FormsModule, CurrencyPipe, DatePipe],
+  templateUrl: './admin.component.html',
+  styleUrl: './admin.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class AdminComponent implements OnInit {
+  private readonly adminService = inject(AdminService);
+  private readonly productService = inject(ProductService);
+  private readonly authService = inject(AuthService);
+  private readonly toastService = inject(ToastService);
+
+  protected readonly dashboard = signal<AdminDashboardDto | null>(null);
+  protected readonly analytics = signal<AdminDashboardAnalyticsDto | null>(null);
+  protected readonly analyticsLoading = signal(false);
+  protected readonly analyticsError = signal<string | null>(null);
+  protected readonly analyticsRange = signal<'7d' | '30d' | '12m'>('30d');
+  protected readonly products = signal<readonly ProductDto[]>([]);
+  protected readonly categories = signal<readonly CategoryDto[]>([]);
+  protected readonly orders = signal<readonly OrderSummaryDto[]>([]);
+  protected readonly users = signal<readonly UserSummaryDto[]>([]);
+  protected readonly dashboardLoading = signal(false);
+  protected readonly dashboardError = signal<string | null>(null);
+  protected readonly productsLoading = signal(false);
+  protected readonly productsError = signal<string | null>(null);
+  protected readonly ordersLoading = signal(false);
+  protected readonly ordersError = signal<string | null>(null);
+  protected readonly usersLoading = signal(false);
+  protected readonly usersError = signal<string | null>(null);
+  protected readonly productPage = signal(0);
+  protected readonly productTotalElements = signal(0);
+  protected readonly productTotalPages = signal(0);
+  protected readonly orderPage = signal(0);
+  protected readonly orderTotalElements = signal(0);
+  protected readonly orderTotalPages = signal(0);
+  protected readonly userPage = signal(0);
+  protected readonly userTotalElements = signal(0);
+  protected readonly userTotalPages = signal(0);
+  protected readonly codCollectionReferences = signal<Readonly<Record<number, string>>>({});
+  protected readonly pageSize = 50;
+  protected readonly activeTab = signal<'overview' | 'products' | 'orders' | 'users'>('overview');
+  protected readonly showProductForm = signal<boolean>(false);
+  protected productActiveFilter: 'all' | 'active' | 'archived' = 'all';
+  protected readonly editingProductId = signal<number | null>(null);
+
+  protected orderStatusFilter: OrderStatus | '' = '';
+  protected readonly orderStatuses: readonly OrderStatus[] = [
+    'PLACED',
+    'PAYMENT_PENDING',
+    'PAID',
+    'CONFIRMED',
+    'SHIPPED',
+    'DELIVERED',
+    'CANCELLED'
+  ];
+
+  /** Restricts the editor to transitions accepted by the backend state machine. */
+  protected orderStatusOptions(current: OrderStatus): readonly OrderStatus[] {
+    switch (current) {
+      case 'PLACED': return ['PLACED', 'PAYMENT_PENDING', 'CANCELLED'];
+      case 'PAYMENT_PENDING': return ['PAYMENT_PENDING', 'CANCELLED'];
+      case 'PAID': return ['PAID', 'CONFIRMED', 'CANCELLED'];
+      case 'CONFIRMED': return ['CONFIRMED', 'SHIPPED', 'CANCELLED'];
+      case 'SHIPPED': return ['SHIPPED', 'DELIVERED'];
+      case 'DELIVERED': return ['DELIVERED'];
+      case 'CANCELLED': return ['CANCELLED'];
+    }
+  }
+
+  protected productForm: ProductCreateForm = this.emptyProductForm();
+
+  /**
+   * Loads admin dashboard KPIs, categories, products, and platform orders.
+   */
+  ngOnInit(): void {
+    this.loadDashboard();
+    this.loadCategories();
+    this.loadProducts();
+    this.loadOrders();
+    this.loadUsers();
+  }
+
+  /**
+   * Opens the product form initialized for creating a new catalog SKU.
+   */
+  protected openNewProductForm(): void {
+    this.editingProductId.set(null);
+    this.productForm = this.emptyProductForm();
+    const firstCat = this.categories()[0];
+    if (firstCat) {
+      this.productForm = { ...this.productForm, categoryId: firstCat.id };
+    }
+    this.showProductForm.set(true);
+  }
+
+  /**
+   * Loads full product details and opens the form in edit mode.
+   *
+   * @param productId - Product identifier to edit
+   */
+  protected editProduct(productId: number): void {
+    const prod = this.products().find((item) => item.id === productId);
+    if (!prod) {
+      this.toastService.showError('Product is not in the current admin result page.');
+      return;
+    }
+    this.editingProductId.set(prod.id);
+    this.productForm = {
+      sku: prod.sku,
+      title: prod.title,
+      brand: prod.brand ?? '',
+      description: prod.description,
+      price: prod.price,
+      mrp: prod.mrp,
+      gstRatePercent: prod.gstRatePercent,
+      hsnCode: prod.hsnCode ?? '',
+      stockQuantity: prod.stockQuantity,
+      categoryId: prod.category?.id ?? 1,
+      imageUrl: prod.imageUrl ?? '',
+      isPrimeEligible: prod.isPrimeEligible
+    };
+    this.showProductForm.set(true);
+  }
+
+  /**
+   * Creates or updates a catalog product depending on the current form mode.
+   */
+  protected saveProduct(): void {
+    const editId = this.editingProductId();
+    if (editId !== null) {
+      const updatePayload: ProductUpdateForm = {
+        title: this.productForm.title,
+        brand: this.productForm.brand || undefined,
+        description: this.productForm.description,
+        price: Number(this.productForm.price),
+        mrp: Number(this.productForm.mrp),
+        gstRatePercent: Number(this.productForm.gstRatePercent),
+        hsnCode: this.productForm.hsnCode?.trim() ?? undefined,
+        stockQuantity: Number(this.productForm.stockQuantity),
+        categoryId: Number(this.productForm.categoryId),
+        imageUrl: this.productForm.imageUrl || undefined,
+        isPrimeEligible: this.productForm.isPrimeEligible
+      };
+      this.adminService.updateProduct(editId, updatePayload).subscribe({
+        next: () => {
+          this.showProductForm.set(false);
+          this.loadProducts();
+          this.loadDashboard();
+          this.toastService.showSuccess('Product updated.');
+        },
+        error: (err: Error) => this.toastService.showError(err.message)
+      });
+      return;
+    }
+
+    const createPayload: ProductCreateForm = {
+      ...this.productForm,
+      price: Number(this.productForm.price),
+      mrp: Number(this.productForm.mrp),
+      gstRatePercent: Number(this.productForm.gstRatePercent),
+      hsnCode: this.productForm.hsnCode?.trim() || undefined,
+      stockQuantity: Number(this.productForm.stockQuantity),
+      categoryId: Number(this.productForm.categoryId)
+    };
+    this.adminService.createProduct(createPayload).subscribe({
+      next: () => {
+        this.showProductForm.set(false);
+        this.loadProducts();
+        this.loadDashboard();
+        this.toastService.showSuccess('Product created.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /**
+   * Soft-deletes a catalog product and refreshes the product table and KPIs.
+   *
+   * @param productId - Product identifier to delete
+   */
+  protected deleteProduct(productId: number): void {
+    this.adminService.deleteProduct(productId).subscribe({
+      next: () => {
+        this.loadProducts();
+        this.loadDashboard();
+        this.toastService.showInfo('Product archived.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /** Re-enables or archives a catalog item using the backend's active flag. */
+  protected setProductActive(productId: number, active: boolean): void {
+    this.adminService.updateProduct(productId, { active }).subscribe({
+      next: () => {
+        this.loadProducts();
+        this.loadDashboard();
+        this.toastService.showSuccess(active ? 'Product restored.' : 'Product archived.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /**
+   * Updates an order's fulfillment status from the admin orders table.
+   *
+   * @param orderId - Order identifier
+   * @param status - Target order status
+   */
+  protected updateOrderStatus(orderId: number, status: OrderStatus): void {
+    this.adminService.updateOrderStatus(orderId, { status }).subscribe({
+      next: () => {
+        this.loadOrders();
+        this.loadDashboard();
+        this.toastService.showSuccess(`Order status updated to ${status}.`);
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  protected needsCodCollection(order: OrderSummaryDto): boolean {
+    return order.status === 'DELIVERED'
+      && order.paymentMethod === 'COD'
+      && order.paymentStatus === 'COLLECTION_PENDING';
+  }
+
+  protected isCurrentAdmin(userId: number): boolean {
+    return this.authService.currentUser()?.id === userId;
+  }
+
+  protected codCollectionReference(orderId: number): string {
+    return this.codCollectionReferences()[orderId] ?? '';
+  }
+
+  protected setCodCollectionReference(orderId: number, reference: string): void {
+    this.codCollectionReferences.update((current) => ({ ...current, [orderId]: reference }));
+  }
+
+  /** Records cash received for a delivered COD order; actor identity comes from the authenticated API session. */
+  protected recordCodCollection(orderId: number): void {
+    const reference = this.codCollectionReference(orderId).trim();
+    this.adminService.recordCodCollection(orderId, reference ? { reference } : {}).subscribe({
+      next: (collection) => {
+        this.codCollectionReferences.update((current) => {
+          const next = { ...current };
+          delete next[orderId];
+          return next;
+        });
+        this.loadOrders();
+        this.loadDashboard();
+        this.toastService.showSuccess(
+          `COD collection recorded for ${collection.orderNumber}${collection.reference ? ` (${collection.reference})` : ''}.`
+        );
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /** Updates a user's role or enabled state; server-side last-admin and authorization checks remain authoritative. */
+  protected updateUser(userId: number, update: { role?: UserRole; enabled?: boolean }): void {
+    this.adminService.updateUserRole(userId, update).subscribe({
+      next: () => {
+        this.loadUsers();
+        this.loadDashboard();
+        this.toastService.showSuccess('User account updated.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /**
+   * Reloads the admin orders table using the active status filter.
+   */
+  protected loadOrders(): void {
+    const status = this.orderStatusFilter === '' ? undefined : this.orderStatusFilter;
+    this.ordersLoading.set(true);
+    this.ordersError.set(null);
+    this.adminService.listOrders(status, this.orderPage(), this.pageSize).subscribe({
+      next: (page) => {
+        this.orders.set(page.content);
+        this.orderPage.set(page.pagination.page);
+        this.orderTotalElements.set(page.pagination.totalElements);
+        this.orderTotalPages.set(page.pagination.totalPages);
+        this.ordersLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.ordersError.set(err.message || 'Orders could not be loaded.');
+        this.ordersLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  protected changeOrderPage(page: number): void {
+    if (page < 0 || page >= this.orderTotalPages()) return;
+    this.orderPage.set(page);
+    this.loadOrders();
+  }
+
+  protected openSection(section: 'products' | 'orders' | 'users'): void {
+    this.activeTab.set(section);
+  }
+
+  protected onTabKeydown(event: KeyboardEvent, current: 'overview' | 'products' | 'orders' | 'users'): void {
+    const order = ['overview', 'products', 'orders', 'users'] as const;
+    const currentIndex = order.indexOf(current);
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % order.length;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + order.length) % order.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = order.length - 1;
+    else return;
+
+    event.preventDefault();
+    const next = order[nextIndex];
+    this.activeTab.set(next);
+    (event.currentTarget as HTMLElement).parentElement
+      ?.querySelector<HTMLButtonElement>(`#admin-tab-${next}`)
+      ?.focus();
+  }
+
+  protected openOverview(): void {
+    this.activeTab.set('overview');
+    if (this.orderStatusFilter !== '') {
+      this.orderStatusFilter = '';
+      this.orderPage.set(0);
+      this.loadOrders();
+    }
+  }
+
+  protected refreshOverview(): void {
+    this.loadDashboard();
+    this.loadOrders();
+    this.loadProducts();
+  }
+
+  protected loadUsers(): void {
+    this.usersLoading.set(true);
+    this.usersError.set(null);
+    this.adminService.listUsers(this.userPage(), this.pageSize).subscribe({
+      next: (page) => {
+        this.users.set(page.content);
+        this.userPage.set(page.pagination.page);
+        this.userTotalElements.set(page.pagination.totalElements);
+        this.userTotalPages.set(page.pagination.totalPages);
+        this.usersLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.usersError.set(err.message || 'User accounts could not be loaded.');
+        this.usersLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  protected changeUserPage(page: number): void {
+    if (page < 0 || page >= this.userTotalPages()) return;
+    this.userPage.set(page);
+    this.loadUsers();
+  }
+
+  private loadDashboard(): void {
+    this.dashboardLoading.set(true);
+    this.dashboardError.set(null);
+    this.adminService.getDashboard().subscribe({
+      next: (data) => {
+        this.dashboard.set(data);
+        this.dashboardLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.dashboardError.set(err.message || 'Business overview could not be loaded.');
+        this.dashboardLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+    this.loadAnalytics();
+  }
+
+  /** Loads bounded server aggregates; conversion remains unavailable until sessions are tracked. */
+  protected loadAnalytics(): void {
+    const range = this.analyticsRange();
+    this.analyticsLoading.set(true);
+    this.analyticsError.set(null);
+    this.adminService.getDashboardAnalytics(range).subscribe({
+      next: (data) => {
+        this.analytics.set(data);
+        this.analyticsLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.analyticsError.set(err.message || 'Period analytics could not be loaded.');
+        this.analyticsLoading.set(false);
+      }
+    });
+  }
+
+  protected setAnalyticsRange(range: '7d' | '30d' | '12m'): void {
+    if (range === this.analyticsRange()) return;
+    this.analyticsRange.set(range);
+    this.loadAnalytics();
+  }
+
+  private loadCategories(): void {
+    this.productService.listCategories().subscribe({
+      next: (cats) => this.categories.set(cats),
+      error: () => undefined
+    });
+  }
+
+  protected loadProducts(): void {
+    const active = this.productActiveFilter === 'all' ? undefined : this.productActiveFilter === 'active';
+    this.productsLoading.set(true);
+    this.productsError.set(null);
+    this.adminService.listProducts(active, this.productPage(), this.pageSize).subscribe({
+      next: (page) => {
+        this.products.set(page.content);
+        this.productPage.set(page.pagination.page);
+        this.productTotalElements.set(page.pagination.totalElements);
+        this.productTotalPages.set(page.pagination.totalPages);
+        this.productsLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.productsError.set(err.message || 'Products could not be loaded.');
+        this.productsLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  protected changeProductPage(page: number): void {
+    if (page < 0 || page >= this.productTotalPages()) return;
+    this.productPage.set(page);
+    this.loadProducts();
+  }
+
+  protected updateProductFilter(filter: 'all' | 'active' | 'archived'): void {
+    this.productActiveFilter = filter;
+    this.productPage.set(0);
+    this.loadProducts();
+  }
+
+  protected updateOrderFilter(status: OrderStatus | ''): void {
+    this.orderStatusFilter = status;
+    this.orderPage.set(0);
+    this.loadOrders();
+  }
+
+  private emptyProductForm(): ProductCreateForm {
+    return {
+      sku: '',
+      title: '',
+      brand: '',
+      description: '',
+      price: 999,
+      mrp: 1299,
+      gstRatePercent: 18,
+      hsnCode: '',
+      stockQuantity: 10,
+      categoryId: 1,
+      imageUrl: '',
+      isPrimeEligible: true
+    };
+  }
+}

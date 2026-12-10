@@ -1,0 +1,81 @@
+spring:
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    driver-class-name: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  h2:
+    console:
+      enabled: false
+  jpa:
+    show-sql: false
+  flyway:
+    baseline-on-migrate: false
+
+server:
+  shutdown: graceful
+  # Keep proxy headers disabled unless the application is reachable only via a trusted proxy
+  # that strips client-supplied Forwarded/X-Forwarded-* headers and writes its own values.
+  forward-headers-strategy: ${FORWARDED_HEADERS_STRATEGY:none}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+app:
+  payment:
+    razorpay:
+      enabled: ${RAZORPAY_ENABLED:false}
+      api-base-url: ${RAZORPAY_API_BASE_URL:https://api.razorpay.com/v1}
+      key-id: ${RAZORPAY_KEY_ID:}
+      key-secret: ${RAZORPAY_KEY_SECRET:}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  security:
+    rate-limit:
+      enabled: true
+      requests-per-minute: ${AUTH_REQUESTS_PER_MINUTE:30}
+  auth:
+    bcrypt-strength: ${BCRYPT_STRENGTH:12}
+    expose-dev-otp: false
+  notifications:
+    email:
+      from: ${OTP_EMAIL_FROM}
+  otp:
+    outbox:
+      # Keep the legacy key until every V23 row keyed as "legacy" reaches a terminal state.
+      encryption-key: ${OTP_OUTBOX_ENCRYPTION_KEY:}
+      active-key-id: ${OTP_OUTBOX_ACTIVE_KEY_ID:legacy}
+      keyring: ${OTP_OUTBOX_KEYRING:}
+  jwt:
+    secret: ${JWT_SECRET}
+  bootstrap-admin:
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    full-name: ${BOOTSTRAP_ADMIN_FULL_NAME:Store Administrator}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  invoice:
+    seller-name: ${INVOICE_SELLER_NAME}
+    gstin: ${INVOICE_SELLER_GSTIN}
+    seller-address: ${INVOICE_SELLER_ADDRESS}
+    required-hsn-digits: ${INVOICE_HSN_REQUIRED_DIGITS:6}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

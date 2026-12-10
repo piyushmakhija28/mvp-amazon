@@ -1,0 +1,273 @@
+﻿{
+  "$schema": "https://tr.designtokens.org/format/",
+  "meta": {
+    "name": "Amazon MVP Design System Tokens",
+    "version": "1.0.0",
+    "description": "Amazon-inspired design tokens for the Angular 20.3+ Standalone SPA, adhering to WCAG 2.1 AA contrast and 8pt spatial rhythm.",
+    "theme": "light"
+  },
+  "color": {
+    "brand": {
+      "navPrimary": {
+        "$value": "#131921",
+        "$type": "color",
+        "$description": "Primary top navigation bar background (Amazon Navy Dark)."
+      },
+      "navSecondary": {
+        "$value": "#232F3E",
+        "$type": "color",
+        "$description": "Secondary category navigation bar and primary footer background."
+      },
+      "footerDeep": {
+        "$value": "#131A22",
+        "$type": "color",
+        "$description": "Deepest footer legal and copyright bar background."
+      },
+      "ctaPrimary": {
+        "$value": "#FF9900",
+        "$type": "color",
+        "$description": "Primary brand accent, search button background, and key highlight."
+      },
+      "ctaPrimaryHover": {
+        "$value": "#E88B00",
+        "$type": "color",
+        "$description": "Hover state for primary orange CTA."
+      },
+      "highlight": {
+        "$value": "#FEBD69",
+        "$type": "color",
+        "$description": "Focus ring, search bar active highlight, and subtle brand accent."
+      },
+      "ctaYellow": {
+        "$value": "#FFD814",
+        "$type": "color",
+        "$description": "Add to Cart and Proceed to Checkout primary pill button background."
+      },
+      "ctaYellowHover": {
+        "$value": "#F7CA00",
+        "$type": "color",
+        "$description": "Hover state for yellow cart CTA."
+      },
+      "ctaBuyNow": {
+        "$value": "#FFA41C",
+        "$type": "color",
+        "$description": "Buy Now / Place Order button background."
+      },
+      "ctaBuyNowHover": {
+        "$value": "#FA8900",
+        "$type": "color",
+        "$description": "Hover state for Buy Now button."
+      },
+      "primeAccent": {
+        "$value": "#00A8E1",
+        "$type": "color",
+        "$description": "Fast delivery / Express badge accent."
+      }
+    },
+    "surface": {
+      "page": {
+        "$value": "#EAEDED",
+        "$type": "color",
+        "$description": "Default page canvas background."
+      },
+      "card": {
+        "$value": "#FFFFFF",
+        "$type": "color",
+        "$description": "Elevated card, modal, and product tile background."
+      },
+      "subtle": {
+        "$value": "#F7F8F8",
+        "$type": "color",
+        "$description": "Inset panels, table headers, and order summary headers."
+      },
+      "hover": {
+        "$value": "#F0F2F2",
+        "$type": "color",
+        "$description": "Interactive row or secondary button hover surface."
+      },
+      "backdrop": {
+        "$value": "rgba(15, 17, 17, 0.55)",
+        "$type": "color",
+        "$description": "Modal and drawer overlay backdrop."
+      }
+    },
+    "text": {
+      "primary": {
+        "$value": "#0F1111",
+        "$type": "color",
+        "$description": "Primary body and heading text. Contrast 18.8:1 on #FFFFFF, 9.0:1 on #FF9900."
+      },
+      "secondary": {
+        "$value": "#565959",
+        "$type": "color",
+        "$description": "Muted metadata, captions, and secondary labels. Contrast 7.0:1 on #FFFFFF."
+      },
+      "inverse": {
+        "$value": "#FFFFFF",
+        "$type": "color",
+        "$description": "Text on dark navigation bars (#131921, #232F3E)."
+      },
+      "inverseMuted": {
+        "$value": "#CCCCCC",
+        "$type": "color",
+        "$description": "Secondary text in footer and dark navigation."
+      },
+      "link": {
+        "$value": "#007185",
+        "$type": "color",
+        "$description": "Inline links and breadcrumb links. Contrast 5.5:1 on #FFFFFF."
+      },
+      "linkHover": {
+        "$value": "#C7511F",
+        "$type": "color",
+        "$description": "Hover and active link state."
+      },
+      "price": {
+        "$value": "#B12704",
+        "$type": "color",
+        "$description": "Deal prices and savings callouts. Contrast 6.4:1 on #FFFFFF."
+      }
+    },
+    "border": {
+      "default": {
+        "$value": "#D5D9D9",
+        "$type": "color",
+        "$description": "Default card, input, and divider border."
+      },
+      "strong": {
+        "$value": "#888C8C",
+        "$type": "color",
+        "$description": "Input hover and emphasized container border."
+      },
+      "focus": {
+        "$value": "#007185",
+        "$type": "color",
+        "$description": "Keyboard focus border paired with amber focus ring."
+      }
+    },
+    "semantic": {
+      "success": {
+        "$value": "#067D62",
+        "$type": "color",
+        "$description": "In Stock, Order Delivered, Payment Verified. Contrast 5.1:1 on #FFFFFF."
+      },
+      "successBg": {
+        "$value": "#E6F4F1",
+        "$type": "color"
+      },
+      "warning": {
+        "$value": "#C45500",
+        "$type": "color",
+        "$description": "Low Stock, Pending Payment, OTP Expiring. Contrast 4.6:1 on #FFFFFF."
+      },
+      "warningBg": {
+        "$value": "#FFF4E5",
+        "$type": "color"
+      },
+      "error": {
+        "$value": "#CC0C39",
+        "$type": "color",
+        "$description": "Out of Stock, Payment Failed, Validation Error. Contrast 5.4:1 on #FFFFFF."
+      },
+      "errorBg": {
+        "$value": "#FDE8EC",
+        "$type": "color"
+      },
+      "info": {
+        "$value": "#007185",
+        "$type": "color",
+        "$description": "Order Shipped, Informational Banner. Contrast 5.5:1 on #FFFFFF."
+      },
+      "infoBg": {
+        "$value": "#E8F4F6",
+        "$type": "color"
+      },
+      "ratingStar": {
+        "$value": "#FFA41C",
+        "$type": "color",
+        "$description": "Product review star fill color."
+      }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "sans": {
+        "$value": "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+        "$type": "fontFamily"
+      },
+      "mono": {
+        "$value": "'JetBrains Mono', 'Fira Code', Consolas, monospace",
+        "$type": "fontFamily"
+      }
+    },
+    "fontSize": {
+      "xs": { "$value": "0.75rem", "$type": "dimension", "$description": "12px - Badges, micro-labels" },
+      "sm": { "$value": "0.8125rem", "$type": "dimension", "$description": "13px - Metadata, secondary nav" },
+      "base": { "$value": "0.875rem", "$type": "dimension", "$description": "14px - Dense e-commerce body text" },
+      "md": { "$value": "1rem", "$type": "dimension", "$description": "16px - Product titles, form inputs" },
+      "lg": { "$value": "1.125rem", "$type": "dimension", "$description": "18px - Card section headers" },
+      "xl": { "$value": "1.3125rem", "$type": "dimension", "$description": "21px - Page section headings" },
+      "2xl": { "$value": "1.5rem", "$type": "dimension", "$description": "24px - PDP product title, price display" },
+      "3xl": { "$value": "1.75rem", "$type": "dimension", "$description": "28px - Checkout/Admin page titles" },
+      "4xl": { "$value": "2.25rem", "$type": "dimension", "$description": "36px - Hero banner headlines" }
+    },
+    "fontWeight": {
+      "regular": { "$value": 400, "$type": "fontWeight" },
+      "medium": { "$value": 500, "$type": "fontWeight" },
+      "semibold": { "$value": 600, "$type": "fontWeight" },
+      "bold": { "$value": 700, "$type": "fontWeight" }
+    },
+    "lineHeight": {
+      "tight": { "$value": 1.2, "$type": "number" },
+      "snug": { "$value": 1.35, "$type": "number" },
+      "normal": { "$value": 1.5, "$type": "number" },
+      "relaxed": { "$value": 1.65, "$type": "number" }
+    }
+  },
+  "spacing": {
+    "0": { "$value": "0px", "$type": "dimension" },
+    "1": { "$value": "4px", "$type": "dimension", "$description": "Micro-grid unit" },
+    "2": { "$value": "8px", "$type": "dimension", "$description": "Base 8pt grid unit" },
+    "3": { "$value": "12px", "$type": "dimension" },
+    "4": { "$value": "16px", "$type": "dimension", "$description": "Standard card padding" },
+    "5": { "$value": "20px", "$type": "dimension" },
+    "6": { "$value": "24px", "$type": "dimension", "$description": "Section gap" },
+    "8": { "$value": "32px", "$type": "dimension" },
+    "10": { "$value": "40px", "$type": "dimension" },
+    "12": { "$value": "48px", "$type": "dimension" },
+    "16": { "$value": "64px", "$type": "dimension" }
+  },
+  "borderRadius": {
+    "none": { "$value": "0px", "$type": "dimension" },
+    "sm": { "$value": "4px", "$type": "dimension", "$description": "Inputs, search bar, badges" },
+    "md": { "$value": "8px", "$type": "dimension", "$description": "Cards, product tiles, dropdowns" },
+    "lg": { "$value": "12px", "$type": "dimension", "$description": "Modals, drawers, payment gateway container" },
+    "pill": { "$value": "9999px", "$type": "dimension", "$description": "Amazon-style Add to Cart / Buy Now pill CTAs" }
+  },
+  "shadow": {
+    "none": { "$value": "none", "$type": "shadow" },
+    "card": { "$value": "0 2px 5px rgba(15, 17, 17, 0.08)", "$type": "shadow" },
+    "cardHover": { "$value": "0 4px 12px rgba(15, 17, 17, 0.14)", "$type": "shadow" },
+    "dropdown": { "$value": "0 4px 16px rgba(15, 17, 17, 0.18)", "$type": "shadow" },
+    "modal": { "$value": "0 12px 32px rgba(15, 17, 17, 0.24)", "$type": "shadow" },
+    "focusRing": { "$value": "0 0 0 3px rgba(254, 189, 105, 0.75)", "$type": "shadow" }
+  },
+  "breakpoint": {
+    "xs": { "$value": "360px", "$type": "dimension" },
+    "sm": { "$value": "640px", "$type": "dimension" },
+    "md": { "$value": "768px", "$type": "dimension" },
+    "lg": { "$value": "1024px", "$type": "dimension" },
+    "xl": { "$value": "1280px", "$type": "dimension" },
+    "2xl": { "$value": "1500px", "$type": "dimension", "$description": "Maximum storefront content width" }
+  },
+  "zIndex": {
+    "base": { "$value": 0, "$type": "number" },
+    "sticky": { "$value": 1020, "$type": "number" },
+    "header": { "$value": 1030, "$type": "number" },
+    "dropdown": { "$value": 1040, "$type": "number" },
+    "backdrop": { "$value": 1050, "$type": "number" },
+    "modal": { "$value": 1060, "$type": "number" },
+    "tooltip": { "$value": 1070, "$type": "number" },
+    "toast": { "$value": 1080, "$type": "number" }
+  }
+}

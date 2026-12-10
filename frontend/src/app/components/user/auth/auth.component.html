@@ -1,0 +1,208 @@
+<div class="auth-page container-app">
+  <div class="auth-card card">
+    <div class="auth-tabs" role="tablist" aria-label="Account access">
+      <button
+        id="login-tab"
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="mode() === 'login'"
+        [attr.aria-selected]="mode() === 'login'"
+        [attr.tabindex]="mode() === 'login' ? 0 : -1"
+        aria-controls="login-panel"
+        (keydown)="onTabKeydown($event, 'login')"
+        (click)="mode.set('login'); errorMessage.set(null)">
+        Sign In
+      </button>
+      <button
+        id="signup-tab"
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="mode() === 'signup'"
+        [attr.aria-selected]="mode() === 'signup'"
+        [attr.tabindex]="mode() === 'signup' ? 0 : -1"
+        aria-controls="signup-panel"
+        (keydown)="onTabKeydown($event, 'signup')"
+        (click)="mode.set('signup'); errorMessage.set(null)">
+        Create Account
+      </button>
+    </div>
+
+    @if (mode() === 'login') {
+      <form id="login-panel" role="tabpanel" tabindex="0" (ngSubmit)="submitLogin()" aria-labelledby="login-title">
+        <h1 id="login-title">Sign in to Marketlane</h1>
+
+        @if (showDemoAccounts) { <div class="demo-bar" aria-label="Development demo accounts">
+          <span class="demo-label">Quick Demo Fill:</span>
+          <button type="button" class="btn btn-secondary" (click)="fillDemoCredentials('buyer')">
+            Demo Buyer
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="fillDemoCredentials('admin')">
+            Demo Admin
+          </button>
+        </div> }
+        @if (errorMessage() && !challenge()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+
+        <div class="form-field">
+          <label for="login-email">Email</label>
+          <input
+            id="login-email"
+            type="email"
+            [(ngModel)]="loginEmail"
+            name="loginEmail"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required />
+        </div>
+
+        <div class="form-field">
+          <label for="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            [(ngModel)]="loginPassword"
+            name="loginPassword"
+            autocomplete="current-password"
+            required />
+        </div>
+
+        <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
+          {{ loading() ? 'Signing in...' : 'Continue' }}
+        </button>
+      </form>
+    } @else {
+      <form id="signup-panel" role="tabpanel" tabindex="0" (ngSubmit)="submitSignUp()" aria-labelledby="signup-title">
+        <h1 id="signup-title">Create your account</h1>
+        @if (errorMessage() && !challenge()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+
+        <div class="form-field">
+          <label for="signup-name">Full Name</label>
+          <input
+            id="signup-name"
+            type="text"
+            [(ngModel)]="signUpName"
+            name="signUpName"
+            autocomplete="name"
+            minlength="2"
+            maxlength="100"
+            required />
+        </div>
+
+        <div class="form-field">
+          <label for="signup-email">Email</label>
+          <input
+            id="signup-email"
+            type="email"
+            [(ngModel)]="signUpEmail"
+            name="signUpEmail"
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+            required />
+        </div>
+
+        <div class="form-field">
+          <label for="signup-phone">Phone (Optional)</label>
+            <input
+            id="signup-phone"
+            type="tel"
+            [(ngModel)]="signUpPhone"
+              name="signUpPhone"
+              autocomplete="tel"
+              inputmode="tel"
+              maxlength="20"
+              pattern="^\\+?[0-9]{7,15}$"
+              aria-describedby="signup-phone-help" />
+            <small id="signup-phone-help" class="field-hint">Optional. Enter 7–15 digits, with an optional leading +.</small>
+        </div>
+
+        <div class="form-field">
+          <label for="signup-password">Password (min 8 characters)</label>
+          <input
+            id="signup-password"
+            type="password"
+            [(ngModel)]="signUpPassword"
+            name="signUpPassword"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="72"
+            required />
+        </div>
+
+        <div class="form-field consent-field">
+          <label for="signup-consent">
+            <input
+              id="signup-consent"
+              type="checkbox"
+              [(ngModel)]="acceptPrivacyPolicy"
+              name="acceptPrivacyPolicy"
+              required />
+            I have read and agree to the privacy notice and data processing terms.
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
+          {{ loading() ? 'Creating Account...' : 'Create your Marketlane account' }}
+        </button>
+      </form>
+    }
+  </div>
+</div>
+
+@if (challenge(); as activeChallenge) {
+  <div class="modal-backdrop" role="presentation">
+    <div #otpDialog class="modal-dialog" data-otp-dialog tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="otp-modal-title" aria-describedby="otp-modal-description">
+      <div class="otp-header">
+        <h2 id="otp-modal-title">Two-Step Verification (2FA)</h2>
+        <button type="button" class="close-btn" aria-label="Close" (click)="cancelChallenge()">×</button>
+      </div>
+
+      <div class="otp-body">
+        <p id="otp-modal-description">
+          Enter the 6-digit verification code sent to
+          <strong>{{ activeChallenge.maskedDestination || 'your registered device' }}</strong>.
+        </p>
+        @if (errorMessage()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+
+        @if (activeChallenge.devOtpHint) {
+          <div class="demo-otp-box">
+            <span>Simulated Demo OTP: <strong class="tabular-nums">{{ activeChallenge.devOtpHint }}</strong></span>
+            <button type="button" class="btn btn-secondary" (click)="fillDemoOtp()">
+              Use Demo OTP
+            </button>
+          </div>
+        }
+
+        <form (ngSubmit)="submitOtp()">
+          <div class="form-field">
+            <label for="twofa-otp">6-Digit OTP</label>
+            <input
+              id="twofa-otp"
+              type="text"
+              maxlength="6"
+              inputmode="numeric"
+              [(ngModel)]="otpCode"
+              name="otpCode"
+              autocomplete="one-time-code"
+              pattern="[0-9]{6}"
+              aria-describedby="otp-format-help"
+              placeholder="123456"
+              required />
+            <small id="otp-format-help" class="field-hint">Use the 6-digit code sent to you.</small>
+          </div>
+
+          <div class="otp-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="loading() || resendLoading()" [attr.aria-busy]="loading()">
+              {{ loading() ? 'Verifying...' : 'Verify & Sign In' }}
+            </button>
+            <button type="button" class="btn btn-secondary" [disabled]="loading() || resendLoading()" [attr.aria-busy]="resendLoading()" (click)="resendOtp()">
+              {{ resendLoading() ? 'Sending OTP…' : 'Resend OTP' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

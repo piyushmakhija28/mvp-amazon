@@ -1,0 +1,41 @@
+.star-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.star-icon,
+.star-btn {
+  font-size: var(--text-md);
+  line-height: 1;
+  color: var(--color-border-default);
+}
+
+.star-icon.filled,
+.star-btn.filled {
+  color: var(--color-rating-star);
+}
+
+.star-btn {
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  font-size: var(--text-xl);
+}
+
+.review-count {
+  margin-left: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-link);
+}
+
+@media (max-width: 768px) {
+  .star-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

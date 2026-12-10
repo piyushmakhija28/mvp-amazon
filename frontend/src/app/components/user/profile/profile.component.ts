@@ -1,0 +1,419 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import type { AddressDto } from '../../../dto/shared';
+import type { AddressCreateForm } from '../../../forms/user/address.form';
+import type { UserProfileUpdateForm } from '../../../forms/shared/auth.form';
+import { AddressService } from '../../../services/user/address.service';
+import { AuthService } from '../../../services/user/auth.service';
+import { ToastService } from '../../../services/shared/toast.service';
+
+/** Account profile settings backed by GET/PUT /api/v1/users/me. */
+@Component({
+  selector: 'app-profile',
+  standalone: true,
+  imports: [FormsModule],
+  template: `
+    <section class="container-app profile-page">
+      <section class="card profile-card" aria-labelledby="profile-title">
+        <h1 id="profile-title">Your account settings</h1>
+        <p>Update your name, contact number, and sign-in verification preference.</p>
+        @if (loading()) {
+          <p role="status" aria-live="polite">Loading account settings…</p>
+        } @else if (profileError()) {
+          <div class="inline-error" role="alert"><p>{{ profileError() }}</p><button class="btn btn-secondary" type="button" (click)="loadProfile()">Try again</button></div>
+        } @else {
+          <form (ngSubmit)="save()">
+            @if (profileSaveError()) { <div class="inline-error" role="alert">{{ profileSaveError() }}</div> }
+            <div class="form-field">
+              <label for="profile-name">Full name</label>
+              <input id="profile-name" name="fullName" autocomplete="name" [(ngModel)]="fullName" minlength="2" maxlength="100" required />
+            </div>
+            <div class="form-field">
+              <label for="profile-email">Email</label>
+              <input id="profile-email" name="email" type="email" autocomplete="email" [value]="auth.currentUser()?.email ?? ''" disabled />
+              <small>Email changes require a verified account recovery flow.</small>
+            </div>
+            <div class="form-field">
+              <label for="profile-phone">Phone (optional)</label>
+              <input id="profile-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" [(ngModel)]="phone" maxlength="20" pattern="^\\+?[0-9]{7,15}$" />
+              <small>Enter 7–15 digits, with an optional leading +.</small>
+            </div>
+            <label class="profile-security-option">
+              <input type="checkbox" name="twoFactorEnabled" [(ngModel)]="twoFactorEnabled" />
+              Require a verification code when signing in
+            </label>
+            @if (auth.currentUser()?.twoFactorEnabled && !twoFactorEnabled) {
+              <div class="form-field">
+                <label for="profile-password">Current password</label>
+                <input id="profile-password" name="currentPassword" type="password" [(ngModel)]="currentPassword" autocomplete="current-password" required />
+                <small>Required to turn off two-step verification.</small>
+              </div>
+            }
+            <button class="btn btn-primary" type="submit" [disabled]="saving()" [attr.aria-busy]="saving()">{{ saving() ? 'Saving…' : 'Save account settings' }}</button>
+            @if (saving()) { <p role="status" aria-live="polite">Saving your account settings…</p> }
+          </form>
+        }
+      </section>
+
+      <section class="card address-card" aria-labelledby="addresses-title">
+        <div class="address-heading">
+          <div>
+            <h2 id="addresses-title">Your saved addresses</h2>
+            <p>Manage delivery addresses used during checkout.</p>
+          </div>
+          @if (!addressFormVisible()) {
+            <button class="btn btn-secondary" type="button" (click)="openNewAddress()">+ Add address</button>
+          }
+        </div>
+
+        @if (addressesLoading()) {
+          <p role="status" aria-live="polite">Loading saved addresses…</p>
+        } @else if (addressesError()) {
+          <div class="inline-error" role="alert"><p>{{ addressesError() }}</p><button class="btn btn-secondary" type="button" (click)="loadAddresses()">Try again</button></div>
+        } @else if (addresses().length === 0 && !addressFormVisible()) {
+          <div class="address-empty"><p>No saved addresses yet.</p><p>Add a delivery address to make checkout faster.</p><button class="btn btn-primary" type="button" (click)="openNewAddress()">Add your first address</button></div>
+        }
+        @if (addressActionError() && !addressFormVisible()) { <div class="inline-error" role="alert">{{ addressActionError() }}</div> }
+
+        @if (addressFormVisible()) {
+          <form class="address-form" (ngSubmit)="saveAddress()">
+            <h3>{{ editingAddressId() === null ? 'Add delivery address' : 'Edit delivery address' }}</h3>
+            @if (addressActionError()) { <div class="inline-error" role="alert">{{ addressActionError() }}</div> }
+            <div class="grid-2">
+              <div class="form-field">
+                <label for="saved-addr-name">Full Name</label>
+                <input id="saved-addr-name" autocomplete="name" [(ngModel)]="addressForm.fullName" name="addressFullName" minlength="2" maxlength="100" required />
+              </div>
+              <div class="form-field">
+                <label for="saved-addr-phone">Phone</label>
+                <input id="saved-addr-phone" type="tel" autocomplete="tel" inputmode="tel" [(ngModel)]="addressForm.phone" name="addressPhone" maxlength="20" pattern="^\\+?[0-9]{7,15}$" required />
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="saved-addr-line1">Address Line 1</label>
+              <input id="saved-addr-line1" autocomplete="address-line1" [(ngModel)]="addressForm.line1" name="addressLine1" minlength="2" maxlength="255" required />
+            </div>
+            <div class="grid-2">
+              <div class="form-field">
+                <label for="saved-addr-line2">Address Line 2</label>
+                <input id="saved-addr-line2" autocomplete="address-line2" [(ngModel)]="addressForm.line2" name="addressLine2" maxlength="255" />
+              </div>
+              <div class="form-field">
+                <label for="saved-addr-landmark">Landmark</label>
+                <input id="saved-addr-landmark" [(ngModel)]="addressForm.landmark" name="addressLandmark" maxlength="255" />
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="form-field">
+                <label for="saved-addr-city">City</label>
+                <input id="saved-addr-city" autocomplete="address-level2" [(ngModel)]="addressForm.city" name="addressCity" minlength="2" maxlength="100" required />
+              </div>
+              <div class="form-field">
+                <label for="saved-addr-state">State</label>
+                <input id="saved-addr-state" autocomplete="address-level1" [(ngModel)]="addressForm.state" name="addressState" minlength="2" maxlength="100" required />
+              </div>
+              <div class="form-field">
+                <label for="saved-addr-pin">Postal Code</label>
+                <input id="saved-addr-pin" autocomplete="postal-code" [(ngModel)]="addressForm.postalCode" name="addressPostalCode" inputmode="numeric" pattern="^[1-9][0-9]{5}$" maxlength="6" required />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-field">
+                <label for="saved-addr-country">Country</label>
+                <input id="saved-addr-country" autocomplete="country-name" [(ngModel)]="addressForm.country" name="addressCountry" maxlength="100" required />
+              </div>
+              <label class="default-address-option">
+                <input type="checkbox" [(ngModel)]="addressForm.isDefault" name="addressIsDefault" />
+                Set as default delivery address
+              </label>
+            </div>
+            <div class="address-actions">
+              <button class="btn btn-primary" type="submit" [disabled]="addressSaving()" [attr.aria-busy]="addressSaving()">{{ addressSaving() ? 'Saving…' : editingAddressId() === null ? 'Save address' : 'Save address changes' }}</button>
+              <button class="btn btn-secondary" type="button" (click)="cancelAddressEdit()">Cancel</button>
+            </div>
+          </form>
+        }
+
+        @if (addresses().length > 0) {
+          <div class="saved-address-list">
+            @for (address of addresses(); track address.id) {
+              <article class="saved-address" [attr.data-address-id]="address.id">
+                <div>
+                  <strong>{{ address.fullName }}</strong>
+                  @if (address.isDefault) { <span class="badge badge-info">Default</span> }
+                  <p>{{ address.line1 }}@if (address.line2) {, {{ address.line2 }}}</p>
+                  @if (address.landmark) { <p>{{ address.landmark }}</p> }
+                  <p>{{ address.city }}, {{ address.state }} {{ address.postalCode }}, {{ address.country }}</p>
+                  <p>Phone: {{ address.phone }}</p>
+                </div>
+                <div class="address-actions">
+                  @if (!address.isDefault) {
+                    <button class="btn btn-secondary" type="button" [disabled]="addressSaving()" (click)="setDefaultAddress(address.id)">Make default</button>
+                  }
+                  <button class="btn btn-secondary" type="button" [disabled]="addressSaving()" (click)="editAddress(address)">Edit</button>
+                  <button class="btn btn-danger" type="button" [disabled]="addressSaving()" (click)="deleteAddress(address)">Delete</button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </section>
+  `,
+  styles: [`
+    .profile-page { display: grid; gap: var(--space-4); padding-block: var(--space-5) var(--space-8); }
+    .profile-card, .address-card { width: 100%; max-width: 56rem; margin: 0 auto; padding: var(--space-5); }
+    .profile-card h1 { margin-top: 0; }
+    .profile-card form { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+    .profile-card input:not([type=checkbox]) { width: 100%; }
+    .profile-card input:not([type=checkbox]), .address-form input { min-height: 44px; }
+    .profile-security-option, .default-address-option { display: flex; align-items: center; gap: var(--space-2); }
+    .profile-security-option input, .default-address-option input { width: 20px; height: 20px; flex: 0 0 auto; }
+    .address-heading, .saved-address, .address-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+    .address-heading { margin-bottom: var(--space-4); }
+    .address-heading h2, .address-heading p, .saved-address p { margin: var(--space-1) 0; }
+    .address-form { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--brand-border); border-radius: var(--radius-md); margin-block: var(--space-4); background: var(--brand-surface-muted); }
+    .default-address-option { padding-top: var(--space-4); }
+    .saved-address-list { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+    .saved-address { align-items: flex-start; padding: var(--space-4); border: 1px solid var(--brand-border); border-radius: var(--radius-md); }
+    .address-empty { padding: var(--space-5); border: 1px dashed var(--brand-border); border-radius: var(--radius-md); text-align: center; }
+    .address-empty p:first-child { margin-top: 0; font-weight: 700; }
+    .inline-error { padding: var(--space-3); border: 1px solid var(--color-error); border-radius: var(--radius-sm); color: var(--color-error); background: var(--color-error-bg); }
+    .inline-error p { margin: 0 0 var(--space-2); }
+    .profile-page button { min-height: 44px; }
+    .profile-card, .address-card { border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+    .profile-card h1, .address-heading h2 { color: var(--brand-ink); }
+    .profile-page :is(input, textarea, select, button):focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
+    .profile-page button { touch-action: manipulation; }
+    @media (max-width: 640px) {
+      .profile-card, .address-card { padding: var(--space-4); }
+      .address-heading, .saved-address { align-items: stretch; flex-direction: column; }
+      .address-actions { flex-wrap: wrap; }
+      .address-actions > button { flex: 1 1 calc(50% - var(--space-2)); }
+    }
+  `],
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class ProfileComponent implements OnInit {
+  protected readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly profileError = signal<string | null>(null);
+  protected readonly profileSaveError = signal<string | null>(null);
+  protected readonly addresses = signal<readonly AddressDto[]>([]);
+  protected readonly addressesLoading = signal(true);
+  protected readonly addressesError = signal<string | null>(null);
+  protected readonly addressActionError = signal<string | null>(null);
+  protected readonly addressSaving = signal(false);
+  protected readonly addressFormVisible = signal(false);
+  protected readonly editingAddressId = signal<number | null>(null);
+  protected fullName = '';
+  protected phone = '';
+  protected twoFactorEnabled = true;
+  protected currentPassword = '';
+  protected addressForm: AddressCreateForm = this.emptyAddressForm(false);
+  private readonly addressService = inject(AddressService);
+
+  ngOnInit(): void {
+    this.loadAddresses();
+    this.loadProfile();
+  }
+
+  protected loadProfile(): void {
+    this.profileError.set(null);
+    this.loading.set(true);
+    this.auth.loadCurrentUser().subscribe({
+      next: (user) => {
+        this.fullName = user.fullName;
+        this.phone = user.phone ?? '';
+        this.twoFactorEnabled = user.twoFactorEnabled;
+        this.loading.set(false);
+      },
+      error: (error: Error) => {
+        this.loading.set(false);
+        this.profileError.set(error.message || 'We could not load your account settings.');
+      }
+    });
+  }
+
+  protected openNewAddress(): void {
+    this.addressActionError.set(null);
+    this.editingAddressId.set(null);
+    this.addressForm = this.emptyAddressForm(this.addresses().length === 0);
+    this.addressFormVisible.set(true);
+  }
+
+  protected editAddress(address: AddressDto): void {
+    this.addressActionError.set(null);
+    this.editingAddressId.set(address.id);
+    this.addressForm = {
+      fullName: address.fullName,
+      phone: address.phone,
+      line1: address.line1,
+      line2: address.line2 ?? '',
+      landmark: address.landmark ?? '',
+      city: address.city,
+      state: address.state,
+      postalCode: address.postalCode,
+      country: address.country,
+      isDefault: address.isDefault
+    };
+    this.addressFormVisible.set(true);
+  }
+
+  protected saveAddress(): void {
+    this.addressActionError.set(null);
+    const editingId = this.editingAddressId();
+    const form = {
+      ...this.addressForm,
+      fullName: this.addressForm.fullName.trim(),
+      phone: this.addressForm.phone.trim(),
+      line1: this.addressForm.line1.trim(),
+      line2: this.addressForm.line2?.trim(),
+      landmark: this.addressForm.landmark?.trim(),
+      city: this.addressForm.city.trim(),
+      state: this.addressForm.state.trim(),
+      postalCode: this.addressForm.postalCode.trim(),
+      country: this.addressForm.country.trim()
+    };
+    if ([form.fullName, form.phone, form.line1, form.city, form.state, form.postalCode, form.country].some((value) => !value)) {
+      this.addressActionError.set('Fill in each required address field. Spaces alone do not count as a value.');
+      return;
+    }
+    if (!/^\+?[0-9]{7,15}$/.test(form.phone)) {
+      this.addressActionError.set('Enter a phone number with 7–15 digits and an optional leading +.');
+      return;
+    }
+    if (!/^[1-9][0-9]{5}$/.test(form.postalCode)) {
+      this.addressActionError.set('Enter a valid 6-digit Indian PIN code.');
+      return;
+    }
+    const request = editingId === null
+      ? this.addressService.createAddress(form)
+      : this.addressService.updateAddress(editingId, form);
+    this.addressSaving.set(true);
+    request.subscribe({
+      next: () => {
+        this.addressSaving.set(false);
+        this.addressFormVisible.set(false);
+        this.editingAddressId.set(null);
+        this.loadAddresses();
+        this.toast.showSuccess(editingId === null ? 'Address saved.' : 'Address updated.');
+      },
+      error: (error: Error) => {
+        this.addressSaving.set(false);
+        this.addressActionError.set(error.message || 'We could not save this address. Check the details and try again.');
+      }
+    });
+  }
+
+  protected setDefaultAddress(addressId: number): void {
+    this.addressSaving.set(true);
+    this.addressActionError.set(null);
+    this.addressService.setDefaultAddress(addressId).subscribe({
+      next: () => {
+        this.addressSaving.set(false);
+        this.loadAddresses();
+        this.toast.showSuccess('Default address updated.');
+      },
+      error: (error: Error) => {
+        this.addressSaving.set(false);
+        this.addressActionError.set(error.message || 'We could not change the default address.');
+      }
+    });
+  }
+
+  protected deleteAddress(address: AddressDto): void {
+    if (!window.confirm(`Delete the saved address for ${address.fullName}?`)) {
+      return;
+    }
+    this.addressSaving.set(true);
+    this.addressActionError.set(null);
+    this.addressService.deleteAddress(address.id).subscribe({
+      next: () => {
+        this.addressSaving.set(false);
+        this.loadAddresses();
+        this.toast.showInfo('Address deleted.');
+      },
+      error: (error: Error) => {
+        this.addressSaving.set(false);
+        this.addressActionError.set(error.message || 'We could not delete this address.');
+      }
+    });
+  }
+
+  protected cancelAddressEdit(): void {
+    this.addressFormVisible.set(false);
+    this.editingAddressId.set(null);
+    this.addressActionError.set(null);
+  }
+
+  protected loadAddresses(): void {
+    this.addressesError.set(null);
+    this.addressesLoading.set(true);
+    this.addressService.listAddresses().subscribe({
+      next: (addresses) => {
+        this.addresses.set(addresses);
+        this.addressesLoading.set(false);
+      },
+      error: (error: Error) => {
+        this.addressesLoading.set(false);
+        this.addressesError.set(error.message || 'We could not load your saved addresses.');
+      }
+    });
+  }
+
+  private emptyAddressForm(isDefault: boolean): AddressCreateForm {
+    return {
+      fullName: '',
+      phone: '',
+      line1: '',
+      line2: '',
+      landmark: '',
+      city: '',
+      state: '',
+      postalCode: '',
+      country: 'India',
+      isDefault
+    };
+  }
+
+  protected save(): void {
+    this.profileSaveError.set(null);
+    const name = this.fullName.trim();
+    const normalizedPhone = this.phone.trim();
+    if (name.length < 2 || name.length > 100) {
+      this.profileSaveError.set('Enter a name between 2 and 100 characters.');
+      return;
+    }
+    if (normalizedPhone && !/^\+?[0-9]{7,15}$/.test(normalizedPhone)) {
+      this.profileSaveError.set('Enter a phone number with 7–15 digits and an optional leading +.');
+      return;
+    }
+    if (this.auth.currentUser()?.twoFactorEnabled && !this.twoFactorEnabled && !this.currentPassword) {
+      this.profileSaveError.set('Enter your current password to turn off sign-in verification.');
+      return;
+    }
+    const payload: UserProfileUpdateForm = {
+      fullName: name,
+      phone: normalizedPhone,
+      twoFactorEnabled: this.twoFactorEnabled,
+      ...(this.auth.currentUser()?.twoFactorEnabled && !this.twoFactorEnabled
+        ? { currentPassword: this.currentPassword }
+        : {})
+    };
+    this.saving.set(true);
+    this.auth.updateCurrentUserProfile(payload).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.currentPassword = '';
+        this.toast.showSuccess('Account settings saved.');
+      },
+      error: (error: Error) => {
+        this.saving.set(false);
+        this.profileSaveError.set(error.message || 'We could not save your account settings. Try again.');
+      }
+    });
+  }
+}

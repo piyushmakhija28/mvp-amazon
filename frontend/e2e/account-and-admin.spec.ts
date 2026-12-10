@@ -1,0 +1,673 @@
+import { expect, test } from '@playwright/test';
+
+async function signInWithDemoOtp(page: import('@playwright/test').Page, role: 'buyer' | 'admin'): Promise<void> {
+  await page.goto('/auth/login');
+  await page.getByRole('button', { name: role === 'buyer' ? 'Demo Buyer' : 'Demo Admin' }).click();
+
+  const email = role === 'buyer' ? 'buyer@amazonmvp.com' : 'admin@amazonmvp.com';
+  await expect(page.getByLabel('Email')).toHaveValue(email);
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Use Demo OTP' }).click();
+  await dialog.getByRole('button', { name: 'Verify & Sign In' }).click();
+  await expect(dialog).toBeHidden();
+  if (role === 'admin') {
+    await expect(page).toHaveURL(/\/admin(?:$|\?)/);
+  }
+}
+
+async function registerAndSignInCustomer(page: import('@playwright/test').Page): Promise<void> {
+  const email = `pw-flow-${Date.now()}@example.com`;
+  const password = 'Playwright-Password-123!';
+  await page.goto('/auth/login');
+  await page.getByRole('tab', { name: 'Create Account' }).click();
+  await page.getByLabel('Full Name').fill('Playwright Flow Customer');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password (min 8 characters)').fill(password);
+  await page.getByRole('checkbox').check();
+  const signupResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/signup'));
+  await page.getByRole('button', { name: 'Create your Marketlane account' }).click();
+  expect((await signupResponse).status()).toBe(201);
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Use Demo OTP' }).click();
+  await dialog.getByRole('button', { name: 'Verify & Sign In' }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function clearBuyerCart(page: import('@playwright/test').Page): Promise<void> {
+  const cartResponse = page.waitForResponse((response) =>
+    response.request().method() === 'GET' && response.url().endsWith('/api/v1/cart'));
+  await page.goto('/cart');
+  expect((await cartResponse).ok()).toBeTruthy();
+  const rows = page.locator('.cart-row');
+  while (await rows.count() > 0) {
+    const currentCount = await rows.count();
+    const deleteResponse = page.waitForResponse((response) =>
+      response.request().method() === 'DELETE' && /\/api\/v1\/cart\/items\/\d+$/.test(response.url()));
+    await rows.first().getByRole('button', { name: 'Remove' }).click();
+    expect((await deleteResponse).ok()).toBeTruthy();
+    await expect(rows).toHaveCount(currentCount - 1);
+  }
+  await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
+}
+
+test('buyer can sign in and persist profile settings through the backend API', async ({ page }) => {
+  await signInWithDemoOtp(page, 'buyer');
+  await page.goto('/account');
+
+  const profileName = page.getByLabel('Full name');
+  await expect(profileName).toBeVisible();
+  const originalName = await profileName.inputValue();
+  const phone = page.getByLabel('Phone (optional)');
+  const originalPhone = await phone.inputValue();
+  const updatedName = `Playwright Buyer ${Date.now()}`;
+  await profileName.fill(updatedName);
+  await phone.fill('+919876543211');
+  await page.getByRole('button', { name: 'Save account settings' }).click();
+  await expect(page.getByText('Account settings saved.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel('Full name')).toHaveValue(updatedName);
+  await expect(page.getByLabel('Phone (optional)')).toHaveValue('+919876543211');
+
+  await page.getByLabel('Full name').fill(originalName);
+  await page.getByLabel('Phone (optional)').fill(originalPhone);
+  await page.getByRole('button', { name: 'Save account settings' }).click();
+  await expect(page.getByText('Account settings saved.')).toBeVisible();
+});
+
+test('buyer can create, change default, edit, and delete a saved delivery address', async ({ page }) => {
+  await signInWithDemoOtp(page, 'buyer');
+  await page.goto('/account');
+  await expect(page.getByRole('heading', { name: 'Your saved addresses' })).toBeVisible();
+  await page.getByRole('button', { name: '+ Add address' }).click();
+
+  const fullName = `PW Address ${Date.now()}`;
+  await page.getByLabel('Full Name', { exact: true }).fill(fullName);
+  const phoneInput = page.getByLabel('Phone', { exact: true });
+  await phoneInput.fill('123');
+  expect(await phoneInput.evaluate((element) => (element as HTMLInputElement).validity.patternMismatch)).toBe(true);
+  await phoneInput.fill('+919876543213');
+  await page.getByLabel('Address Line 1').fill('10 Browser Test Lane');
+  await page.getByLabel('City').fill('Pune');
+  await page.getByLabel('State').fill('Maharashtra');
+  const postalCodeInput = page.getByLabel('Postal Code');
+  await postalCodeInput.fill('123');
+  expect(await postalCodeInput.evaluate((element) => (element as HTMLInputElement).validity.patternMismatch)).toBe(true);
+  await postalCodeInput.fill('411002');
+  const createPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/addresses'));
+  await page.getByRole('button', { name: 'Save address', exact: true }).click();
+  expect((await createPromise).status()).toBe(201);
+
+  const row = page.locator('.saved-address').filter({ hasText: fullName });
+  await expect(row).toBeVisible();
+  const addressId = await row.getAttribute('data-address-id');
+  expect(addressId).toBeTruthy();
+  const defaultPromise = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().endsWith(`/api/v1/addresses/${addressId}/default`));
+  await row.getByRole('button', { name: 'Make default' }).click();
+  expect((await defaultPromise).ok()).toBeTruthy();
+  await expect(row).toContainText('Default');
+
+  await row.getByRole('button', { name: 'Edit' }).click();
+  const updatedLine = '11 Updated Browser Test Lane';
+  await page.getByLabel('Address Line 1').fill(updatedLine);
+  const updatePromise = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith(`/api/v1/addresses/${addressId}`));
+  await page.getByRole('button', { name: 'Save address changes' }).click();
+  expect((await updatePromise).ok()).toBeTruthy();
+  await expect(row).toContainText(updatedLine);
+
+  page.once('dialog', (dialog) => dialog.accept());
+  const deletePromise = page.waitForResponse((response) => response.request().method() === 'DELETE' && response.url().endsWith(`/api/v1/addresses/${addressId}`));
+  await row.getByRole('button', { name: 'Delete' }).click();
+  expect((await deletePromise).ok()).toBeTruthy();
+  await expect(row).toHaveCount(0);
+});
+
+test('administrator can open the dashboard and load user accounts from the backend', async ({ page }) => {
+  await signInWithDemoOtp(page, 'admin');
+
+  await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Store analytics and operations' })).toBeVisible();
+  await page.getByRole('tab', { name: 'User accounts' }).click();
+  const signedInAdminRow = page.locator('tr').filter({ hasText: 'admin@amazonmvp.com' });
+  await expect(signedInAdminRow.getByText('Signed-in admin')).toBeVisible();
+  await expect(signedInAdminRow.getByRole('button')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Products & inventory' }).click();
+  const productRow = page.locator('.data-table tbody tr').filter({
+    has: page.getByRole('button', { name: 'Archive' })
+  }).first();
+  const productTitle = (await productRow.locator('td').nth(1).innerText()).trim();
+  const archiveResponse = page.waitForResponse((response) =>
+    response.request().method() === 'DELETE' && /\/api\/v1\/admin\/products\/\d+$/.test(response.url()));
+  await productRow.getByRole('button', { name: 'Archive' }).click();
+  expect((await archiveResponse).ok()).toBeTruthy();
+  await expect(page.getByText('Product archived.')).toBeVisible();
+
+  await page.getByLabel('Show:').selectOption('archived');
+  const archivedRow = page.locator('.data-table tbody tr').filter({ hasText: productTitle });
+  await expect(archivedRow).toBeVisible();
+  const restoreResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && /\/api\/v1\/admin\/products\/\d+$/.test(response.url()));
+  await archivedRow.getByRole('button', { name: 'Restore' }).click();
+  expect((await restoreResponse).ok()).toBeTruthy();
+  await expect(page.getByText('Product restored.')).toBeVisible();
+
+  await page.getByLabel('Show:').selectOption('all');
+  const restoredRow = page.locator('.data-table tbody tr').filter({ hasText: productTitle });
+  await restoredRow.getByRole('button', { name: 'Edit' }).click();
+  const hsnField = page.getByLabel('HSN code (4, 6, or 8 digits)');
+  await hsnField.fill('12345');
+  expect(await hsnField.evaluate((element) => (element as HTMLInputElement).validity.patternMismatch)).toBe(true);
+  await page.getByRole('button', { name: 'Save Product' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit Product' })).toBeVisible();
+
+  await hsnField.fill('1234');
+  await page.getByLabel('GST rate (%)').fill('18');
+  const productUpdateResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && /\/api\/v1\/admin\/products\/\d+$/.test(response.url()));
+  await page.getByRole('button', { name: 'Save Product' }).click();
+  const productUpdate = await productUpdateResponse;
+  expect(productUpdate.ok()).toBeTruthy();
+  expect(productUpdate.request().postDataJSON()).toMatchObject({ gstRatePercent: 18, hsnCode: '1234' });
+
+  const updatedRow = page.locator('.data-table tbody tr').filter({ hasText: productTitle });
+  await updatedRow.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('HSN code (4, 6, or 8 digits)').fill('');
+  const clearHsnResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && /\/api\/v1\/admin\/products\/\d+$/.test(response.url()));
+  await page.getByRole('button', { name: 'Save Product' }).click();
+  const clearedHsn = await clearHsnResponse;
+  expect(clearedHsn.ok(), await clearedHsn.text()).toBeTruthy();
+  expect(clearedHsn.request().postDataJSON()).toMatchObject({ hsnCode: '' });
+  const productId = Number(clearedHsn.url().match(/\/products\/(\d+)$/)?.[1]);
+  expect(Number.isInteger(productId)).toBe(true);
+  const persistedProduct = await page.evaluate(async (id) => {
+    const response = await fetch(`/api/v1/products/${id}`);
+    return { ok: response.ok, body: await response.json() };
+  }, productId);
+  expect(persistedProduct.ok).toBeTruthy();
+  expect(persistedProduct.body.data.hsnCode == null).toBe(true);
+
+  await page.getByRole('tab', { name: 'User accounts' }).click();
+  await expect(page.getByRole('heading', { name: /User accounts/i })).toBeVisible();
+  const buyerRow = page.locator('.data-table tbody tr').filter({ hasText: 'buyer@amazonmvp.com' });
+  await expect(buyerRow).toBeVisible();
+  const disableResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PATCH' && /\/api\/v1\/admin\/users\/\d+\/role$/.test(response.url()));
+  await buyerRow.getByRole('button', { name: 'Disable' }).click();
+  expect((await disableResponse).ok()).toBeTruthy();
+  await expect(buyerRow).toContainText('Disabled');
+  const enableResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PATCH' && /\/api\/v1\/admin\/users\/\d+\/role$/.test(response.url()));
+  await buyerRow.getByRole('button', { name: 'Enable' }).click();
+  expect((await enableResponse).ok()).toBeTruthy();
+  await expect(buyerRow).toContainText('Enabled');
+
+  const promoteResponse = page.waitForResponse((response) => response.request().method() === 'PATCH' && /\/api\/v1\/admin\/users\/\d+\/role$/.test(response.url()));
+  await buyerRow.getByRole('button', { name: 'Make admin' }).click();
+  expect((await promoteResponse).ok()).toBeTruthy();
+  await expect(buyerRow).toContainText('ADMIN');
+  const demoteResponse = page.waitForResponse((response) => response.request().method() === 'PATCH' && /\/api\/v1\/admin\/users\/\d+\/role$/.test(response.url()));
+  await buyerRow.getByRole('button', { name: 'Make customer' }).click();
+  expect((await demoteResponse).ok()).toBeTruthy();
+  await expect(buyerRow).toContainText('CUSTOMER');
+});
+
+test('administrator creates a catalog product that is readable from the storefront API', async ({ page }) => {
+  await signInWithDemoOtp(page, 'admin');
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Products & inventory' }).click();
+  await page.getByRole('button', { name: '+ Add New Product' }).click();
+  await expect(page.getByRole('heading', { name: 'Create New Product' })).toBeVisible();
+  const suffix = Date.now();
+  const sku = `PW-${suffix}`;
+  const title = `Playwright Catalog ${suffix}`;
+  await page.getByLabel('SKU').fill(sku);
+  await page.getByLabel('Title', { exact: true }).fill(title);
+  await page.getByLabel('Price (INR)').fill('199.50');
+  await page.getByLabel('MRP (INR)').fill('249.50');
+  await page.getByRole('spinbutton', { name: 'Stock' }).fill('12');
+  await page.getByLabel('GST rate (%)').fill('18');
+  await page.getByLabel('Description', { exact: true }).fill('Created and verified by the live admin storefront test.');
+  const createResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/admin/products'));
+  await page.getByRole('button', { name: 'Save Product' }).click();
+  const response = await createResponse;
+  expect(response.status(), await response.text()).toBe(201);
+  const created = (await response.json()).data;
+  expect(created).toMatchObject({ sku, title, stockQuantity: 12, gstRatePercent: 18 });
+  await expect(page.locator('.data-table tbody tr').filter({ hasText: sku })).toBeVisible();
+
+  const storefrontProduct = await page.evaluate(async (id) => {
+    const result = await fetch(`/api/v1/products/${id}`);
+    return { ok: result.ok, body: await result.json() };
+  }, created.id);
+  expect(storefrontProduct.ok).toBeTruthy();
+  expect(storefrontProduct.body.data).toMatchObject({ id: created.id, sku, title, active: true });
+
+  const archiveResponse = page.waitForResponse((candidate) => candidate.request().method() === 'DELETE' && candidate.url().endsWith(`/api/v1/admin/products/${created.id}`));
+  await page.locator('.data-table tbody tr').filter({ hasText: sku }).getByRole('button', { name: 'Archive' }).click();
+  expect((await archiveResponse).ok()).toBeTruthy();
+});
+
+test('buyer can search the live catalog and manage cart quantity boundaries', async ({ page }) => {
+  await signInWithDemoOtp(page, 'buyer');
+  await clearBuyerCart(page);
+  await page.goto('/');
+
+  const firstCard = page.locator('.product-card').first();
+  await expect(firstCard).toBeVisible();
+  const productTitle = (await firstCard.locator('.product-title').innerText()).trim();
+  await page.getByRole('searchbox', { name: 'Search products' }).fill(productTitle);
+  await page.getByRole('button', { name: 'Search products' }).click();
+  await expect(page.locator('.product-card .product-title', { hasText: productTitle }).first()).toBeVisible();
+
+  await page.getByRole('searchbox', { name: 'Search products' }).fill('no-such-product-playwright-9f2c');
+  await page.getByRole('button', { name: 'Search products' }).click();
+  await expect(page.getByRole('heading', { name: 'No products match these filters.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset search and filters' }).click();
+
+  const availableProduct = page.locator('.product-card').filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+  await expect(availableProduct).toBeVisible();
+  const cartTitle = (await availableProduct.locator('.product-title').innerText()).trim();
+  const addToCartResponse = page.waitForResponse((response) =>
+    response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
+  await availableProduct.getByRole('button', { name: 'Add to Cart' }).click();
+  expect((await addToCartResponse).ok()).toBeTruthy();
+  await page.goto('/cart');
+
+  const cartRow = page.locator('.cart-row').filter({ hasText: cartTitle });
+  await expect(cartRow).toBeVisible();
+
+  const increaseResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && /\/api\/v1\/cart\/items\/\d+$/.test(response.url()));
+  await cartRow.getByRole('button', { name: /Increase quantity of/ }).click();
+  expect((await increaseResponse).ok()).toBeTruthy();
+  await expect(cartRow.locator('.qty-value')).toHaveText('2');
+
+  const decreaseResponse = page.waitForResponse((response) =>
+    response.request().method() === 'PUT' && /\/api\/v1\/cart\/items\/\d+$/.test(response.url()));
+  await cartRow.getByRole('button', { name: /Decrease quantity of/ }).click();
+  expect((await decreaseResponse).ok()).toBeTruthy();
+  await expect(cartRow.locator('.qty-value')).toHaveText('1');
+
+  const deleteResponse = page.waitForResponse((response) =>
+    response.request().method() === 'DELETE' && /\/api\/v1\/cart\/items\/\d+$/.test(response.url()));
+  await cartRow.getByRole('button', { name: 'Remove' }).click();
+  expect((await deleteResponse).ok()).toBeTruthy();
+  await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
+});
+
+test('guest cart persists locally and merges exactly once after sign-in', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.removeItem('amazon_mvp_guest_cart'));
+  await page.reload();
+
+  const firstAvailableProduct = page.locator('.product-card')
+    .filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const title = (await firstAvailableProduct.locator('.product-title').innerText()).trim();
+  await firstAvailableProduct.getByRole('button', { name: 'Add to Cart' }).click();
+  await expect(page.getByRole('button', { name: 'Open cart, 1 items' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('amazon_mvp_guest_cart')))
+    .toContain('"quantity":1');
+
+  const mergeResponse = page.waitForResponse((response) =>
+    response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/merge'));
+  await signInWithDemoOtp(page, 'buyer');
+  expect((await mergeResponse).ok()).toBeTruthy();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('amazon_mvp_guest_cart')))
+    .toContain('"items":[]');
+  await page.goto('/cart');
+  await expect(page.locator('.cart-row').filter({ hasText: title })).toBeVisible();
+});
+
+test('login rejects invalid credentials without entering the authenticated shell', async ({ page }) => {
+  await page.goto('/auth/login');
+  await page.getByLabel('Email').fill('buyer@amazonmvp.com');
+  await page.getByLabel('Password').fill('DefinitelyWrong123!');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' })).toBeHidden();
+  await expect(page).toHaveURL(/\/auth\/login/);
+});
+
+test('anonymous and customer sessions cannot enter admin operations, and signup completes 2FA', async ({ page }) => {
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/auth\/login/);
+
+  const email = `pw-${Date.now()}@example.com`;
+  await page.getByRole('tab', { name: 'Create Account' }).click();
+  await page.getByLabel('Full Name').fill('Playwright New Customer');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password (min 8 characters)').fill('Playwright-Password-123!');
+  const consent = page.getByRole('checkbox');
+  expect(await consent.evaluate((element) => (element as HTMLInputElement).validity.valueMissing)).toBe(true);
+  await page.getByRole('button', { name: 'Create your Marketlane account' }).click();
+  await expect(page.getByRole('tab', { name: 'Create Account' })).toHaveAttribute('aria-selected', 'true');
+  await consent.check();
+  const signupResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/signup'));
+  await page.getByRole('button', { name: 'Create your Marketlane account' }).click();
+  expect((await signupResponse).status()).toBe(201);
+
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password').fill('Playwright-Password-123!');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const otpDialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
+  await expect(otpDialog).toBeVisible();
+  await otpDialog.getByLabel('6-Digit OTP').fill('000000');
+  const rejectedOtp = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/verify-2fa'));
+  await otpDialog.getByRole('button', { name: 'Verify & Sign In' }).click();
+  expect((await rejectedOtp).status()).toBeGreaterThanOrEqual(400);
+  await expect(page.getByRole('alert')).toBeVisible();
+
+  const resendResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/resend-2fa'));
+  await otpDialog.getByRole('button', { name: 'Resend OTP' }).click();
+  expect((await resendResponse).ok()).toBeTruthy();
+  await otpDialog.getByRole('button', { name: 'Use Demo OTP' }).click();
+  const verifyResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/verify-2fa'));
+  await otpDialog.getByRole('button', { name: 'Verify & Sign In' }).click();
+  expect((await verifyResponse).ok()).toBeTruthy();
+  await expect(otpDialog).toBeHidden();
+
+  await page.goto('/admin');
+  await expect(page).not.toHaveURL(/\/admin/);
+  await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeHidden();
+  await page.getByRole('button', { name: /sign out/i }).click();
+  await page.goto('/orders');
+  await expect(page).toHaveURL(/\/auth\/login/);
+});
+
+test('buyer can add and remove wishlist items, move them through cart, and submit a product review', async ({ page }) => {
+  await registerAndSignInCustomer(page);
+  await clearBuyerCart(page);
+  await page.goto('/');
+  const product = page.locator('.product-card').first();
+  const title = (await product.locator('.product-title').innerText()).trim();
+  const productUrl = await product.locator('.product-title').getAttribute('href');
+  expect(productUrl).toBeTruthy();
+  const productId = Number(productUrl!.split('/').pop());
+
+  const addWishlistResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/wishlist'));
+  await product.getByRole('button', { name: /Save .* to wishlist/ }).click();
+  expect((await addWishlistResponse).ok()).toBeTruthy();
+  await page.goto('/cart');
+  const savedItem = page.locator('.wishlist-card').filter({ hasText: title });
+  await expect(savedItem).toBeVisible();
+
+  const moveResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith(`/api/v1/wishlist/${productId}/move-to-cart`));
+  await savedItem.getByRole('button', { name: 'Move to Cart' }).click();
+  expect((await moveResponse).ok()).toBeTruthy();
+  const cartItem = page.locator('.cart-row').filter({ hasText: title });
+  await expect(cartItem).toBeVisible();
+  const saveLaterResponse = page.waitForResponse((response) => response.request().method() === 'POST' && /\/api\/v1\/cart\/save-for-later\/\d+$/.test(response.url()));
+  await cartItem.getByRole('button', { name: 'Save for later' }).click();
+  expect((await saveLaterResponse).ok()).toBeTruthy();
+  await expect(page.locator('.cart-row').filter({ hasText: title })).toHaveCount(0);
+  const savedAgain = page.locator('.wishlist-card').filter({ hasText: title });
+  await expect(savedAgain).toBeVisible();
+  const removeResponse = page.waitForResponse((response) => response.request().method() === 'DELETE' && response.url().endsWith(`/api/v1/wishlist/${productId}`));
+  await savedAgain.getByRole('button', { name: 'Remove' }).click();
+  expect((await removeResponse).ok()).toBeTruthy();
+  await expect(page.locator('.wishlist-card').filter({ hasText: title })).toHaveCount(0);
+
+  await page.goto(`/products/${productId}`);
+  const reviewHeadline = `Playwright review ${Date.now()}`;
+  await page.getByLabel('Headline').fill(reviewHeadline);
+  await page.getByRole('textbox', { name: 'Review' }).fill('End-to-end browser verified review content.');
+  const reviewResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith(`/api/v1/products/${productId}/reviews`));
+  await page.getByRole('button', { name: 'Submit Review' }).click();
+  const createReview = await reviewResponse;
+  expect(createReview.status()).toBe(201);
+  const createdReview = (await createReview.json()).data;
+  await expect(page.getByRole('heading', { name: reviewHeadline })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: reviewHeadline })).toBeVisible();
+
+  const reviewCard = page.locator('.review-item').filter({ hasText: reviewHeadline });
+  await reviewCard.getByRole('button', { name: 'Edit your review' }).click();
+  const editForm = reviewCard.locator('.review-edit-form');
+  const updatedHeadline = `${reviewHeadline} updated`;
+  await editForm.getByLabel('Headline').fill(updatedHeadline);
+  await editForm.getByLabel('Review').fill('Edited by the owner through the product detail page.');
+  const editRating = editForm.getByLabel('Rating (1–5)');
+  await editRating.fill('6');
+  expect(await editRating.evaluate((element) => (element as HTMLInputElement).validity.rangeOverflow)).toBe(true);
+  await editRating.fill('4');
+  const updateReviewPromise = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith(`/api/v1/reviews/${createdReview.id}`));
+  await editForm.getByRole('button', { name: 'Save review changes' }).click();
+  expect((await updateReviewPromise).ok()).toBeTruthy();
+  await expect(page.getByRole('heading', { name: updatedHeadline })).toBeVisible();
+
+  page.once('dialog', (dialog) => dialog.accept());
+  const deleteReviewPromise = page.waitForResponse((response) => response.request().method() === 'DELETE' && response.url().endsWith(`/api/v1/reviews/${createdReview.id}`));
+  await page.locator('.review-item').filter({ hasText: updatedHeadline }).getByRole('button', { name: 'Delete your review' }).click();
+  expect((await deleteReviewPromise).ok()).toBeTruthy();
+  await expect(page.locator('.review-item').filter({ hasText: updatedHeadline })).toHaveCount(0);
+});
+
+test('buyer payment failure can be retried and the successful card payment keeps the chosen delivery address', async ({ page }) => {
+  await signInWithDemoOtp(page, 'buyer');
+  await clearBuyerCart(page);
+  await page.goto('/');
+  const product = page.locator('.product-card').filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const title = (await product.locator('.product-title').innerText()).trim();
+  const addResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
+  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  expect((await addResponse).ok()).toBeTruthy();
+
+  await page.goto('/checkout');
+  await page.getByRole('button', { name: '+ Add New Address' }).click();
+  const recipient = `PW Recipient ${Date.now()}`;
+  await page.getByLabel('Full Name', { exact: true }).fill(recipient);
+  await page.getByLabel('Phone', { exact: true }).fill('+919876543212');
+  await page.getByLabel('Address Line 1').fill('88 Playwright Test Road');
+  await page.getByLabel('City').fill('Pune');
+  await page.getByLabel('State').fill('Maharashtra');
+  await page.getByLabel('Postal Code').fill('411001');
+  const addressResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/addresses'));
+  await page.getByRole('button', { name: /Use this address/i }).click();
+  expect((await addressResponse).status()).toBe(201);
+  await expect(page.getByRole('radio', { name: new RegExp(recipient) })).toBeChecked();
+
+  await page.getByLabel(/last four digits/i).fill('4242');
+
+  const orderPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  const firstPaymentPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/initiate'));
+  await page.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
+  const [orderResponse, firstPaymentResponse] = await Promise.all([orderPromise, firstPaymentPromise]);
+  expect(orderResponse.status()).toBe(201);
+  expect(firstPaymentResponse.status()).toBe(201);
+  const order = (await orderResponse.json()).data;
+  const gateway = page.getByRole('dialog', { name: 'Demo Payment Gateway' });
+  await expect(gateway).toBeVisible();
+  const failedConfirm = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/confirm'));
+  await page.getByRole('button', { name: 'Simulate Payment Fail' }).click();
+  const failedPayment = await failedConfirm;
+  expect(failedPayment.ok(), JSON.stringify({ request: failedPayment.request().postDataJSON(), response: await failedPayment.text() })).toBeTruthy();
+  const failedPaymentBody = await failedPayment.json();
+  expect(failedPaymentBody.data.status).toBe('FAILED');
+  await expect(page.getByRole('alert')).toBeVisible();
+
+  const retryPaymentPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/initiate'));
+  await page.getByRole('button', { name: 'Retry Payment' }).click();
+  const retryPaymentResponse = await retryPaymentPromise;
+  expect(retryPaymentResponse.status()).toBe(201);
+  const retryPayment = (await retryPaymentResponse.json()).data;
+  expect(retryPayment.transactionId).not.toBe(failedPaymentBody.data.transactionId);
+  const successConfirm = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/confirm'));
+  await page.getByRole('button', { name: 'Simulate Instant Success' }).click();
+  const successfulPayment = await successConfirm;
+  const successfulPaymentBody = await successfulPayment.json();
+  expect(successfulPayment.ok(), JSON.stringify(successfulPaymentBody)).toBeTruthy();
+  await expect(page).toHaveURL(new RegExp(`/orders\\?highlightOrderId=${order.id}`));
+  const orderDetails = page.getByRole('region', { name: `Order ${order.orderNumber}` });
+  await expect(orderDetails).toContainText('PAID');
+  await expect(orderDetails).toContainText(title);
+  await expect(orderDetails).toContainText(recipient);
+  await expect(orderDetails).toContainText('88 Playwright Test Road');
+  const paymentBody = successfulPaymentBody.data;
+  expect(paymentBody.transactionId).toBe(retryPayment.transactionId);
+  expect(paymentBody.status).toBe('SUCCEEDED');
+
+  const cancelResponsePromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith(`/api/v1/orders/${order.id}/cancel`));
+  await orderDetails.getByRole('button', { name: 'Cancel Order' }).click();
+  const cancelResponse = await cancelResponsePromise;
+  expect(cancelResponse.ok(), await cancelResponse.text()).toBeTruthy();
+  await expect(orderDetails).toContainText('CANCELLED');
+  const paymentState = await page.evaluate(async (transactionId) => {
+    const token = localStorage.getItem('amazon_mvp_access_token');
+    const response = await fetch(`/api/v1/payments/${transactionId}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    return { ok: response.ok, body: await response.json() };
+  }, retryPayment.transactionId);
+  expect(paymentState.ok).toBeTruthy();
+  expect(paymentState.body.data.status).toBe('REFUND_INITIATED');
+});
+
+for (const method of ['UPI', 'NetBanking'] as const) {
+  test(`buyer can complete a simulated ${method} payment with the issued OTP`, async ({ page }) => {
+    await signInWithDemoOtp(page, 'buyer');
+    await clearBuyerCart(page);
+    await page.goto('/');
+    const product = page.locator('.product-card').filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+    const title = (await product.locator('.product-title').innerText()).trim();
+    const addResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
+    await product.getByRole('button', { name: 'Add to Cart' }).click();
+    expect((await addResponse).ok()).toBeTruthy();
+    await page.goto('/checkout');
+    await page.getByRole('radio', { name: method === 'UPI' ? 'UPI' : 'Net banking' }).check();
+    if (method === 'UPI') {
+      await page.getByLabel('UPI ID').fill('playwright@okaxis');
+    }
+
+    const orderPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+    const paymentPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/initiate'));
+    await page.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
+    const [orderResponse, paymentResponse] = await Promise.all([orderPromise, paymentPromise]);
+    expect(orderResponse.status()).toBe(201);
+    expect(paymentResponse.status()).toBe(201);
+    const payment = (await paymentResponse.json()).data;
+    expect(payment.paymentMethod).toBe(method === 'UPI' ? 'UPI' : 'NET_BANKING');
+
+    const gateway = page.getByRole('dialog', { name: 'Demo Payment Gateway' });
+    await gateway.getByRole('button', { name: 'Use Demo OTP' }).click();
+    const confirmationPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/confirm'));
+    await gateway.getByRole('button', { name: 'Verify & Complete Payment' }).click();
+    const confirmation = await confirmationPromise;
+    const confirmationBody = await confirmation.json();
+    expect(confirmation.ok(), JSON.stringify(confirmationBody)).toBeTruthy();
+    const settled = confirmationBody.data;
+    expect(settled.status).toBe('SUCCEEDED');
+    const createdOrder = (await orderResponse.json()).data;
+    await expect(page).toHaveURL(new RegExp(`/orders\\?highlightOrderId=${createdOrder.id}`));
+    const orderDetails = page.getByRole('region', { name: `Order ${createdOrder.orderNumber}` });
+    await expect(orderDetails).toContainText('PAID');
+    await expect(orderDetails).toContainText(title);
+  });
+}
+
+test('buyer completes a COD order, sees the saved order, and cancels it', async ({ page }) => {
+  await signInWithDemoOtp(page, 'buyer');
+  await clearBuyerCart(page);
+  await page.goto('/');
+  const product = page.locator('.product-card').filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+  await expect(product).toBeVisible();
+  const title = (await product.locator('.product-title').innerText()).trim();
+  const addToCartResponse = page.waitForResponse((response) =>
+    response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
+  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  expect((await addToCartResponse).ok()).toBeTruthy();
+
+  await page.goto('/checkout');
+  await expect(page.getByRole('heading', { name: /Checkout/ })).toBeVisible();
+  await expect(page.locator('input[name="selectedAddress"]:checked')).toHaveCount(1);
+  await page.getByRole('radio', { name: 'Cash on delivery' }).check();
+
+  const orderResponse = page.waitForResponse((response) =>
+    response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  await page.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
+  const createdOrder = await orderResponse;
+  expect(createdOrder.status(), await createdOrder.text()).toBeLessThan(400);
+
+  await expect(page).toHaveURL(/\/orders\?highlightOrderId=/);
+  const orderDetails = page.getByRole('region', { name: new RegExp('^Order AMZ-') });
+  await expect(orderDetails).toContainText('CONFIRMED');
+  await expect(orderDetails).toContainText(title);
+  const statusHistory = orderDetails.getByRole('list', { name: 'Order status history' });
+  await expect(statusHistory).toContainText('PAYMENT PENDING');
+  await expect(statusHistory).toContainText('CONFIRMED');
+  const orderId = new URL(page.url()).searchParams.get('highlightOrderId');
+  expect(orderId).toBeTruthy();
+  const invoiceResponse = page.waitForResponse((response) =>
+    response.request().method() === 'GET' && response.url().endsWith(`/api/v1/invoices/${orderId}/pdf`));
+  const invoiceDownload = page.waitForEvent('download');
+  await orderDetails.getByRole('button', { name: 'Download GST Invoice (PDF)' }).click();
+  const [pdfResponse, download] = await Promise.all([invoiceResponse, invoiceDownload]);
+  expect(pdfResponse.ok()).toBeTruthy();
+  expect(pdfResponse.headers()['content-type']).toContain('application/pdf');
+  expect(download.suggestedFilename()).toMatch(/^invoice-AMZ-/);
+
+  const cancelResponse = page.waitForResponse((response) =>
+    response.request().method() === 'POST' && /\/api\/v1\/orders\/\d+\/cancel$/.test(response.url()));
+  await orderDetails.getByRole('button', { name: 'Cancel Order' }).click();
+  expect((await cancelResponse).ok()).toBeTruthy();
+  await expect(orderDetails).toContainText('CANCELLED');
+  await expect(statusHistory).toContainText('CANCELLED');
+});
+
+test('administrator reconciles cash for a delivered COD order', async ({ browser }) => {
+  const buyerContext = await browser.newContext();
+  const buyerPage = await buyerContext.newPage();
+  await signInWithDemoOtp(buyerPage, 'buyer');
+  await clearBuyerCart(buyerPage);
+  await buyerPage.goto('/');
+  const product = buyerPage.locator('.product-card').filter({ has: buyerPage.getByRole('button', { name: 'Add to Cart' }) }).first();
+  await expect(product).toBeVisible();
+  const addResponse = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
+  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  expect((await addResponse).ok()).toBeTruthy();
+  await buyerPage.goto('/checkout');
+  await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
+  const orderResponsePromise = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  await buyerPage.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
+  const orderResponse = await orderResponsePromise;
+  expect(orderResponse.ok(), await orderResponse.text()).toBeTruthy();
+  const order = (await orderResponse.json()).data;
+
+  const adminContext = await browser.newContext();
+  const adminPage = await adminContext.newPage();
+  await signInWithDemoOtp(adminPage, 'admin');
+  await adminPage.goto('/admin');
+  await adminPage.getByRole('tab', { name: 'Orders & Fulfillment' }).click();
+  const row = adminPage.locator('.data-table tbody tr').filter({ hasText: order.orderNumber });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('COD');
+  const statusSelect = row.getByLabel(`Update status for order ${order.orderNumber}`);
+  const shippedResponse = adminPage.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().endsWith(`/api/v1/admin/orders/${order.id}/status`));
+  await statusSelect.selectOption('SHIPPED');
+  expect((await shippedResponse).ok()).toBeTruthy();
+  const deliveredResponse = adminPage.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().endsWith(`/api/v1/admin/orders/${order.id}/status`));
+  await statusSelect.selectOption('DELIVERED');
+  expect((await deliveredResponse).ok()).toBeTruthy();
+  await adminPage.getByLabel('Filter:').selectOption('SHIPPED');
+  await expect(row).toHaveCount(0);
+  await adminPage.getByLabel('Filter:').selectOption('DELIVERED');
+  await expect(row).toBeVisible();
+  const reference = `PW-POD-${Date.now()}`;
+  await row.getByLabel(`COD receipt reference for order ${order.orderNumber}`).fill(reference);
+  const collectionResponse = adminPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith(`/api/v1/admin/orders/${order.id}/cod-collection`));
+  await row.getByRole('button', { name: `Record COD collection for order ${order.orderNumber}` }).click();
+  expect((await collectionResponse).ok()).toBeTruthy();
+  await expect(adminPage.getByText(new RegExp(`COD collection recorded for ${order.orderNumber}`))).toBeVisible();
+  await expect(row).toContainText('COLLECTED');
+  await expect(row.getByRole('button', { name: `Record COD collection for order ${order.orderNumber}` })).toHaveCount(0);
+  await buyerContext.close();
+  await adminContext.close();
+});

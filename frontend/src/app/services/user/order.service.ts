@@ -1,0 +1,54 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import type { OrderDto, OrderSummaryDto, PageDto } from '../../dto/shared';
+import type { OrderCreateForm } from '../../forms/user/order.form';
+import { ApiClientService } from '../shared/api-client.service';
+
+/**
+ * Manages customer order creation, history retrieval, details, and cancellation.
+ */
+@Injectable({ providedIn: 'root' })
+export class OrderService {
+  private readonly api = inject(ApiClientService);
+
+  /**
+   * Retrieves paginated order summaries for the authenticated user.
+   *
+   * @param page - Zero-based page index
+   * @param size - Page size
+   * @returns Observable emitting paginated order summaries
+   */
+  listMyOrders(page = 0, size = 10): Observable<PageDto<OrderSummaryDto>> {
+    return this.api.get<PageDto<OrderSummaryDto>>('/orders', { page, size });
+  }
+
+  /**
+   * Creates an order from the authenticated user's current shopping cart.
+   *
+   * @param form - Selected shipping address and optional delivery notes
+   * @returns Observable emitting the created order DTO
+   */
+  createOrder(form: OrderCreateForm): Observable<OrderDto> {
+    return this.api.post<OrderDto, OrderCreateForm>('/orders', form);
+  }
+
+  /**
+   * Retrieves full order details, line items, and status timeline.
+   *
+   * @param orderId - Order identifier
+   * @returns Observable emitting the full order DTO
+   */
+  getOrderById(orderId: number): Observable<OrderDto> {
+    return this.api.get<OrderDto>(`/orders/${orderId}`);
+  }
+
+  /**
+   * Cancels an eligible order and restores product inventory.
+   *
+   * @param orderId - Order identifier
+   * @returns Observable emitting the updated order DTO
+   */
+  cancelOrder(orderId: number): Observable<OrderDto> {
+    return this.api.post<OrderDto, Record<string, never>>(`/orders/${orderId}/cancel`, {});
+  }
+}

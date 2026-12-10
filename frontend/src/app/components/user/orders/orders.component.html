@@ -1,0 +1,145 @@
+<div class="container-app orders-page">
+  <header class="orders-heading">
+    <div><p class="orders-eyebrow">YOUR ACCOUNT</p><h1>Your orders</h1><p>Track deliveries, review order details, and download invoices.</p></div>
+    @if (pageInfo(); as page) { <span class="orders-count">{{ page.totalElements }} {{ page.totalElements === 1 ? 'order' : 'orders' }}</span> }
+  </header>
+
+  @if (loading()) {
+    <div class="card orders-loading" role="status" aria-live="polite"><span class="loading-mark" aria-hidden="true"></span>Loading your orders…</div>
+  } @else if (loadError()) {
+    <section class="card orders-state" role="alert"><h2>Orders could not load</h2><p>{{ loadError() }}</p><button type="button" class="btn btn-primary" (click)="loadOrders()">Try again</button></section>
+  } @else if (orders().length === 0) {
+    <section class="card empty-orders">
+      <span class="empty-order-icon" aria-hidden="true">▤</span>
+      <h2>Your orders will show up here</h2>
+      <p>Once you place an order, you can track its progress and find its invoice here.</p>
+      <a routerLink="/" class="btn btn-yellow btn-pill">Start Shopping</a>
+    </section>
+  } @else {
+    <div class="orders-layout">
+      <aside class="orders-sidebar" aria-label="Order history">
+        <h2>Order history</h2>
+        <div class="orders-list">
+        @for (summary of orders(); track summary.id) {
+          <button
+            type="button"
+            class="card order-summary-card"
+            [class.active]="selectedOrderId() === summary.id"
+            [attr.aria-current]="selectedOrderId() === summary.id ? 'true' : null"
+            (click)="viewOrder(summary.id)">
+            <div class="summary-top">
+              <strong>{{ summary.orderNumber }}</strong>
+              <span class="badge badge-info">{{ summary.status.replaceAll('_', ' ') }}</span>
+            </div>
+            <div class="summary-meta tabular-nums">
+              <span>{{ summary.createdAt | date: 'mediumDate' }} · {{ summary.itemCount }} items</span>
+              <strong>{{ summary.grandTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+            </div>
+            @if (summary.paymentMethod && summary.paymentStatus) { <span class="summary-payment">{{ summary.paymentMethod.replaceAll('_', ' ') }} · {{ summary.paymentStatus.replaceAll('_', ' ') }}</span> }
+          </button>
+        }
+        </div>
+        @if (pageInfo(); as page) {
+          <nav class="orders-pagination" aria-label="Order history pages">
+            <button type="button" class="btn btn-secondary" [disabled]="page.page === 0 || loading()" (click)="changePage(page.page - 1)">Previous</button>
+            <span>Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
+            <button type="button" class="btn btn-secondary" [disabled]="page.last || loading()" (click)="changePage(page.page + 1)">Next</button>
+          </nav>
+        }
+      </aside>
+
+      @if (selectedOrder(); as order) {
+        <section class="card order-detail" aria-labelledby="order-detail-title" aria-live="polite">
+          <div class="detail-head">
+            <div>
+              <p class="detail-eyebrow">ORDER DETAILS</p><h2 id="order-detail-title">Order {{ order.orderNumber }}</h2>
+              <span class="muted-text">Placed on {{ order.createdAt | date: 'medium' }}</span>
+            </div>
+
+            <div class="detail-actions">
+              @if (canDownloadInvoice(order.status)) {
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  [disabled]="downloadingPdf()"
+                  (click)="downloadInvoice(order)">
+                  {{ downloadingPdf() ? 'Generating PDF...' : 'Download GST Invoice (PDF)' }}
+                </button>
+              }
+              @if (canCancel(order.status)) {
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  [disabled]="cancelingOrderId() === order.id"
+                  (click)="cancelOrder(order.id)">
+                  {{ cancelingOrderId() === order.id ? 'Cancelling…' : 'Cancel Order' }}
+                </button>
+              }
+            </div>
+          </div>
+          @if (actionError()) { <div class="order-action-error" role="alert">{{ actionError() }}</div> }
+          @if (cancelingOrderId() === order.id || downloadingPdf()) { <p class="operation-status" role="status" aria-live="polite">{{ downloadingPdf() ? 'Preparing your invoice…' : 'Cancelling your order…' }}</p> }
+
+          <div class="timeline-box">
+            <h3>Order Status History ({{ order.status.replaceAll('_', ' ') }})</h3>
+            @if (order.timeline.length > 0) {
+              <ol class="timeline-events" aria-label="Order status history">
+                @for (event of order.timeline; track $index) {
+                  <li class="timeline-event">
+                    <div class="timeline-event-heading">
+                      <strong>{{ event.status.replaceAll('_', ' ') }}</strong>
+                      <time [attr.datetime]="event.changedAt">{{ event.changedAt | date: 'medium' }}</time>
+                    </div>
+                    @if (event.note) { <p>{{ event.note }}</p> }
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="muted-text">No status history is available for this order.</p>
+            }
+          </div>
+
+          <div class="detail-grid">
+            <div>
+              <h3>Shipping Address</h3>
+              <p><strong>{{ order.shippingFullName }}</strong></p>
+              <p>{{ order.shippingLine1 }}@if (order.shippingLine2) {, {{ order.shippingLine2 }}}</p>
+              <p>{{ order.shippingCity }}, {{ order.shippingState }} {{ order.shippingPostalCode }}, {{ order.shippingCountry }}</p>
+              <p>Phone: {{ order.shippingPhone }}</p>
+            </div>
+
+            <div class="totals-box tabular-nums">
+              <h3>GST and order total</h3>
+              <div class="tot-row"><span>Subtotal:</span><span>{{ order.subtotal | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
+              <div class="tot-row"><span>CGST:</span><span>{{ order.cgstAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
+              <div class="tot-row"><span>SGST:</span><span>{{ order.sgstAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
+              <div class="tot-row"><span>IGST:</span><span>{{ order.igstAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
+              <div class="tot-row"><span>Shipping:</span><span>{{ order.shippingFee | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
+              <div class="tot-row grand"><span>Grand Total:</span><span>{{ order.grandTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
+            </div>
+          </div>
+
+          <h3>Items ({{ order.items.length }})</h3>
+          <div class="order-items">
+            @for (item of order.items; track item.id) {
+              <div class="order-item-row">
+                <img [src]="item.imageUrl || 'https://placehold.co/80x80?text=Item'" [alt]="item.productTitle" loading="lazy" />
+                <div class="oi-info">
+                  <a [routerLink]="['/products', item.productId]">{{ item.productTitle }}</a>
+                  <span class="muted-text">SKU: {{ item.sku }} · Qty: {{ item.quantity }}</span>
+                </div>
+                <div class="oi-price tabular-nums">
+                  {{ item.lineTotal | currency: 'INR' : 'symbol' : '1.2-2' }}
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      } @else if (selectedOrderId() !== null && detailLoading()) {
+        <section class="card detail-state" role="status" aria-live="polite"><span class="loading-mark" aria-hidden="true"></span>Loading order details…</section>
+      } @else if (selectedOrderId() !== null && detailError()) {
+        <section class="card detail-state" role="alert"><h2>Order details could not load</h2><p>{{ detailError() }}</p><button type="button" class="btn btn-primary" (click)="retrySelectedOrder()">Try again</button></section>
+      }
+    </div>
+  }
+</div>

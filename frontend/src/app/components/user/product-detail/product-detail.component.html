@@ -1,0 +1,254 @@
+<div class="container-app pdp-page">
+  @if (loading()) {
+    <section class="card pdp-loading" role="status" aria-live="polite" aria-busy="true">
+      <span class="loading-mark" aria-hidden="true"></span>
+      <div><strong>Loading product details</strong><p>Checking current price and availability…</p></div>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="card pdp-error" role="alert">
+      <span class="section-eyebrow">Product unavailable</span>
+      <h1>We couldn’t load this product.</h1>
+      <p>{{ errorMessage() }}</p>
+      <div class="pdp-error-actions"><button type="button" class="btn btn-primary" (click)="retryProduct()">Try again</button><a routerLink="/" class="btn btn-secondary">Back to shopping</a></div>
+    </section>
+  } @else {
+    @if (product(); as prod) {
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a routerLink="/">Home</a>
+      @if (prod.category) {
+        <span>/</span>
+        <a routerLink="/" [queryParams]="{ categoryId: prod.category.id }">{{ prod.category.name }}</a>
+      }
+      <span>/</span>
+      <span>{{ prod.title }}</span>
+    </nav>
+
+    <div class="pdp-grid">
+      <div class="pdp-gallery card">
+        @if (galleryImages().length > 1) {
+          <div class="thumb-strip">
+            @for (img of galleryImages(); track img; let imageIndex = $index) {
+              <button
+                type="button"
+                class="thumb-btn"
+                [class.active]="activeImage() === img"
+                [attr.aria-label]="'Show product image ' + (imageIndex + 1)"
+                [attr.aria-pressed]="activeImage() === img"
+                (click)="selectImage(img)">
+                @if (imageIsAvailable(img)) {
+                  <img [src]="img" alt="" width="56" height="56" loading="lazy" decoding="async" (error)="handleImageError(img)" />
+                } @else {
+                  <span class="thumb-fallback" aria-hidden="true">◇</span>
+                }
+              </button>
+            }
+          </div>
+        }
+        <div class="main-image">
+          @if (imageIsAvailable(activeImage())) {
+            <img [src]="activeImage()" [alt]="prod.title" width="500" height="500" fetchpriority="high" (error)="handleImageError(activeImage())" />
+          } @else {
+            <div class="detail-image-fallback" role="img" [attr.aria-label]="'No product image available for ' + prod.title"><span aria-hidden="true">◇</span><small>Image unavailable</small></div>
+          }
+        </div>
+      </div>
+
+      <div class="pdp-info card">
+        @if (prod.brand) {
+          <span class="brand-tag">{{ prod.brand }}</span>
+        }
+        <h1>{{ prod.title }}</h1>
+
+        <div class="rating-summary">
+          @if (prod.reviewCount > 0) {
+            <a class="reviews-jump" href="#customer-reviews" [attr.aria-label]="prod.averageRating + ' out of 5 stars, ' + prod.reviewCount + ' reviews. Jump to reviews.'">
+              <app-star-rating [rating]="prod.averageRating" [reviewCount]="prod.reviewCount" />
+            </a>
+          } @else {
+            <a class="reviews-jump no-reviews" href="#customer-reviews">No reviews yet. Be the first to review</a>
+          }
+          <span class="sku-label">Product code: {{ prod.sku }}</span>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="price-block tabular-nums">
+          <span class="pdp-price">{{ prod.price | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+          @if (prod.mrp > prod.price) {
+            <span class="pdp-mrp">M.R.P.: {{ prod.mrp | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+            <span class="badge badge-error">-{{ prod.discountPercent }}%</span>
+          }
+          <p class="tax-note">GST at {{ prod.gstRatePercent }}% is itemized at checkout and on your invoice.</p>
+        </div>
+
+        <div class="pdp-description">
+          <h2>About this item</h2>
+          <p>{{ prod.description }}</p>
+        </div>
+      </div>
+
+      <aside class="buy-box card" aria-label="Purchase options">
+        <p class="buy-box-note">Purchase options</p>
+
+        <div class="stock-status">
+          @if (prod.availableStockQuantity > 5) {
+            <span class="badge badge-success">In Stock</span>
+          } @else if (prod.availableStockQuantity > 0) {
+            <span class="badge badge-warning">Only {{ prod.availableStockQuantity }} left in stock</span>
+          } @else {
+            <span class="badge badge-error">Currently Out of Stock</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="pdp-qty">Quantity</label>
+          <select id="pdp-qty" [(ngModel)]="quantity" [disabled]="prod.availableStockQuantity <= 0">
+            @for (q of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track q) {
+              @if (q <= prod.availableStockQuantity) {
+                <option [value]="q">{{ q }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-yellow btn-pill full-btn"
+          [disabled]="prod.availableStockQuantity <= 0 || addingToCart()"
+          [attr.aria-busy]="addingToCart()"
+          (click)="addToCart(false)">
+          {{ addingToCart() ? 'Adding to cart…' : 'Add to Cart' }}
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-buy-now btn-pill full-btn"
+          [disabled]="prod.availableStockQuantity <= 0 || addingToCart()"
+          [attr.aria-busy]="addingToCart()"
+          (click)="addToCart(true)">
+          {{ addingToCart() ? 'Adding to cart…' : 'Buy Now' }}
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-secondary full-btn"
+          [attr.aria-pressed]="isSaved()"
+          (click)="toggleWishlist()">
+          {{ isSaved() ? 'Remove from Wishlist' : 'Save to Wishlist' }}
+        </button>
+      </aside>
+    </div>
+
+    <section class="reviews-section" id="customer-reviews" aria-labelledby="reviews-title">
+      <div class="card">
+        <div class="reviews-heading"><h2 id="reviews-title">Customer reviews</h2>@if (reviewsPage(); as page) { <span class="muted-text">{{ page.totalElements }} total</span> }</div>
+        @if (reviewsLoading()) {
+          <p class="muted-text" role="status" aria-live="polite">Loading customer reviews…</p>
+        } @else if (reviewsError()) {
+          <div class="inline-error" role="alert"><p>{{ reviewsError() }}</p><button type="button" class="btn btn-secondary" (click)="retryReviews()">Try again</button></div>
+        } @else if (reviews().length === 0) {
+          <p class="muted-text">No customer reviews yet. Be the first to review this product.</p>
+        } @else {
+          <div class="reviews-list">
+            @for (review of reviews(); track review.id) {
+              <article class="review-item">
+                <div class="review-header">
+                  <strong>{{ review.authorName }}</strong>
+                  @if (review.verifiedPurchase) {
+                    <span class="badge badge-success">Verified Purchase</span>
+                  }
+                  <span class="muted-text">{{ review.createdAt | date: 'mediumDate' }}</span>
+                </div>
+                <app-star-rating [rating]="review.rating" />
+                <h3>{{ review.title }}</h3>
+                <p>{{ review.comment }}</p>
+                @if (isReviewOwner(review)) {
+                  <div class="review-owner-actions">
+                    <button type="button" class="btn btn-secondary" (click)="beginReviewEdit(review)">Edit your review</button>
+                    <button type="button" class="btn btn-danger" (click)="deleteReview(review)">Delete your review</button>
+                  </div>
+                }
+                @if (editingReviewId() === review.id) {
+                  <form class="review-edit-form" (ngSubmit)="saveReviewEdit(review.id)">
+                    <div class="form-field">
+                      <label [for]="'edit-review-rating-' + review.id">Rating (1–5)</label>
+                      <input [id]="'edit-review-rating-' + review.id" type="number" min="1" max="5" step="1" [(ngModel)]="editReviewRating" name="editReviewRating" required />
+                    </div>
+                    <div class="form-field">
+                      <label [for]="'edit-review-title-' + review.id">Headline</label>
+                      <input [id]="'edit-review-title-' + review.id" maxlength="150" [(ngModel)]="editReviewTitle" name="editReviewTitle" required />
+                    </div>
+                    <div class="form-field">
+                      <label [for]="'edit-review-comment-' + review.id">Review</label>
+                      <textarea [id]="'edit-review-comment-' + review.id" rows="3" maxlength="2000" [(ngModel)]="editReviewComment" name="editReviewComment" required></textarea>
+                    </div>
+                    <div class="review-owner-actions">
+                      <button type="submit" class="btn btn-primary" [disabled]="savingReviewEdit()">Save review changes</button>
+                      <button type="button" class="btn btn-secondary" (click)="editingReviewId.set(null)">Cancel</button>
+                    </div>
+                  </form>
+                }
+              </article>
+            }
+          </div>
+          @if (reviewsPage(); as page) {
+            @if (page.totalPages > 1) {
+              <nav class="review-pagination" aria-label="Customer review pages">
+                <button type="button" class="btn btn-secondary" [disabled]="page.page === 0" (click)="changeReviewsPage(page.page - 1)">Previous reviews</button>
+                <span aria-live="polite">Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
+                <button type="button" class="btn btn-secondary" [disabled]="page.last" (click)="changeReviewsPage(page.page + 1)">More reviews</button>
+              </nav>
+            }
+          }
+        }
+      </div>
+
+      <div class="card">
+        <h2>Write a review</h2>
+        @if (authService.isAuthenticated()) {
+          <form (ngSubmit)="submitReview()">
+            <fieldset class="form-field rating-fieldset">
+              <legend>Your rating</legend>
+              <app-star-rating
+                [rating]="reviewRating"
+                [interactive]="true"
+                (ratingChange)="reviewRating = $event" />
+            </fieldset>
+
+            <div class="form-field">
+              <label for="review-title">Headline</label>
+              <input
+                id="review-title"
+                type="text"
+                maxlength="150"
+                [(ngModel)]="reviewTitle"
+                name="reviewTitle"
+                placeholder="What's most important to know?"
+                required />
+            </div>
+
+            <div class="form-field">
+              <label for="review-comment">Review</label>
+              <textarea
+                id="review-comment"
+                rows="4"
+                maxlength="2000"
+                [(ngModel)]="reviewComment"
+                name="reviewComment"
+                placeholder="Share what you liked or disliked..."
+                required></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" [disabled]="submittingReview()">
+              {{ submittingReview() ? 'Submitting...' : 'Submit Review' }}
+            </button>
+          </form>
+        } @else {
+          <p>Sign in to share your feedback on this product.</p>
+          <a routerLink="/auth/login" class="btn btn-secondary">Sign In to Review</a>
+        }
+      </div>
+    </section>
+    }
+  }
+</div>

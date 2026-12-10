@@ -1,0 +1,21 @@
+<div
+  class="star-rating"
+  [attr.aria-label]="rating().toFixed(1) + ' out of 5 stars' + (reviewCount() !== null ? ', ' + reviewCount() + ' reviews' : '')">
+  @for (star of stars; track star) {
+    @if (interactive()) {
+      <button
+        type="button"
+        class="star-btn"
+        [class.filled]="isFilled(star)"
+        [attr.aria-label]="'Rate ' + star + ' out of 5 stars'"
+        (click)="selectStar(star)">
+        ★
+      </button>
+    } @else {
+      <span class="star-icon" [class.filled]="isFilled(star)" aria-hidden="true">★</span>
+    }
+  }
+  @if (reviewCount() !== null) {
+    <span class="review-count tabular-nums">({{ reviewCount() }})</span>
+  }
+</div>

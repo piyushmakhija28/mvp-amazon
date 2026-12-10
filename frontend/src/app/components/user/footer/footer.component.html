@@ -1,0 +1,40 @@
+﻿<footer class="site-footer">
+  <button type="button" class="back-to-top" (click)="scrollToTop()">
+    Back to top
+  </button>
+
+  <div class="footer-links">
+    <div class="container-app footer-grid">
+      <div>
+        <h3>Shop</h3>
+        <ul>
+          <li><a routerLink="/">All Products</a></li>
+          <li><a routerLink="/cart">Shopping Cart</a></li>
+          <li><a routerLink="/cart" [queryParams]="{ tab: 'wishlist' }">Saved Wishlist</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Your Account</h3>
+        <ul>
+          <li><a routerLink="/orders">Your Orders</a></li>
+          <li><a routerLink="/checkout">Checkout</a></li>
+          <li><a routerLink="/auth/login">Sign In</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Payments &amp; GST</h3>
+        <ul>
+          <li><span>Cards, UPI, NetBanking &amp; COD</span></li>
+          <li><span>GST invoices, where applicable</span></li>
+          <li><span>Secure payment verification</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-legal">
+    <div class="container-app">
+      <span>marketlane | Good finds, thoughtfully brought together</span>
+    </div>
+  </div>
+</footer>

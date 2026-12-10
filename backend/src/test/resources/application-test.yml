@@ -1,0 +1,26 @@
+﻿spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:mem:amazon_mvp_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:org.h2.Driver}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 1
+  h2:
+    console:
+      enabled: false
+  jpa:
+    show-sql: false
+app:
+  auth:
+    bcrypt-strength: 10
+    expose-dev-otp: true
+  security:
+    rate-limit:
+      enabled: false
+  jwt:
+    secret: amazon-mvp-isolated-test-signing-key-not-for-production-2026
+  payment:
+    razorpay:
+      enabled: false
