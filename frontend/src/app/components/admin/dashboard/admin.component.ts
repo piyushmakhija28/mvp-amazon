@@ -2,7 +2,17 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../../dto/admin/admin-dashboard.dto';
-import type { CategoryDto, CouponDto, OrderStatus, OrderSummaryDto, ProductDto, UserRole, UserSummaryDto } from '../../../dto/shared';
+import type {
+  CategoryDto,
+  CouponDto,
+  OrderStatus,
+  OrderSummaryDto,
+  ProductDto,
+  ReturnRequestDto,
+  ReturnStatus,
+  UserRole,
+  UserSummaryDto
+} from '../../../dto/shared';
 import type { CategoryForm, CouponForm } from '../../../forms/admin/category-coupon.form';
 import type { ProductCreateForm, ProductUpdateForm } from '../../../forms/admin/product.form';
 import { AdminService } from '../../../services/admin/admin.service';
@@ -58,7 +68,7 @@ export class AdminComponent implements OnInit {
     Readonly<Record<number, { readonly shippingCarrier: string; readonly trackingNumber: string; readonly trackingUrl: string }>>
   >({});
   protected readonly pageSize = 50;
-  protected readonly activeTab = signal<'overview' | 'products' | 'categories' | 'coupons' | 'orders' | 'users'>('overview');
+  protected readonly activeTab = signal<'overview' | 'products' | 'categories' | 'coupons' | 'orders' | 'returns' | 'users'>('overview');
   protected readonly adminCategories = signal<readonly CategoryDto[]>([]);
   protected readonly categoriesLoading = signal(false);
   protected readonly showCategoryForm = signal(false);
@@ -69,6 +79,10 @@ export class AdminComponent implements OnInit {
   protected readonly couponsLoading = signal(false);
   protected readonly showCouponForm = signal(false);
   protected couponForm: CouponForm = this.emptyCouponForm();
+
+  protected readonly returns = signal<readonly ReturnRequestDto[]>([]);
+  protected readonly returnsLoading = signal(false);
+  protected returnStatusFilter: ReturnStatus | '' = '';
   protected readonly showProductForm = signal<boolean>(false);
   protected productActiveFilter: 'all' | 'active' | 'archived' = 'all';
   protected readonly editingProductId = signal<number | null>(null);
@@ -176,6 +190,40 @@ export class AdminComponent implements OnInit {
   protected openCouponsTab(): void {
     this.activeTab.set('coupons');
     this.loadCoupons();
+  }
+
+  protected openReturnsTab(): void {
+    this.activeTab.set('returns');
+    this.loadReturns();
+  }
+
+  protected loadReturns(): void {
+    this.returnsLoading.set(true);
+    const status = this.returnStatusFilter || undefined;
+    this.adminService.listReturns(status, 0, 50).subscribe({
+      next: (page) => {
+        this.returns.set(page.content);
+        this.returnsLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.returnsLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  protected processReturn(returnId: number, status: ReturnStatus, restock = false): void {
+    this.adminService.processReturnDecision(returnId, { status, restock }).subscribe({
+      next: () => {
+        this.loadReturns();
+        if (restock) {
+          this.loadProducts();
+          this.loadDashboard();
+        }
+        this.toastService.showSuccess(`Return updated to ${status}.`);
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
   }
 
   protected loadCoupons(): void {
@@ -504,9 +552,9 @@ export class AdminComponent implements OnInit {
 
   protected onTabKeydown(
     event: KeyboardEvent,
-    current: 'overview' | 'products' | 'categories' | 'coupons' | 'orders' | 'users'
+    current: 'overview' | 'products' | 'categories' | 'coupons' | 'orders' | 'returns' | 'users'
   ): void {
-    const order = ['overview', 'products', 'categories', 'coupons', 'orders', 'users'] as const;
+    const order = ['overview', 'products', 'categories', 'coupons', 'orders', 'returns', 'users'] as const;
     const currentIndex = order.indexOf(current);
     let nextIndex = currentIndex;
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % order.length;

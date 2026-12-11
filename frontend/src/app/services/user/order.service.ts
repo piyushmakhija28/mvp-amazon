@@ -1,8 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { OrderDto, OrderNotificationDto, OrderQuoteDto, OrderSummaryDto, PageDto } from '../../dto/shared';
+import type {
+  OrderDto,
+  OrderNotificationDto,
+  OrderQuoteDto,
+  OrderSummaryDto,
+  PageDto,
+  ReturnRequestDto
+} from '../../dto/shared';
 import type { OrderQuoteForm } from '../../forms/admin/category-coupon.form';
 import type { OrderCreateForm } from '../../forms/user/order.form';
+import type { ReturnRequestCreateForm } from '../../forms/user/return.form';
 import { ApiClientService } from '../shared/api-client.service';
 
 /**
@@ -67,5 +75,20 @@ export class OrderService {
   /** Computes a server-authoritative checkout quote with optional coupon discount. */
   quoteOrder(form: OrderQuoteForm): Observable<OrderQuoteDto> {
     return this.api.post<OrderQuoteDto, OrderQuoteForm>('/orders/quote', form);
+  }
+
+  /** Submits a return or exchange request for a delivered order. */
+  createReturnRequest(orderId: number, form: ReturnRequestCreateForm): Observable<ReturnRequestDto> {
+    return this.api.post<ReturnRequestDto, ReturnRequestCreateForm>(`/orders/${orderId}/returns`, form);
+  }
+
+  /** Lists paginated return requests owned by the signed-in customer. */
+  listMyReturns(page = 0, size = 20): Observable<PageDto<ReturnRequestDto>> {
+    return this.api.get<PageDto<ReturnRequestDto>>('/returns', { page, size });
+  }
+
+  /** Cancels a pending customer return request. */
+  cancelReturn(returnId: number): Observable<ReturnRequestDto> {
+    return this.api.post<ReturnRequestDto, Record<string, never>>(`/returns/${returnId}/cancel`, {});
   }
 }

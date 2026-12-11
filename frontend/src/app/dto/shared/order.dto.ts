@@ -172,6 +172,49 @@ export interface OrderQuoteDto {
   readonly grandTotal: number;
 }
 
+/** Supported customer return resolution types. */
+export type ReturnType = 'REFUND' | 'EXCHANGE';
+
+/** Return request lifecycle status values. */
+export type ReturnStatus =
+  | 'REQUESTED'
+  | 'APPROVED'
+  | 'DECLINED'
+  | 'RECEIVED'
+  | 'REFUNDED'
+  | 'EXCHANGED'
+  | 'CANCELLED';
+
+/** Individual returned line item DTO. */
+export interface ReturnRequestItemDto {
+  readonly orderItemId: number;
+  readonly productId: number;
+  readonly productTitle: string;
+  readonly sku: string;
+  readonly quantity: number;
+  readonly refundAmount: number;
+}
+
+/** Customer return or exchange request DTO. */
+export interface ReturnRequestDto {
+  readonly id: number;
+  readonly returnNumber: string;
+  readonly orderId: number;
+  readonly orderNumber: string;
+  readonly customerName: string;
+  readonly returnType: ReturnType;
+  readonly status: ReturnStatus;
+  readonly reason: string;
+  readonly adminNote?: string;
+  readonly refundAmount: number;
+  readonly restocked: boolean;
+  readonly items: readonly ReturnRequestItemDto[];
+  readonly reviewedAt?: string;
+  readonly receivedAt?: string;
+  readonly completedAt?: string;
+  readonly createdAt: string;
+}
+
 /**
  * Supported payment methods in the simulated payment gateway.
  */

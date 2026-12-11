@@ -10,10 +10,13 @@ import type {
   OrderSummaryDto,
   PageDto,
   ProductDto,
+  ReturnRequestDto,
+  ReturnStatus,
   UserDto,
   UserSummaryDto
 } from '../../dto/shared';
 import type { CategoryForm, CouponForm } from '../../forms/admin/category-coupon.form';
+import type { ReturnDecisionForm } from '../../forms/user/return.form';
 import type { OrderStatusUpdateForm } from '../../forms/admin/order-status.form';
 import type { CodCollectionForm } from '../../forms/admin/cod-collection.form';
 import type { ProductCreateForm, ProductUpdateForm } from '../../forms/admin/product.form';
@@ -165,5 +168,15 @@ export class AdminService {
   /** Deactivates a promotional coupon. */
   deactivateCoupon(couponId: number): Observable<void> {
     return this.api.delete<void>(`/admin/coupons/${couponId}`);
+  }
+
+  /** Lists paginated customer return and exchange requests for administration. */
+  listReturns(status?: ReturnStatus, page = 0, size = 20): Observable<PageDto<ReturnRequestDto>> {
+    return this.api.get<PageDto<ReturnRequestDto>>('/admin/returns', { status, page, size });
+  }
+
+  /** Advances a return request through approval, receipt/restock, and refund/exchange completion. */
+  processReturnDecision(returnId: number, form: ReturnDecisionForm): Observable<ReturnRequestDto> {
+    return this.api.patch<ReturnRequestDto, ReturnDecisionForm>(`/admin/returns/${returnId}`, form);
   }
 }

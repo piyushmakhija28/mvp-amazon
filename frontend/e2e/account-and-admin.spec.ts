@@ -865,3 +865,64 @@ test('admin creates coupon and buyer applies it on checkout for a discounted ord
   await expect(buyerPage.getByText(`Promo (${couponCode}):`)).toBeVisible();
   await buyerContext.close();
 });
+
+test('buyer requests return on delivered order and admin completes restock and refund', async ({ browser }) => {
+  const buyerContext = await browser.newContext();
+  const buyerPage = await buyerContext.newPage();
+  await signInWithDemoOtp(buyerPage, 'buyer');
+  await clearBuyerCart(buyerPage);
+  await buyerPage.goto('/');
+  const product = buyerPage.locator('.product-card').filter({ has: buyerPage.getByRole('button', { name: 'Add to Cart' }) }).first();
+  await expect(product).toBeVisible();
+  const addResponse = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
+  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  expect((await addResponse).ok()).toBeTruthy();
+
+  await buyerPage.goto('/checkout');
+  await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
+  const orderResponsePromise = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  await buyerPage.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
+  const orderResponse = await orderResponsePromise;
+  expect(orderResponse.status()).toBe(201);
+  const order = (await orderResponse.json()).data;
+
+  const adminContext = await browser.newContext();
+  const adminPage = await adminContext.newPage();
+  await signInWithDemoOtp(adminPage, 'admin');
+  await adminPage.goto('/admin');
+  await adminPage.getByRole('tab', { name: 'Orders & fulfillment' }).click();
+  const orderRow = adminPage.locator('.data-table tbody tr').filter({ hasText: order.orderNumber });
+  await expect(orderRow).toBeVisible();
+  const shipRes = adminPage.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/api/v1/admin/orders/${order.id}/status`));
+  await orderRow.getByLabel(`Update status for order ${order.orderNumber}`).selectOption('SHIPPED');
+  expect((await shipRes).ok()).toBeTruthy();
+  const deliverRes = adminPage.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/api/v1/admin/orders/${order.id}/status`));
+  await orderRow.getByLabel(`Update status for order ${order.orderNumber}`).selectOption('DELIVERED');
+  expect((await deliverRes).ok()).toBeTruthy();
+
+  await buyerPage.goto(`/orders?highlightOrderId=${order.id}`);
+  await buyerPage.getByRole('button', { name: 'Request Return / Exchange' }).click();
+  await buyerPage.getByLabel('Reason').fill('Playwright defective item return');
+  const returnCreateRes = buyerPage.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/api/v1/orders/${order.id}/returns`));
+  await buyerPage.getByRole('button', { name: 'Submit Return Request' }).click();
+  const returnCreated = await returnCreateRes;
+  expect(returnCreated.status()).toBe(201);
+  const ret = (await returnCreated.json()).data;
+  await expect(buyerPage.getByText(ret.returnNumber)).toBeVisible();
+
+  await adminPage.getByRole('tab', { name: 'Returns & refunds' }).click();
+  const retRow = adminPage.locator('.data-table tbody tr').filter({ hasText: ret.returnNumber });
+  await expect(retRow).toBeVisible();
+  await retRow.getByRole('button', { name: 'Approve' }).click();
+  await expect(retRow).toContainText('APPROVED');
+  await retRow.getByRole('button', { name: 'Mark Received & Restock' }).click();
+  await expect(retRow).toContainText('RECEIVED');
+  await expect(retRow).toContainText('Restocked');
+  await retRow.getByRole('button', { name: 'Complete Refund' }).click();
+  await expect(retRow).toContainText('REFUNDED');
+
+  await buyerPage.reload();
+  await expect(buyerPage.getByText('REFUNDED')).toBeVisible();
+  await buyerContext.close();
+  await adminContext.close();
+});

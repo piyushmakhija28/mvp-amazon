@@ -75,10 +75,49 @@
                   {{ cancelingOrderId() === order.id ? 'Cancelling…' : 'Cancel Order' }}
                 </button>
               }
+              @if (order.status === 'DELIVERED') {
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="openReturnForm(order)">
+                  Request Return / Exchange
+                </button>
+              }
             </div>
           </div>
           @if (actionError()) { <div class="order-action-error" role="alert">{{ actionError() }}</div> }
           @if (cancelingOrderId() === order.id || downloadingPdf()) { <p class="operation-status" role="status" aria-live="polite">{{ downloadingPdf() ? 'Preparing your invoice…' : 'Cancelling your order…' }}</p> }
+
+          @if (showReturnForm()) {
+            <form class="shipment-tracking-card" (ngSubmit)="submitReturn(order)">
+              <h4>Request Return or Exchange</h4>
+              <div class="shipment-tracking-grid">
+                <div class="form-field">
+                  <label for="ret-type">Resolution Type</label>
+                  <select id="ret-type" name="returnType" [(ngModel)]="returnType">
+                    <option value="REFUND">REFUND</option>
+                    <option value="EXCHANGE">EXCHANGE</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="ret-reason">Reason</label>
+                  <input id="ret-reason" name="returnReason" [(ngModel)]="returnReason" minlength="5" maxlength="300" required />
+                </div>
+              </div>
+              @for (item of order.items; track item.id) {
+                <div class="form-field">
+                  <label [for]="'ret-qty-' + item.id">{{ item.productTitle }} (max {{ item.quantity }})</label>
+                  <input [id]="'ret-qty-' + item.id" type="number" min="0" [max]="item.quantity" [(ngModel)]="returnQuantities[item.id]" [name]="'retQty_' + item.id" />
+                </div>
+              }
+              <div class="detail-actions">
+                <button type="submit" class="btn btn-primary" [disabled]="returnSubmitting()">
+                  {{ returnSubmitting() ? 'Submitting…' : 'Submit Return Request' }}
+                </button>
+                <button type="button" class="btn btn-secondary" (click)="showReturnForm.set(false)">Cancel</button>
+              </div>
+            </form>
+          }
 
           <div class="timeline-box">
             <h3>Order Status History ({{ order.status.replaceAll('_', ' ') }})</h3>
@@ -161,6 +200,28 @@
               </div>
             }
           </div>
+
+          @if (returnsForOrder(order.id).length > 0) {
+            <div class="timeline-box">
+              <h3>Return &amp; Exchange Requests</h3>
+              @for (ret of returnsForOrder(order.id); track ret.id) {
+                <div class="shipment-tracking-card">
+                  <div class="timeline-event-heading">
+                    <strong>{{ ret.returnNumber }} · {{ ret.returnType }}</strong>
+                    <span class="badge badge-info">{{ ret.status }}</span>
+                  </div>
+                  <p>Reason: {{ ret.reason }}</p>
+                  @if (ret.returnType === 'REFUND') {
+                    <p>Refund Amount: {{ ret.refundAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</p>
+                  }
+                  @if (ret.adminNote) { <p>Admin Note: {{ ret.adminNote }}</p> }
+                  @if (ret.status === 'REQUESTED') {
+                    <button type="button" class="btn btn-secondary" (click)="cancelMyReturn(ret.id)">Cancel Request</button>
+                  }
+                </div>
+              }
+            </div>
+          }
         </section>
       } @else if (selectedOrderId() !== null && detailLoading()) {
         <section class="card detail-state" role="status" aria-live="polite"><span class="loading-mark" aria-hidden="true"></span>Loading order details…</section>

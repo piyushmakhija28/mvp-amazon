@@ -1,7 +1,8 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import type { OrderDto, OrderStatus, OrderSummaryDto } from '../../../dto/shared';
+import type { OrderDto, OrderStatus, OrderSummaryDto, ReturnRequestDto, ReturnType } from '../../../dto/shared';
 import type { PageMetadata } from '../../../dto/shared/page.dto';
 import { ToastService } from '../../../services/shared/toast.service';
 import { InvoiceService } from '../../../services/user/invoice.service';
@@ -13,7 +14,7 @@ import { OrderService } from '../../../services/user/order.service';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, FormsModule],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -36,12 +37,19 @@ export class OrdersComponent implements OnInit {
   protected readonly downloadingPdf = signal<boolean>(false);
   protected readonly pageInfo = signal<PageMetadata | null>(null);
   protected readonly page = signal(0);
+  protected readonly myReturns = signal<readonly ReturnRequestDto[]>([]);
+  protected readonly showReturnForm = signal(false);
+  protected readonly returnSubmitting = signal(false);
+  protected returnType: ReturnType = 'REFUND';
+  protected returnReason = '';
+  protected returnQuantities: Record<number, number> = {};
 
   /**
    * Loads the user's orders and optionally opens a highlighted order from checkout.
    */
   ngOnInit(): void {
     this.loadOrders();
+    this.loadMyReturns();
     this.route.queryParamMap.subscribe((params) => {
       const highlightId = Number(params.get('highlightOrderId'));
       if (Number.isFinite(highlightId) && highlightId > 0) {
@@ -163,6 +171,76 @@ export class OrdersComponent implements OnInit {
         this.loading.set(false);
         this.loadError.set(err.message || 'We could not load your orders. Check your connection and try again.');
       }
+    });
+  }
+
+  /** Opens the return/exchange request form prefilled with item quantities. */
+  protected openReturnForm(order: OrderDto): void {
+    this.actionError.set(null);
+    this.returnType = 'REFUND';
+    this.returnReason = '';
+    const nextQty: Record<number, number> = {};
+    for (const item of order.items) {
+      nextQty[item.id] = item.quantity;
+    }
+    this.returnQuantities = nextQty;
+    this.showReturnForm.set(true);
+  }
+
+  /** Submits a customer return or exchange request for the selected order. */
+  protected submitReturn(order: OrderDto): void {
+    this.actionError.set(null);
+    const items = order.items
+      .map((item) => ({ orderItemId: item.id, quantity: Number(this.returnQuantities[item.id] ?? 0) }))
+      .filter((entry) => entry.quantity > 0);
+    if (items.length === 0) {
+      this.actionError.set('Select at least one item quantity to return.');
+      return;
+    }
+    if (this.returnReason.trim().length < 5) {
+      this.actionError.set('Please enter a return reason (at least 5 characters).');
+      return;
+    }
+
+    this.returnSubmitting.set(true);
+    this.orderService.createReturnRequest(order.id, {
+      returnType: this.returnType,
+      reason: this.returnReason.trim(),
+      items
+    }).subscribe({
+      next: () => {
+        this.returnSubmitting.set(false);
+        this.showReturnForm.set(false);
+        this.loadMyReturns();
+        this.toastService.showSuccess('Return request submitted.');
+      },
+      error: (err: Error) => {
+        this.returnSubmitting.set(false);
+        this.actionError.set(err.message || 'Could not submit return request.');
+      }
+    });
+  }
+
+  /** Cancels a pending return request. */
+  protected cancelMyReturn(returnId: number): void {
+    this.orderService.cancelReturn(returnId).subscribe({
+      next: () => {
+        this.loadMyReturns();
+        this.toastService.showInfo('Return request cancelled.');
+      },
+      error: (err: Error) => this.actionError.set(err.message)
+    });
+  }
+
+  /** Returns customer return requests matching the specified order ID. */
+  protected returnsForOrder(orderId: number): readonly ReturnRequestDto[] {
+    return this.myReturns().filter((r) => r.orderId === orderId);
+  }
+
+  private loadMyReturns(): void {
+    this.orderService.listMyReturns(0, 50).subscribe({
+      next: (page) => this.myReturns.set(page.content),
+      error: () => undefined
     });
   }
 }

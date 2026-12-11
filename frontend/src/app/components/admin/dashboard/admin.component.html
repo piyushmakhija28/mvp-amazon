@@ -45,6 +45,10 @@
         <span>Orders &amp; fulfillment</span>
         @if (dashboard()?.pendingOrders) { <span class="nav-count">{{ dashboard()?.pendingOrders }}</span> }
       </button>
+      <button id="admin-tab-returns" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'returns'" [attr.aria-selected]="activeTab() === 'returns'" [attr.aria-controls]="'admin-panel-returns'" [attr.tabindex]="activeTab() === 'returns' ? 0 : -1" (keydown)="onTabKeydown($event, 'returns')" (click)="openReturnsTab()">
+        <span class="nav-item-icon orders-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4M5 10h11a4 4 0 0 1 0 8h-1"></path></svg></span>
+        <span>Returns &amp; refunds</span>
+      </button>
       <span class="nav-group-label nav-group-spaced" role="presentation" aria-hidden="true">People</span>
       <button id="admin-tab-users" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'users'" [attr.aria-selected]="activeTab() === 'users'" [attr.aria-controls]="'admin-panel-users'" [attr.tabindex]="activeTab() === 'users' ? 0 : -1" (keydown)="onTabKeydown($event, 'users')" (click)="activeTab.set('users')">
         <span class="nav-item-icon customers-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 19c.5-3.3 2.4-5 5.5-5s5 1.7 5.5 5M16 5.5a3 3 0 0 1 0 5.8M17 14c2.1.6 3.3 2.2 3.6 5"></path></svg></span>
@@ -546,6 +550,61 @@
                   <td>
                     @if (cpn.active) {
                       <button type="button" class="btn btn-danger" (click)="deactivateCoupon(cpn.id)">Deactivate</button>
+                    }
+                  </td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section id="admin-panel-returns" role="tabpanel" aria-labelledby="admin-tab-returns" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'returns'">
+      @if (activeTab() === 'returns') {
+        <div class="panel-header">
+          <div><p class="section-kicker">POST-DELIVERY</p><h2>Returns &amp; refunds</h2></div>
+          <label class="inline-filter">Filter:
+            <select [(ngModel)]="returnStatusFilter" (ngModelChange)="loadReturns()">
+              <option value="">All statuses</option>
+              <option value="REQUESTED">REQUESTED</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="RECEIVED">RECEIVED</option>
+              <option value="REFUNDED">REFUNDED</option>
+              <option value="EXCHANGED">EXCHANGED</option>
+              <option value="DECLINED">DECLINED</option>
+              <option value="CANCELLED">CANCELLED</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Return #</th><th>Order #</th><th>Customer</th><th>Type &amp; Reason</th><th>Refund</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (returnsLoading()) {
+                <tr><td colspan="7" role="status">Loading return requests…</td></tr>
+              } @else if (returns().length === 0) {
+                <tr><td colspan="7">No return requests found.</td></tr>
+              } @else { @for (ret of returns(); track ret.id) {
+                <tr>
+                  <td class="tabular-nums"><strong>{{ ret.returnNumber }}</strong></td>
+                  <td class="tabular-nums">{{ ret.orderNumber }}</td>
+                  <td>{{ ret.customerName }}</td>
+                  <td><strong>{{ ret.returnType }}</strong><br /><small class="muted-text">{{ ret.reason }}</small></td>
+                  <td class="tabular-nums">{{ ret.refundAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                  <td><span class="badge badge-info">{{ ret.status }}</span>@if (ret.restocked) { <small class="muted-text">Restocked</small> }</td>
+                  <td class="actions-cell">
+                    @if (ret.status === 'REQUESTED') {
+                      <button type="button" class="btn btn-primary" (click)="processReturn(ret.id, 'APPROVED')">Approve</button>
+                      <button type="button" class="btn btn-danger" (click)="processReturn(ret.id, 'DECLINED')">Decline</button>
+                    } @else if (ret.status === 'APPROVED') {
+                      <button type="button" class="btn btn-primary" (click)="processReturn(ret.id, 'RECEIVED', true)">Mark Received &amp; Restock</button>
+                    } @else if (ret.status === 'RECEIVED') {
+                      @if (ret.returnType === 'REFUND') {
+                        <button type="button" class="btn btn-primary" (click)="processReturn(ret.id, 'REFUNDED')">Complete Refund</button>
+                      } @else {
+                        <button type="button" class="btn btn-primary" (click)="processReturn(ret.id, 'EXCHANGED')">Complete Exchange</button>
+                      }
                     }
                   </td>
                 </tr>

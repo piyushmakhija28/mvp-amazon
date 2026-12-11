@@ -44,14 +44,19 @@ describe('OrdersComponent customer history states', () => {
     content,
     pagination: { page: index, size: 20, totalElements: totalPages * 20, totalPages, last: index === totalPages - 1 }
   });
-  const ordersApi = jasmine.createSpyObj<OrderService>('OrderService', ['listMyOrders', 'getOrderById', 'cancelOrder']);
+  const ordersApi = jasmine.createSpyObj<OrderService>('OrderService', ['listMyOrders', 'getOrderById', 'cancelOrder', 'listMyReturns', 'createReturnRequest', 'cancelReturn']);
   const invoiceApi = jasmine.createSpyObj<InvoiceService>('InvoiceService', ['downloadInvoicePdf']);
-  const toast = jasmine.createSpyObj<ToastService>('ToastService', ['showInfo', 'showError']);
+  const toast = jasmine.createSpyObj<ToastService>('ToastService', ['showSuccess', 'showInfo', 'showError']);
 
   beforeEach(async () => {
     ordersApi.listMyOrders.calls.reset();
     ordersApi.getOrderById.calls.reset();
     ordersApi.cancelOrder.calls.reset();
+    ordersApi.listMyReturns.calls.reset();
+    ordersApi.listMyReturns.and.returnValue(of({
+      content: [],
+      pagination: { page: 0, size: 50, totalElements: 0, totalPages: 0, first: true, last: true }
+    }));
     invoiceApi.downloadInvoicePdf.calls.reset();
     toast.showInfo.calls.reset();
     toast.showError.calls.reset();
