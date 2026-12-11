@@ -86,6 +86,12 @@ public final class ServiceMessageConstants {
     public static final String INVENTORY_ADJUSTMENTS_FETCHED = "Inventory adjustment history retrieved";
     public static final String ADMIN_REVIEWS_FETCHED = "Reviews retrieved for moderation";
     public static final String REVIEW_MODERATED = "Review moderation updated successfully";
+    public static final String SUPPORT_TICKET_CREATED = "Support ticket submitted successfully";
+    public static final String SUPPORT_TICKETS_FETCHED = "Support tickets retrieved successfully";
+    public static final String SUPPORT_TICKET_FETCHED = "Support ticket details retrieved";
+    public static final String SUPPORT_TICKET_REPLIED = "Support ticket reply posted successfully";
+    public static final String SUPPORT_TICKET_UPDATED = "Support ticket updated successfully";
+    public static final String SUPPORT_TICKET_CLOSED = "Support ticket closed successfully";
 
     private ServiceMessageConstants() {
     }

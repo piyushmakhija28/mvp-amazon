@@ -2384,6 +2384,221 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiResponseAdminReviewDto'
 
+  /api/v1/tickets:
+    post:
+      tags: [Support Tickets]
+      summary: Open a new customer support ticket
+      operationId: createSupportTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportTicketCreateForm'
+      responses:
+        '201':
+          description: Support ticket created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSupportTicketDto'
+    get:
+      tags: [Support Tickets]
+      summary: List authenticated customer's support tickets
+      operationId: listMySupportTickets
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Support tickets fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageSupportTicketDto'
+
+  /api/v1/tickets/{ticketId}:
+    get:
+      tags: [Support Tickets]
+      summary: Get support ticket details and messages
+      operationId: getMySupportTicket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Support ticket fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSupportTicketDto'
+
+  /api/v1/tickets/{ticketId}/messages:
+    post:
+      tags: [Support Tickets]
+      summary: Reply to a customer support ticket
+      operationId: replyToMySupportTicket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportTicketMessageForm'
+      responses:
+        '201':
+          description: Support ticket reply posted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSupportTicketDto'
+
+  /api/v1/tickets/{ticketId}/close:
+    patch:
+      tags: [Support Tickets]
+      summary: Close a customer support ticket
+      operationId: closeMySupportTicket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Support ticket closed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSupportTicketDto'
+
+  /api/v1/admin/tickets:
+    get:
+      tags: [Admin]
+      summary: List customer support tickets for administration
+      operationId: adminListSupportTickets
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SupportTicketStatus'
+        - name: priority
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SupportTicketPriority'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Support tickets fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageSupportTicketDto'
+
+  /api/v1/admin/tickets/{ticketId}:
+    get:
+      tags: [Admin]
+      summary: Get support ticket details for administration
+      operationId: adminGetSupportTicket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Support ticket fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSupportTicketDto'
+    patch:
+      tags: [Admin]
+      summary: Update support ticket status or priority
+      operationId: adminUpdateSupportTicket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportTicketAdminUpdateForm'
+      responses:
+        '200':
+          description: Support ticket updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSupportTicketDto'
+
+  /api/v1/admin/tickets/{ticketId}/messages:
+    post:
+      tags: [Admin]
+      summary: Reply to a customer support ticket as admin
+      operationId: adminReplySupportTicket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportTicketMessageForm'
+      responses:
+        '201':
+          description: Support ticket reply posted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSupportTicketDto'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -4780,6 +4995,152 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/AdminReviewDto'
+            pagination:
+              $ref: '#/components/schemas/PageMetadata'
+        message:
+          type: string
+        success:
+          type: boolean
+        status:
+          type: integer
+
+    SupportTicketCategory:
+      type: string
+      enum: [ORDER_ISSUE, PAYMENT_ISSUE, DELIVERY_DELAY, PRODUCT_QUESTION, GENERAL]
+
+    SupportTicketPriority:
+      type: string
+      enum: [LOW, MEDIUM, HIGH, URGENT]
+
+    SupportTicketStatus:
+      type: string
+      enum: [OPEN, IN_PROGRESS, WAITING_ON_CUSTOMER, RESOLVED, CLOSED]
+
+    SupportTicketCreateForm:
+      type: object
+      required: [category, subject, message]
+      properties:
+        orderId:
+          type: integer
+          format: int64
+        category:
+          $ref: '#/components/schemas/SupportTicketCategory'
+        priority:
+          $ref: '#/components/schemas/SupportTicketPriority'
+        subject:
+          type: string
+          maxLength: 150
+        message:
+          type: string
+          maxLength: 2000
+
+    SupportTicketMessageForm:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          maxLength: 2000
+
+    SupportTicketAdminUpdateForm:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/SupportTicketStatus'
+        priority:
+          $ref: '#/components/schemas/SupportTicketPriority'
+        resolutionNote:
+          type: string
+          maxLength: 500
+
+    SupportTicketMessageDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        senderUserId:
+          type: integer
+          format: int64
+        senderName:
+          type: string
+        senderRole:
+          type: string
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    SupportTicketDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        ticketNumber:
+          type: string
+        userId:
+          type: integer
+          format: int64
+        customerName:
+          type: string
+        orderId:
+          type: integer
+          format: int64
+        orderNumber:
+          type: string
+        category:
+          $ref: '#/components/schemas/SupportTicketCategory'
+        priority:
+          $ref: '#/components/schemas/SupportTicketPriority'
+        status:
+          $ref: '#/components/schemas/SupportTicketStatus'
+        subject:
+          type: string
+        resolutionNote:
+          type: string
+        assignedAdminName:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportTicketMessageDto'
+
+    ApiResponseSupportTicketDto:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SupportTicketDto'
+        message:
+          type: string
+        success:
+          type: boolean
+        status:
+          type: integer
+
+    ApiResponsePageSupportTicketDto:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/SupportTicketDto'
             pagination:
               $ref: '#/components/schemas/PageMetadata'
         message:

@@ -5,6 +5,7 @@ import com.amazon.mvp.service.AdminOperationsService;
 import com.amazon.mvp.service.AdminServices;
 import com.amazon.mvp.service.AdminDashboardAnalyticsService;
 import com.amazon.mvp.service.ReturnService;
+import com.amazon.mvp.service.SupportTicketService;
 
 import com.amazon.mvp.dto.AdminDashboardDto;
 import com.amazon.mvp.dto.AdminReviewDto;
@@ -14,7 +15,10 @@ import com.amazon.mvp.dto.CouponDto;
 import com.amazon.mvp.dto.InventoryAdjustmentDto;
 import com.amazon.mvp.dto.ProductDto;
 import com.amazon.mvp.dto.ReturnRequestDto;
+import com.amazon.mvp.dto.SupportTicketDto;
 import com.amazon.mvp.enums.ReturnStatus;
+import com.amazon.mvp.enums.SupportTicketPriority;
+import com.amazon.mvp.enums.SupportTicketStatus;
 import com.amazon.mvp.form.CategoryForm;
 import com.amazon.mvp.form.CouponForm;
 import com.amazon.mvp.form.InventoryAdjustmentForm;
@@ -22,6 +26,8 @@ import com.amazon.mvp.form.ProductCreateForm;
 import com.amazon.mvp.form.ProductUpdateForm;
 import com.amazon.mvp.form.ReturnDecisionForm;
 import com.amazon.mvp.form.ReviewModerationForm;
+import com.amazon.mvp.form.SupportTicketAdminUpdateForm;
+import com.amazon.mvp.form.SupportTicketMessageForm;
 import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.PageResponseDto;
 import com.amazon.mvp.validation.ValidationSequence;
@@ -67,6 +73,7 @@ public class AdminController {
     private final AdminCatalogCouponService adminCatalogCouponService;
     private final ReturnService returnService;
     private final AdminOperationsService adminOperationsService;
+    private final SupportTicketService supportTicketService;
 
     /**
      * Returns aggregate dashboard KPIs for store administrators.
@@ -435,6 +442,72 @@ public class AdminController {
             @PathVariable Long reviewId,
             @RequestBody @Validated(ValidationSequence.class) ReviewModerationForm form) {
         ApiResponseDto<AdminReviewDto> response = adminOperationsService.moderateReview(reviewId, form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Lists paginated customer support tickets for administrative triage.
+     *
+     * @param status   optional status filter
+     * @param priority optional priority filter
+     * @param page     zero-based page index
+     * @param size     page size
+     * @return wrapped PageResponseDto of SupportTicketDto
+     */
+    @GetMapping("/tickets")
+    @Operation(summary = "List customer support tickets for administration")
+    public ResponseEntity<ApiResponseDto<PageResponseDto<SupportTicketDto>>> listAdminTickets(
+            @RequestParam(required = false) SupportTicketStatus status,
+            @RequestParam(required = false) SupportTicketPriority priority,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        ApiResponseDto<PageResponseDto<SupportTicketDto>> response =
+                supportTicketService.listAdminTickets(status, priority, page, size);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Retrieves a support ticket and its conversation thread for administrative review.
+     *
+     * @param ticketId support ticket identifier
+     * @return wrapped SupportTicketDto
+     */
+    @GetMapping("/tickets/{ticketId}")
+    @Operation(summary = "Get support ticket details for administration")
+    public ResponseEntity<ApiResponseDto<SupportTicketDto>> getAdminTicket(@PathVariable Long ticketId) {
+        ApiResponseDto<SupportTicketDto> response = supportTicketService.getAdminTicket(ticketId);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Posts an administrative reply to a customer support ticket.
+     *
+     * @param ticketId support ticket identifier
+     * @param form     validated reply message payload
+     * @return wrapped updated SupportTicketDto
+     */
+    @PostMapping("/tickets/{ticketId}/messages")
+    @Operation(summary = "Reply to a customer support ticket as admin")
+    public ResponseEntity<ApiResponseDto<SupportTicketDto>> replyAsAdmin(
+            @PathVariable Long ticketId,
+            @RequestBody @Validated(ValidationSequence.class) SupportTicketMessageForm form) {
+        ApiResponseDto<SupportTicketDto> response = supportTicketService.replyAsAdmin(ticketId, form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Updates a support ticket's status, priority, or resolution note.
+     *
+     * @param ticketId support ticket identifier
+     * @param form     validated administrative update payload
+     * @return wrapped updated SupportTicketDto
+     */
+    @PatchMapping("/tickets/{ticketId}")
+    @Operation(summary = "Update support ticket status or priority")
+    public ResponseEntity<ApiResponseDto<SupportTicketDto>> updateTicketAsAdmin(
+            @PathVariable Long ticketId,
+            @RequestBody @Validated(ValidationSequence.class) SupportTicketAdminUpdateForm form) {
+        ApiResponseDto<SupportTicketDto> response = supportTicketService.updateTicketAsAdmin(ticketId, form);
         return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
     }
 }
