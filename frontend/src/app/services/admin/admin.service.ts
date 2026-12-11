@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../dto/admin/admin-dashboard.dto';
+import type { AdminReviewDto, InventoryAdjustmentDto } from '../../dto/admin/admin-operations.dto';
 import type {
   CategoryDto,
   CouponDto,
@@ -16,6 +17,7 @@ import type {
   UserSummaryDto
 } from '../../dto/shared';
 import type { CategoryForm, CouponForm } from '../../forms/admin/category-coupon.form';
+import type { InventoryAdjustmentForm, ReviewModerationForm } from '../../forms/admin/admin-operations.form';
 import type { ReturnDecisionForm } from '../../forms/user/return.form';
 import type { OrderStatusUpdateForm } from '../../forms/admin/order-status.form';
 import type { CodCollectionForm } from '../../forms/admin/cod-collection.form';
@@ -178,5 +180,65 @@ export class AdminService {
   /** Advances a return request through approval, receipt/restock, and refund/exchange completion. */
   processReturnDecision(returnId: number, form: ReturnDecisionForm): Observable<ReturnRequestDto> {
     return this.api.patch<ReturnRequestDto, ReturnDecisionForm>(`/admin/returns/${returnId}`, form);
+  }
+
+  /**
+   * Records a reason-coded inventory stock adjustment for a product.
+   *
+   * @param productId - Target product identifier
+   * @param form - Validated inventory adjustment payload
+   * @returns Observable emitting the recorded inventory adjustment ledger entry
+   */
+  adjustInventory(productId: number, form: InventoryAdjustmentForm): Observable<InventoryAdjustmentDto> {
+    return this.api.post<InventoryAdjustmentDto, InventoryAdjustmentForm>(
+      `/admin/products/${productId}/inventory-adjustments`,
+      form
+    );
+  }
+
+  /**
+   * Lists paginated inventory adjustment audit entries, optionally filtered by product.
+   *
+   * @param productId - Optional product identifier filter
+   * @param page - Zero-based page index
+   * @param size - Page size
+   * @returns Observable emitting paginated inventory adjustment ledger entries
+   */
+  listInventoryAdjustments(
+    productId?: number,
+    page = 0,
+    size = 20
+  ): Observable<PageDto<InventoryAdjustmentDto>> {
+    return this.api.get<PageDto<InventoryAdjustmentDto>>('/admin/inventory-adjustments', {
+      productId,
+      page,
+      size
+    });
+  }
+
+  /**
+   * Lists paginated customer reviews for administrative moderation.
+   *
+   * @param hidden - Optional visibility filter
+   * @param page - Zero-based page index
+   * @param size - Page size
+   * @returns Observable emitting paginated admin review DTOs
+   */
+  listAdminReviews(hidden?: boolean, page = 0, size = 20): Observable<PageDto<AdminReviewDto>> {
+    return this.api.get<PageDto<AdminReviewDto>>('/admin/reviews', { hidden, page, size });
+  }
+
+  /**
+   * Hides or restores a customer review and recalculates product rating aggregates.
+   *
+   * @param reviewId - Review identifier
+   * @param form - Moderation visibility and reason payload
+   * @returns Observable emitting the updated admin review DTO
+   */
+  moderateReview(reviewId: number, form: ReviewModerationForm): Observable<AdminReviewDto> {
+    return this.api.patch<AdminReviewDto, ReviewModerationForm>(
+      `/admin/reviews/${reviewId}/moderation`,
+      form
+    );
   }
 }

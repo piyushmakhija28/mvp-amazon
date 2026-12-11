@@ -3,6 +3,11 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../../dto/admin/admin-dashboard.dto';
 import type {
+  AdminReviewDto,
+  InventoryAdjustmentDto,
+  InventoryAdjustmentReason
+} from '../../../dto/admin/admin-operations.dto';
+import type {
   CategoryDto,
   CouponDto,
   OrderStatus,
@@ -68,7 +73,9 @@ export class AdminComponent implements OnInit {
     Readonly<Record<number, { readonly shippingCarrier: string; readonly trackingNumber: string; readonly trackingUrl: string }>>
   >({});
   protected readonly pageSize = 50;
-  protected readonly activeTab = signal<'overview' | 'products' | 'categories' | 'coupons' | 'orders' | 'returns' | 'users'>('overview');
+  protected readonly activeTab = signal<
+    'overview' | 'products' | 'inventory-audit' | 'categories' | 'coupons' | 'orders' | 'returns' | 'reviews' | 'users'
+  >('overview');
   protected readonly adminCategories = signal<readonly CategoryDto[]>([]);
   protected readonly categoriesLoading = signal(false);
   protected readonly showCategoryForm = signal(false);
@@ -83,6 +90,26 @@ export class AdminComponent implements OnInit {
   protected readonly returns = signal<readonly ReturnRequestDto[]>([]);
   protected readonly returnsLoading = signal(false);
   protected returnStatusFilter: ReturnStatus | '' = '';
+
+  protected readonly inventoryAdjustments = signal<readonly InventoryAdjustmentDto[]>([]);
+  protected readonly inventoryAdjustmentsLoading = signal(false);
+  protected inventoryProductFilter: number | '' = '';
+  protected adjustmentProductId: number | null = null;
+  protected adjustmentReasonCode: InventoryAdjustmentReason = 'RESTOCK';
+  protected adjustmentDelta = 1;
+  protected adjustmentNote = '';
+  protected readonly adjustmentReasonCodes: readonly InventoryAdjustmentReason[] = [
+    'RESTOCK',
+    'DAMAGED',
+    'SHRINKAGE',
+    'RETURN_RESTOCK',
+    'CORRECTION'
+  ];
+
+  protected readonly adminReviews = signal<readonly AdminReviewDto[]>([]);
+  protected readonly adminReviewsLoading = signal(false);
+  protected reviewHiddenFilter: 'all' | 'visible' | 'hidden' = 'all';
+  protected readonly reviewModerationReasons = signal<Readonly<Record<number, string>>>({});
   protected readonly showProductForm = signal<boolean>(false);
   protected productActiveFilter: 'all' | 'active' | 'archived' = 'all';
   protected readonly editingProductId = signal<number | null>(null);
@@ -552,9 +579,19 @@ export class AdminComponent implements OnInit {
 
   protected onTabKeydown(
     event: KeyboardEvent,
-    current: 'overview' | 'products' | 'categories' | 'coupons' | 'orders' | 'returns' | 'users'
+    current: 'overview' | 'products' | 'inventory-audit' | 'categories' | 'coupons' | 'orders' | 'returns' | 'reviews' | 'users'
   ): void {
-    const order = ['overview', 'products', 'categories', 'coupons', 'orders', 'returns', 'users'] as const;
+    const order = [
+      'overview',
+      'products',
+      'inventory-audit',
+      'categories',
+      'coupons',
+      'orders',
+      'returns',
+      'reviews',
+      'users'
+    ] as const;
     const currentIndex = order.indexOf(current);
     let nextIndex = currentIndex;
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % order.length;
@@ -609,6 +646,120 @@ export class AdminComponent implements OnInit {
     if (page < 0 || page >= this.userTotalPages()) return;
     this.userPage.set(page);
     this.loadUsers();
+  }
+
+  /** Switches to the inventory audit ledger tab and loads recorded stock adjustments. */
+  protected openInventoryAuditTab(): void {
+    this.activeTab.set('inventory-audit');
+    if (this.adjustmentProductId === null && this.products().length > 0) {
+      this.adjustmentProductId = this.products()[0].id;
+    }
+    this.loadInventoryAdjustments();
+  }
+
+  /** Reloads inventory adjustment audit entries using the active product filter. */
+  protected loadInventoryAdjustments(): void {
+    const productId = this.inventoryProductFilter === '' ? undefined : Number(this.inventoryProductFilter);
+    this.inventoryAdjustmentsLoading.set(true);
+    this.adminService.listInventoryAdjustments(productId, 0, this.pageSize).subscribe({
+      next: (page) => {
+        this.inventoryAdjustments.set(page.content);
+        this.inventoryAdjustmentsLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.inventoryAdjustmentsLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  /** Submits a reason-coded inventory stock adjustment for the selected product. */
+  protected submitInventoryAdjustment(): void {
+    const productId = this.adjustmentProductId;
+    if (productId === null) {
+      this.toastService.showError('Select a product to adjust stock.');
+      return;
+    }
+    if (!Number.isInteger(this.adjustmentDelta) || this.adjustmentDelta === 0) {
+      this.toastService.showError('Quantity delta must be a non-zero whole number.');
+      return;
+    }
+    const note = this.adjustmentNote.trim();
+    this.adminService.adjustInventory(productId, {
+      reasonCode: this.adjustmentReasonCode,
+      quantityDelta: this.adjustmentDelta,
+      note: note ? note : undefined
+    }).subscribe({
+      next: (entry) => {
+        this.adjustmentNote = '';
+        this.loadInventoryAdjustments();
+        this.loadProducts();
+        this.loadDashboard();
+        this.toastService.showSuccess(
+          `Stock updated for ${entry.sku}: ${entry.previousQuantity} -> ${entry.newQuantity}.`
+        );
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /** Switches to the review moderation tab and loads customer reviews. */
+  protected openReviewsTab(): void {
+    this.activeTab.set('reviews');
+    this.loadAdminReviews();
+  }
+
+  /** Reloads customer reviews for administrative moderation. */
+  protected loadAdminReviews(): void {
+    const hidden = this.reviewHiddenFilter === 'all' ? undefined : this.reviewHiddenFilter === 'hidden';
+    this.adminReviewsLoading.set(true);
+    this.adminService.listAdminReviews(hidden, 0, this.pageSize).subscribe({
+      next: (page) => {
+        this.adminReviews.set(page.content);
+        this.adminReviewsLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.adminReviewsLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  /** Reads the draft moderation reason for a given review row. */
+  protected reviewModerationReason(reviewId: number): string {
+    return this.reviewModerationReasons()[reviewId] ?? '';
+  }
+
+  /** Updates the draft moderation reason for a given review row. */
+  protected setReviewModerationReason(reviewId: number, value: string): void {
+    this.reviewModerationReasons.update((current) => ({ ...current, [reviewId]: value }));
+  }
+
+  /** Hides or restores a customer review and refreshes the moderation table. */
+  protected moderateReview(reviewId: number, hide: boolean): void {
+    const reason = this.reviewModerationReason(reviewId).trim();
+    if (hide && !reason) {
+      this.toastService.showError('Enter a moderation reason before hiding a review.');
+      return;
+    }
+    this.adminService.moderateReview(reviewId, {
+      hidden: hide,
+      moderationReason: hide ? reason : undefined
+    }).subscribe({
+      next: () => {
+        if (hide) {
+          this.reviewModerationReasons.update((current) => {
+            const next = { ...current };
+            delete next[reviewId];
+            return next;
+          });
+        }
+        this.loadAdminReviews();
+        this.loadProducts();
+        this.toastService.showSuccess(hide ? 'Review hidden from storefront.' : 'Review restored to storefront.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
   }
 
   private loadDashboard(): void {

@@ -31,6 +31,10 @@
         <span>Products &amp; inventory</span>
         @if (dashboard()?.lowStockProducts) { <span class="nav-count nav-count-warning">{{ dashboard()?.lowStockProducts }}</span> }
       </button>
+      <button id="admin-tab-inventory-audit" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'inventory-audit'" [attr.aria-selected]="activeTab() === 'inventory-audit'" [attr.aria-controls]="'admin-panel-inventory-audit'" [attr.tabindex]="activeTab() === 'inventory-audit' ? 0 : -1" (keydown)="onTabKeydown($event, 'inventory-audit')" (click)="openInventoryAuditTab()">
+        <span class="nav-item-icon inventory-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h4"></path></svg></span>
+        <span>Inventory audit</span>
+      </button>
       <button id="admin-tab-categories" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'categories'" [attr.aria-selected]="activeTab() === 'categories'" [attr.aria-controls]="'admin-panel-categories'" [attr.tabindex]="activeTab() === 'categories' ? 0 : -1" (keydown)="onTabKeydown($event, 'categories')" (click)="openCategoriesTab()">
         <span class="nav-item-icon inventory-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"></path></svg></span>
         <span>Categories</span>
@@ -48,6 +52,10 @@
       <button id="admin-tab-returns" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'returns'" [attr.aria-selected]="activeTab() === 'returns'" [attr.aria-controls]="'admin-panel-returns'" [attr.tabindex]="activeTab() === 'returns' ? 0 : -1" (keydown)="onTabKeydown($event, 'returns')" (click)="openReturnsTab()">
         <span class="nav-item-icon orders-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4M5 10h11a4 4 0 0 1 0 8h-1"></path></svg></span>
         <span>Returns &amp; refunds</span>
+      </button>
+      <button id="admin-tab-reviews" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'reviews'" [attr.aria-selected]="activeTab() === 'reviews'" [attr.aria-controls]="'admin-panel-reviews'" [attr.tabindex]="activeTab() === 'reviews' ? 0 : -1" (keydown)="onTabKeydown($event, 'reviews')" (click)="openReviewsTab()">
+        <span class="nav-item-icon customers-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H7l-3 3V5z"></path></svg></span>
+        <span>Review moderation</span>
       </button>
       <span class="nav-group-label nav-group-spaced" role="presentation" aria-hidden="true">People</span>
       <button id="admin-tab-users" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'users'" [attr.aria-selected]="activeTab() === 'users'" [attr.aria-controls]="'admin-panel-users'" [attr.tabindex]="activeTab() === 'users' ? 0 : -1" (keydown)="onTabKeydown($event, 'users')" (click)="activeTab.set('users')">
@@ -605,6 +613,125 @@
                       } @else {
                         <button type="button" class="btn btn-primary" (click)="processReturn(ret.id, 'EXCHANGED')">Complete Exchange</button>
                       }
+                    }
+                  </td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section id="admin-panel-inventory-audit" role="tabpanel" aria-labelledby="admin-tab-inventory-audit" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'inventory-audit'">
+      @if (activeTab() === 'inventory-audit') {
+        <div class="panel-header">
+          <div><p class="section-kicker">STOCK GOVERNANCE</p><h2>Inventory audit ledger</h2></div>
+          <label class="inline-filter">Filter by product:
+            <select [(ngModel)]="inventoryProductFilter" (ngModelChange)="loadInventoryAdjustments()">
+              <option value="">All products</option>
+              @for (item of products(); track item.id) {
+                <option [value]="item.id">{{ item.sku }} — {{ item.title }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <form class="product-form" (ngSubmit)="submitInventoryAdjustment()">
+          <div class="form-grid">
+            <label>Product
+              <select name="adjustmentProductId" [(ngModel)]="adjustmentProductId" required>
+                @for (item of products(); track item.id) {
+                  <option [ngValue]="item.id">{{ item.sku }} — {{ item.title }} (Stock: {{ item.stockQuantity }})</option>
+                }
+              </select>
+            </label>
+            <label>Reason code
+              <select name="adjustmentReasonCode" [(ngModel)]="adjustmentReasonCode" required>
+                @for (reason of adjustmentReasonCodes; track reason) {
+                  <option [value]="reason">{{ reason }}</option>
+                }
+              </select>
+            </label>
+            <label>Quantity delta
+              <input name="adjustmentDelta" type="number" step="1" [(ngModel)]="adjustmentDelta" required />
+            </label>
+            <label>Audit note (optional)
+              <input name="adjustmentNote" type="text" maxlength="300" [(ngModel)]="adjustmentNote" placeholder="Supplier batch, cycle count, or damage note" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Record stock adjustment</button>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>When</th><th>Product</th><th>Reason</th><th>Delta</th><th>Before → After</th><th>Actor</th><th>Note</th></tr></thead>
+            <tbody>
+              @if (inventoryAdjustmentsLoading()) {
+                <tr><td colspan="7" role="status">Loading inventory audit ledger…</td></tr>
+              } @else if (inventoryAdjustments().length === 0) {
+                <tr><td colspan="7">No inventory adjustments recorded yet.</td></tr>
+              } @else { @for (entry of inventoryAdjustments(); track entry.id) {
+                <tr>
+                  <td class="tabular-nums">{{ entry.createdAt | date: 'short' }}</td>
+                  <td><strong>{{ entry.sku }}</strong><br /><small class="muted-text">{{ entry.productTitle }}</small></td>
+                  <td><span class="badge badge-info">{{ entry.reasonCode }}</span></td>
+                  <td class="tabular-nums"><strong>{{ entry.quantityDelta > 0 ? '+' + entry.quantityDelta : entry.quantityDelta }}</strong></td>
+                  <td class="tabular-nums">{{ entry.previousQuantity }} → {{ entry.newQuantity }}</td>
+                  <td>{{ entry.actorName }}</td>
+                  <td>{{ entry.note || '—' }}</td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section id="admin-panel-reviews" role="tabpanel" aria-labelledby="admin-tab-reviews" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'reviews'">
+      @if (activeTab() === 'reviews') {
+        <div class="panel-header">
+          <div><p class="section-kicker">TRUST &amp; SAFETY</p><h2>Customer review moderation</h2></div>
+          <label class="inline-filter">Visibility:
+            <select [(ngModel)]="reviewHiddenFilter" (ngModelChange)="loadAdminReviews()">
+              <option value="all">All reviews</option>
+              <option value="visible">Visible only</option>
+              <option value="hidden">Hidden only</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Product</th><th>Author</th><th>Rating</th><th>Review</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (adminReviewsLoading()) {
+                <tr><td colspan="6" role="status">Loading customer reviews…</td></tr>
+              } @else if (adminReviews().length === 0) {
+                <tr><td colspan="6">No customer reviews match the current filter.</td></tr>
+              } @else { @for (rev of adminReviews(); track rev.id) {
+                <tr>
+                  <td><strong>{{ rev.productTitle }}</strong></td>
+                  <td>{{ rev.authorName }}@if (rev.verifiedPurchase) { <br /><small class="muted-text">Verified</small> }</td>
+                  <td class="tabular-nums">{{ rev.rating }} / 5</td>
+                  <td><strong>{{ rev.title }}</strong><br /><small class="muted-text">{{ rev.comment }}</small></td>
+                  <td>
+                    <span class="badge" [class.badge-error]="rev.hidden" [class.badge-info]="!rev.hidden">{{ rev.hidden ? 'Hidden' : 'Visible' }}</span>
+                    @if (rev.hidden && rev.moderationReason) { <br /><small class="muted-text">{{ rev.moderationReason }}</small> }
+                  </td>
+                  <td class="actions-cell">
+                    @if (!rev.hidden) {
+                      <input
+                        type="text"
+                        [attr.aria-label]="'Moderation reason for review ' + rev.id"
+                        [ngModel]="reviewModerationReason(rev.id)"
+                        (ngModelChange)="setReviewModerationReason(rev.id, $event)"
+                        placeholder="Moderation reason"
+                      />
+                      <button type="button" class="btn btn-danger" (click)="moderateReview(rev.id, true)">Hide review</button>
+                    } @else {
+                      <button type="button" class="btn btn-primary" (click)="moderateReview(rev.id, false)">Restore review</button>
                     }
                   </td>
                 </tr>

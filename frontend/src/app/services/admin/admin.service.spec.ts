@@ -109,4 +109,36 @@ describe('AdminService catalog contract', () => {
     expect(message).toContain('Forbidden');
     http.expectNone((candidate) => candidate.url === '/api/v1/admin/users');
   });
+
+  it('records a reason-coded inventory adjustment for a product', () => {
+    service.adjustInventory(12, { reasonCode: 'RESTOCK', quantityDelta: 5, note: 'Batch 1' }).subscribe();
+
+    const request = http.expectOne('/api/v1/admin/products/12/inventory-adjustments');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ reasonCode: 'RESTOCK', quantityDelta: 5, note: 'Batch 1' });
+    request.flush({ success: true, status: 201, message: 'adjusted', timestamp: '', data: {} });
+  });
+
+  it('lists inventory adjustments with optional productId filter', () => {
+    service.listInventoryAdjustments(12, 0, 20).subscribe();
+
+    const request = http.expectOne((candidate) => candidate.url === '/api/v1/admin/inventory-adjustments');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('productId')).toBe('12');
+    request.flush({ success: true, status: 200, message: 'fetched', timestamp: '', data: { content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 } });
+  });
+
+  it('lists and moderates customer reviews through admin endpoints', () => {
+    service.listAdminReviews(false, 0, 20).subscribe();
+    const listReq = http.expectOne((candidate) => candidate.url === '/api/v1/admin/reviews');
+    expect(listReq.request.method).toBe('GET');
+    expect(listReq.request.params.get('hidden')).toBe('false');
+    listReq.flush({ success: true, status: 200, message: 'fetched', timestamp: '', data: { content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 } });
+
+    service.moderateReview(44, { hidden: true, moderationReason: 'Spam' }).subscribe();
+    const modReq = http.expectOne('/api/v1/admin/reviews/44/moderation');
+    expect(modReq.request.method).toBe('PATCH');
+    expect(modReq.request.body).toEqual({ hidden: true, moderationReason: 'Spam' });
+    modReq.flush({ success: true, status: 200, message: 'moderated', timestamp: '', data: {} });
+  });
 });

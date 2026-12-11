@@ -926,3 +926,72 @@ test('buyer requests return on delivered order and admin completes restock and r
   await buyerContext.close();
   await adminContext.close();
 });
+
+test('admin records inventory audit adjustment and moderates customer review visibility', async ({ browser }) => {
+  const adminContext = await browser.newContext();
+  const adminPage = await adminContext.newPage();
+  await signInWithDemoOtp(adminPage, 'admin');
+  await adminPage.goto('/admin');
+
+  await adminPage.getByRole('tab', { name: 'Inventory audit' }).click();
+  const auditNote = `PW Audit Restock ${Date.now()}`;
+  await adminPage.getByLabel('Reason code').selectOption('RESTOCK');
+  await adminPage.getByLabel('Quantity delta').fill('3');
+  await adminPage.getByLabel('Audit note (optional)').fill(auditNote);
+  const adjustRes = adminPage.waitForResponse(
+    (r) => r.request().method() === 'POST' && /\/api\/v1\/admin\/products\/\d+\/inventory-adjustments$/.test(r.url())
+  );
+  await adminPage.getByRole('button', { name: 'Record stock adjustment' }).click();
+  expect((await adjustRes).status()).toBe(201);
+  const auditRow = adminPage.locator('#admin-panel-inventory-audit .data-table tbody tr').filter({ hasText: auditNote });
+  await expect(auditRow).toBeVisible();
+  await expect(auditRow).toContainText('+3');
+  await expect(auditRow).toContainText('RESTOCK');
+
+  const buyerContext = await browser.newContext();
+  const buyerPage = await buyerContext.newPage();
+  await registerAndSignInCustomer(buyerPage);
+  await buyerPage.goto('/');
+  const firstProductLink = buyerPage.locator('.product-card a').first();
+  await expect(firstProductLink).toBeVisible();
+  await firstProductLink.click();
+  await expect(buyerPage).toHaveURL(/\/products\/\d+/);
+  const productUrl = buyerPage.url();
+
+  const reviewHeadline = `PW Review ${Date.now()}`;
+  await buyerPage.getByLabel('Headline').fill(reviewHeadline);
+  await buyerPage.getByLabel('Review', { exact: true }).fill('Playwright end-to-end review moderation check.');
+  const reviewPostRes = buyerPage.waitForResponse(
+    (r) => r.request().method() === 'POST' && /\/api\/v1\/products\/\d+\/reviews$/.test(r.url())
+  );
+  await buyerPage.getByRole('button', { name: 'Submit Review' }).click();
+  expect((await reviewPostRes).status()).toBe(201);
+  await expect(buyerPage.getByText(reviewHeadline)).toBeVisible();
+
+  await adminPage.getByRole('tab', { name: 'Review moderation' }).click();
+  const reviewRow = adminPage.locator('#admin-panel-reviews .data-table tbody tr').filter({ hasText: reviewHeadline });
+  await expect(reviewRow).toBeVisible();
+  await reviewRow.getByPlaceholder('Moderation reason').fill('Playwright policy moderation');
+  const hideRes = adminPage.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && /\/api\/v1\/admin\/reviews\/\d+\/moderation$/.test(r.url())
+  );
+  await reviewRow.getByRole('button', { name: 'Hide review' }).click();
+  expect((await hideRes).status()).toBe(200);
+  await expect(reviewRow).toContainText('Hidden');
+
+  await buyerPage.goto(productUrl);
+  await expect(buyerPage.getByText(reviewHeadline)).toBeHidden();
+
+  const restoreRes = adminPage.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && /\/api\/v1\/admin\/reviews\/\d+\/moderation$/.test(r.url())
+  );
+  await reviewRow.getByRole('button', { name: 'Restore review' }).click();
+  expect((await restoreRes).status()).toBe(200);
+  await expect(reviewRow).toContainText('Visible');
+
+  await buyerPage.goto(productUrl);
+  await expect(buyerPage.getByText(reviewHeadline)).toBeVisible();
+
+  await buyerContext.close();
+  await adminContext.close();
+});
