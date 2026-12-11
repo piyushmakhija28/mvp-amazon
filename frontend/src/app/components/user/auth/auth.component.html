@@ -68,11 +68,17 @@
             required />
         </div>
 
+        <div class="auth-helper-row">
+          <button type="button" class="auth-link-btn" (click)="switchMode('forgot')">
+            Forgot password?
+          </button>
+        </div>
+
         <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
           {{ loading() ? 'Signing in...' : 'Continue' }}
         </button>
       </form>
-    } @else {
+    } @else if (mode() === 'signup') {
       <form id="signup-panel" role="tabpanel" tabindex="0" (ngSubmit)="submitSignUp()" aria-labelledby="signup-title">
         <h1 id="signup-title">Create your account</h1>
         @if (errorMessage() && !challenge()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
@@ -146,6 +152,94 @@
         <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
           {{ loading() ? 'Creating Account...' : 'Create your Marketlane account' }}
         </button>
+      </form>
+    } @else if (mode() === 'forgot') {
+      <form id="forgot-panel" (ngSubmit)="submitForgotPassword()" aria-labelledby="forgot-title">
+        <h1 id="forgot-title">Reset your password</h1>
+        <p class="auth-subcopy">Enter your account email and we will send a single-use reset token if the account is active.</p>
+        @if (errorMessage()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+        @if (forgotSuccessMessage()) { <div class="alert-success" role="status">{{ forgotSuccessMessage() }}</div> }
+
+        <div class="form-field">
+          <label for="forgot-email">Account Email</label>
+          <input
+            id="forgot-email"
+            type="email"
+            [(ngModel)]="forgotEmail"
+            name="forgotEmail"
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+            required />
+        </div>
+
+        <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
+          {{ loading() ? 'Sending...' : 'Send reset instructions' }}
+        </button>
+
+        <div class="auth-secondary-actions">
+          <button type="button" class="auth-link-btn" (click)="switchMode('reset')">
+            Have a reset token?
+          </button>
+          <button type="button" class="auth-link-btn" (click)="switchMode('login')">
+            Back to sign in
+          </button>
+        </div>
+      </form>
+    } @else {
+      <form id="reset-panel" (ngSubmit)="submitResetPassword()" aria-labelledby="reset-title">
+        <h1 id="reset-title">Choose a new password</h1>
+        <p class="auth-subcopy">Paste the single-use reset token and enter a new password.</p>
+        @if (errorMessage()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+
+        <div class="form-field">
+          <label for="reset-token">Reset Token</label>
+          <input
+            id="reset-token"
+            type="text"
+            [(ngModel)]="resetToken"
+            name="resetToken"
+            autocomplete="one-time-code"
+            minlength="16"
+            maxlength="256"
+            required />
+        </div>
+
+        <div class="form-field">
+          <label for="reset-new-password">New Password (min 8 characters)</label>
+          <input
+            id="reset-new-password"
+            type="password"
+            [(ngModel)]="resetNewPassword"
+            name="resetNewPassword"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="72"
+            required />
+        </div>
+
+        <div class="form-field">
+          <label for="reset-confirm-password">Confirm New Password</label>
+          <input
+            id="reset-confirm-password"
+            type="password"
+            [(ngModel)]="resetConfirmPassword"
+            name="resetConfirmPassword"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="72"
+            required />
+        </div>
+
+        <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
+          {{ loading() ? 'Updating password...' : 'Update password' }}
+        </button>
+
+        <div class="auth-secondary-actions">
+          <button type="button" class="auth-link-btn" (click)="switchMode('login')">
+            Back to sign in
+          </button>
+        </div>
       </form>
     }
   </div>

@@ -10,7 +10,15 @@ import { WishlistService } from '../../../services/user/wishlist.service';
 import { ToastService } from '../../../services/shared/toast.service';
 
 describe('AuthComponent accessible account entry', () => {
-  const authApi = jasmine.createSpyObj<AuthService>('AuthService', ['login', 'signUp', 'verify2fa', 'resend2fa', 'isAdmin']);
+  const authApi = jasmine.createSpyObj<AuthService>('AuthService', [
+    'login',
+    'signUp',
+    'verify2fa',
+    'resend2fa',
+    'forgotPassword',
+    'resetPassword',
+    'isAdmin'
+  ]);
   const cartApi = jasmine.createSpyObj<CartService>('CartService', ['loadCart', 'mergeGuestCart']);
   const guestCartApi = jasmine.createSpyObj<GuestCartService>('GuestCartService', ['mergeSnapshot', 'clear']);
   const wishlistApi = jasmine.createSpyObj<WishlistService>('WishlistService', ['loadWishlist']);
@@ -21,6 +29,8 @@ describe('AuthComponent accessible account entry', () => {
     authApi.signUp.calls.reset();
     authApi.verify2fa.calls.reset();
     authApi.resend2fa.calls.reset();
+    authApi.forgotPassword.calls.reset();
+    authApi.resetPassword.calls.reset();
     authApi.isAdmin.calls.reset();
     cartApi.loadCart.calls.reset();
     cartApi.mergeGuestCart.calls.reset();
@@ -99,5 +109,61 @@ describe('AuthComponent accessible account entry', () => {
 
     expect(root.querySelector('[data-otp-dialog]')).toBeNull();
     expect(document.activeElement).toBe(submit);
+  });
+
+  it('supports switching to forgot-password and submitting a reset token request', async () => {
+    authApi.forgotPassword.and.returnValue(of(undefined));
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const forgotBtn = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Forgot password?')
+    ) as HTMLButtonElement;
+    forgotBtn.click();
+    fixture.detectChanges();
+
+    expect(root.querySelector('#forgot-panel')).not.toBeNull();
+    const instance = fixture.componentInstance as unknown as {
+      forgotEmail: string;
+      submitForgotPassword: () => void;
+    };
+    instance.forgotEmail = 'alex@example.test';
+    instance.submitForgotPassword();
+    fixture.detectChanges();
+
+    expect(authApi.forgotPassword).toHaveBeenCalledWith({ email: 'alex@example.test' });
+    expect(root.querySelector('.alert-success')?.textContent).toContain('password reset instructions');
+  });
+
+  it('validates reset-password inputs and returns to login on success', async () => {
+    authApi.resetPassword.and.returnValue(of(undefined));
+    const fixture = TestBed.createComponent(AuthComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const instance = fixture.componentInstance as unknown as {
+      switchMode: (mode: 'login' | 'signup' | 'forgot' | 'reset') => void;
+      resetToken: string;
+      resetNewPassword: string;
+      resetConfirmPassword: string;
+      submitResetPassword: () => void;
+    };
+    instance.switchMode('reset');
+    fixture.detectChanges();
+
+    expect(root.querySelector('#reset-panel')).not.toBeNull();
+    instance.resetToken = 'valid-reset-token-123456';
+    instance.resetNewPassword = 'NewPassword@123';
+    instance.resetConfirmPassword = 'NewPassword@123';
+    instance.submitResetPassword();
+    fixture.detectChanges();
+
+    expect(authApi.resetPassword).toHaveBeenCalledWith({
+      token: 'valid-reset-token-123456',
+      newPassword: 'NewPassword@123'
+    });
+    expect(toast.showSuccess).toHaveBeenCalled();
+    expect(root.querySelector('#login-panel')).not.toBeNull();
   });
 });

@@ -58,11 +58,49 @@
 .alert-error {
   background: var(--color-error-bg);
   color: var(--color-error);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-sm);
   margin-bottom: var(--space-3);
+}
+
+.alert-success {
+  background: var(--color-success-bg, #ecfdf3);
+  color: var(--color-success, #067647);
+  border: 1px solid var(--color-success, #067647);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-3);
+}
+
+.auth-subcopy {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-secondary);
   font-size: var(--text-sm);
-  font-weight: 500;
+}
+
+.auth-helper-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
+}
+
+.auth-secondary-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.auth-link-btn {
+  background: transparent;
+  border: none;
+  padding: var(--space-1) 0;
+  min-height: 44px;
+  color: var(--brand-accent, #007185);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 .full-btn {

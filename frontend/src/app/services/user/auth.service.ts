@@ -3,9 +3,12 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import type { AuthChallengeDto, AuthTokenDto, UserDto } from '../../dto/shared';
 import type {
+  ChangePasswordForm,
+  ForgotPasswordForm,
   LoginForm,
   RefreshTokenForm,
   ResendOtpForm,
+  ResetPasswordForm,
   SignUpForm,
   UserProfileUpdateForm,
   VerifyOtpForm
@@ -133,6 +136,36 @@ export class AuthService {
         this.writeStorage(USER_STORAGE_KEY, JSON.stringify(user));
       })
     );
+  }
+
+  /**
+   * Requests a password reset token for the supplied email address.
+   *
+   * @param form - Forgot password request containing email
+   * @returns Observable completing when the request is accepted
+   */
+  forgotPassword(form: ForgotPasswordForm): Observable<void> {
+    return this.api.post<void, ForgotPasswordForm>('/auth/forgot-password', form);
+  }
+
+  /**
+   * Resets a user's password using a single-use opaque reset token.
+   *
+   * @param form - Reset token and new password
+   * @returns Observable completing when the password has been reset
+   */
+  resetPassword(form: ResetPasswordForm): Observable<void> {
+    return this.api.post<void, ResetPasswordForm>('/auth/reset-password', form);
+  }
+
+  /**
+   * Changes the authenticated user's password after verifying their current password.
+   *
+   * @param form - Current and new password payload
+   * @returns Observable completing when the password has been updated
+   */
+  changePassword(form: ChangePasswordForm): Observable<void> {
+    return this.api.post<void, ChangePasswordForm>('/users/me/change-password', form);
   }
 
   /**

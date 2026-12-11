@@ -56,3 +56,20 @@ export interface UserProfileUpdateForm {
   readonly twoFactorEnabled?: boolean;
   readonly currentPassword?: string;
 }
+
+/** Inbound request payload for initiating a password reset flow. */
+export interface ForgotPasswordForm {
+  readonly email: string;
+}
+
+/** Inbound request payload for resetting a password with a single-use token. */
+export interface ResetPasswordForm {
+  readonly token: string;
+  readonly newPassword: string;
+}
+
+/** Inbound request payload for changing an authenticated user's password. */
+export interface ChangePasswordForm {
+  readonly currentPassword: string;
+  readonly newPassword: string;
+}

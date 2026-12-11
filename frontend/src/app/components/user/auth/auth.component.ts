@@ -30,10 +30,11 @@ export class AuthComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  protected readonly mode = signal<'login' | 'signup'>('login');
+  protected readonly mode = signal<'login' | 'signup' | 'forgot' | 'reset'>('login');
   protected readonly loading = signal<boolean>(false);
   protected readonly challenge = signal<AuthChallengeDto | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly forgotSuccessMessage = signal<string | null>(null);
   protected readonly resendLoading = signal<boolean>(false);
   protected readonly showDemoAccounts = !environment.production;
 
@@ -45,6 +46,11 @@ export class AuthComponent implements OnInit {
   protected signUpPhone = '';
   protected signUpPassword = '';
   protected acceptPrivacyPolicy = false;
+
+  protected forgotEmail = '';
+  protected resetToken = '';
+  protected resetNewPassword = '';
+  protected resetConfirmPassword = '';
 
   protected otpCode = '';
   private returnUrl = '/';
@@ -63,8 +69,17 @@ export class AuthComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParamMap.subscribe((params) => {
       this.returnUrl = params.get('returnUrl') || '/';
-      if (params.get('mode') === 'signup') {
+      const requestedMode = params.get('mode');
+      if (requestedMode === 'signup') {
         this.mode.set('signup');
+      } else if (requestedMode === 'forgot') {
+        this.mode.set('forgot');
+      } else if (requestedMode === 'reset') {
+        this.mode.set('reset');
+        const tokenParam = params.get('token');
+        if (tokenParam) {
+          this.resetToken = tokenParam;
+        }
       }
     });
   }
@@ -249,6 +264,80 @@ export class AuthComponent implements OnInit {
       },
       error: (err: Error) => {
         this.resendLoading.set(false);
+        this.errorMessage.set(err.message);
+      }
+    });
+  }
+
+  /**
+   * Switches between authentication views and clears transient form feedback.
+   *
+   * @param nextMode - Target authentication view mode
+   */
+  protected switchMode(nextMode: 'login' | 'signup' | 'forgot' | 'reset'): void {
+    this.mode.set(nextMode);
+    this.errorMessage.set(null);
+    this.forgotSuccessMessage.set(null);
+  }
+
+  /**
+   * Submits a non-enumerating password reset token request for the entered email.
+   */
+  protected submitForgotPassword(): void {
+    this.errorMessage.set(null);
+    this.forgotSuccessMessage.set(null);
+    const email = this.forgotEmail.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.errorMessage.set('Enter a valid email address.');
+      return;
+    }
+
+    this.loading.set(true);
+    this.authService.forgotPassword({ email }).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.forgotSuccessMessage.set(
+          'If an active account exists for that email, password reset instructions have been sent.'
+        );
+      },
+      error: (err: Error) => {
+        this.loading.set(false);
+        this.errorMessage.set(err.message);
+      }
+    });
+  }
+
+  /**
+   * Submits a single-use reset token and new password to complete account recovery.
+   */
+  protected submitResetPassword(): void {
+    this.errorMessage.set(null);
+    const token = this.resetToken.trim();
+    if (token.length < 16) {
+      this.errorMessage.set('Enter a valid password reset token.');
+      return;
+    }
+    if (this.resetNewPassword.length < 8) {
+      this.errorMessage.set('New password must be at least 8 characters long.');
+      return;
+    }
+    if (this.resetNewPassword !== this.resetConfirmPassword) {
+      this.errorMessage.set('New password and confirmation do not match.');
+      return;
+    }
+
+    this.loading.set(true);
+    this.authService.resetPassword({ token, newPassword: this.resetNewPassword }).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.resetToken = '';
+        this.resetNewPassword = '';
+        this.resetConfirmPassword = '';
+        this.toastService.showSuccess('Password reset successfully. Sign in with your new password.');
+        this.switchMode('login');
+      },
+      error: (err: Error) => {
+        this.loading.set(false);
         this.errorMessage.set(err.message);
       }
     });

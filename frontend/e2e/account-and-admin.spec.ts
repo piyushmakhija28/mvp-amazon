@@ -671,3 +671,87 @@ test('administrator reconciles cash for a delivered COD order', async ({ browser
   await buyerContext.close();
   await adminContext.close();
 });
+
+test('shopper can request forgot-password and validate reset-password error handling', async ({ page }) => {
+  await page.goto('/auth/login');
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+
+  await page.getByLabel('Account Email').fill('buyer@amazonmvp.com');
+  const forgotResponse = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/forgot-password')
+  );
+  await page.getByRole('button', { name: 'Send reset instructions' }).click();
+  expect((await forgotResponse).status()).toBe(200);
+  await expect(page.getByRole('status')).toContainText('password reset instructions have been sent');
+
+  await page.getByRole('button', { name: 'Have a reset token?' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+
+  await page.getByLabel('Reset Token').fill('invalid-reset-token-123456');
+  await page.getByLabel('New Password (min 8 characters)').fill('NewPlaywright@123');
+  await page.getByLabel('Confirm New Password').fill('NewPlaywright@123');
+  const resetResponse = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/reset-password')
+  );
+  await page.getByRole('button', { name: 'Update password' }).click();
+  expect((await resetResponse).status()).toBe(400);
+  await expect(page.getByRole('alert')).toContainText('Invalid or expired password reset token');
+});
+
+test('authenticated customer can change password on account page and sign in with new password', async ({ page }) => {
+  const email = `pw-changepass-${Date.now()}@example.com`;
+  const initialPassword = 'Playwright-Password-123!';
+  const updatedPassword = 'Playwright-Updated-456!';
+
+  await page.goto('/auth/login');
+  await page.getByRole('tab', { name: 'Create Account' }).click();
+  await page.getByLabel('Full Name').fill('Playwright Password User');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password (min 8 characters)').fill(initialPassword);
+  await page.getByRole('checkbox').check();
+  const signupResponse = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/signup')
+  );
+  await page.getByRole('button', { name: 'Create your Marketlane account' }).click();
+  expect((await signupResponse).status()).toBe(201);
+
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password').fill(initialPassword);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Use Demo OTP' }).click();
+  await dialog.getByRole('button', { name: 'Verify & Sign In' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.goto('/account');
+  await expect(page.getByRole('heading', { name: 'Change password' })).toBeVisible();
+
+  await page.getByLabel('Current password').fill('WrongPassword@123');
+  await page.getByLabel('New password (min 8 characters)').fill(updatedPassword);
+  await page.getByLabel('Confirm new password').fill(updatedPassword);
+  const wrongPassResponse = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/users/me/change-password')
+  );
+  await page.getByRole('button', { name: 'Update password' }).click();
+  expect((await wrongPassResponse).status()).toBe(401);
+  await expect(page.getByRole('alert')).toContainText('Current password is incorrect');
+
+  await page.getByLabel('Current password').fill(initialPassword);
+  await page.getByLabel('New password (min 8 characters)').fill(updatedPassword);
+  await page.getByLabel('Confirm new password').fill(updatedPassword);
+  const changePassResponse = page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/users/me/change-password')
+  );
+  await page.getByRole('button', { name: 'Update password' }).click();
+  expect((await changePassResponse).status()).toBe(200);
+  await expect(page.getByText('Password updated successfully.').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign Out' }).click();
+  await page.goto('/auth/login');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password').fill(updatedPassword);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' })).toBeVisible();
+});

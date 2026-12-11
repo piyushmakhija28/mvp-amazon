@@ -55,6 +55,32 @@ import { ToastService } from '../../../services/shared/toast.service';
         }
       </section>
 
+      <section class="card profile-card" aria-labelledby="change-password-title">
+        <h2 id="change-password-title">Change password</h2>
+        <p>Update your account password. Active sessions on other devices will be signed out.</p>
+        <form (ngSubmit)="submitChangePassword()">
+          @if (passwordError()) { <div class="inline-error" role="alert">{{ passwordError() }}</div> }
+          @if (passwordSuccess()) { <div class="inline-success" role="status">{{ passwordSuccess() }}</div> }
+          <div class="form-field">
+            <label for="change-current-password">Current password</label>
+            <input id="change-current-password" name="changeCurrentPassword" type="password" [(ngModel)]="changeCurrentPassword" autocomplete="current-password" required />
+          </div>
+          <div class="grid-2">
+            <div class="form-field">
+              <label for="change-new-password">New password (min 8 characters)</label>
+              <input id="change-new-password" name="changeNewPassword" type="password" [(ngModel)]="changeNewPassword" autocomplete="new-password" minlength="8" maxlength="72" required />
+            </div>
+            <div class="form-field">
+              <label for="change-confirm-password">Confirm new password</label>
+              <input id="change-confirm-password" name="changeConfirmPassword" type="password" [(ngModel)]="changeConfirmPassword" autocomplete="new-password" minlength="8" maxlength="72" required />
+            </div>
+          </div>
+          <button class="btn btn-secondary" type="submit" [disabled]="passwordSaving()" [attr.aria-busy]="passwordSaving()">
+            {{ passwordSaving() ? 'Updating password…' : 'Update password' }}
+          </button>
+        </form>
+      </section>
+
       <section class="card address-card" aria-labelledby="addresses-title">
         <div class="address-heading">
           <div>
@@ -179,6 +205,7 @@ import { ToastService } from '../../../services/shared/toast.service';
     .address-empty { padding: var(--space-5); border: 1px dashed var(--brand-border); border-radius: var(--radius-md); text-align: center; }
     .address-empty p:first-child { margin-top: 0; font-weight: 700; }
     .inline-error { padding: var(--space-3); border: 1px solid var(--color-error); border-radius: var(--radius-sm); color: var(--color-error); background: var(--color-error-bg); }
+    .inline-success { padding: var(--space-3); border: 1px solid var(--color-success, #067647); border-radius: var(--radius-sm); color: var(--color-success, #067647); background: var(--color-success-bg, #ecfdf3); }
     .inline-error p { margin: 0 0 var(--space-2); }
     .profile-page button { min-height: 44px; }
     .profile-card, .address-card { border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
@@ -201,6 +228,9 @@ export class ProfileComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly profileError = signal<string | null>(null);
   protected readonly profileSaveError = signal<string | null>(null);
+  protected readonly passwordSaving = signal(false);
+  protected readonly passwordError = signal<string | null>(null);
+  protected readonly passwordSuccess = signal<string | null>(null);
   protected readonly addresses = signal<readonly AddressDto[]>([]);
   protected readonly addressesLoading = signal(true);
   protected readonly addressesError = signal<string | null>(null);
@@ -212,12 +242,58 @@ export class ProfileComponent implements OnInit {
   protected phone = '';
   protected twoFactorEnabled = true;
   protected currentPassword = '';
+  protected changeCurrentPassword = '';
+  protected changeNewPassword = '';
+  protected changeConfirmPassword = '';
   protected addressForm: AddressCreateForm = this.emptyAddressForm(false);
   private readonly addressService = inject(AddressService);
 
   ngOnInit(): void {
     this.loadAddresses();
     this.loadProfile();
+  }
+
+  /**
+   * Validates and submits an authenticated password change request.
+   */
+  protected submitChangePassword(): void {
+    this.passwordError.set(null);
+    this.passwordSuccess.set(null);
+    if (!this.changeCurrentPassword) {
+      this.passwordError.set('Enter your current password.');
+      return;
+    }
+    if (this.changeNewPassword.length < 8) {
+      this.passwordError.set('New password must be at least 8 characters long.');
+      return;
+    }
+    if (this.changeNewPassword !== this.changeConfirmPassword) {
+      this.passwordError.set('New password and confirmation do not match.');
+      return;
+    }
+    if (this.changeCurrentPassword === this.changeNewPassword) {
+      this.passwordError.set('New password must be different from your current password.');
+      return;
+    }
+
+    this.passwordSaving.set(true);
+    this.auth.changePassword({
+      currentPassword: this.changeCurrentPassword,
+      newPassword: this.changeNewPassword
+    }).subscribe({
+      next: () => {
+        this.passwordSaving.set(false);
+        this.changeCurrentPassword = '';
+        this.changeNewPassword = '';
+        this.changeConfirmPassword = '';
+        this.passwordSuccess.set('Password updated successfully.');
+        this.toast.showSuccess('Password updated successfully.');
+      },
+      error: (error: Error) => {
+        this.passwordSaving.set(false);
+        this.passwordError.set(error.message || 'We could not update your password.');
+      }
+    });
   }
 
   protected loadProfile(): void {

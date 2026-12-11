@@ -20,7 +20,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
 
   const token = authService.getAccessToken();
-  const isAuthEndpoint = req.url.includes('/api/v1/auth/login') || req.url.includes('/api/v1/auth/signup');
+  const isAuthEndpoint =
+    req.url.includes('/api/v1/auth/login') ||
+    req.url.includes('/api/v1/auth/signup') ||
+    req.url.includes('/api/v1/auth/verify-2fa') ||
+    req.url.includes('/api/v1/auth/resend-2fa') ||
+    req.url.includes('/api/v1/auth/forgot-password') ||
+    req.url.includes('/api/v1/auth/reset-password');
+  const isCredentialCheckEndpoint =
+    req.url.includes('/api/v1/users/me/change-password') ||
+    (req.method === 'PUT' && req.url.endsWith('/api/v1/users/me'));
 
   const authorizedReq =
     token && !isAuthEndpoint
@@ -29,7 +38,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authorizedReq).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthEndpoint) {
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthEndpoint && !isCredentialCheckEndpoint) {
         authService.clearSession();
         cartService.resetLocalCart();
         wishlistService.resetLocalWishlist();

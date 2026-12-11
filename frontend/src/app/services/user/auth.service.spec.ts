@@ -64,4 +64,34 @@ describe('AuthService profile contract', () => {
     expect(message).toContain('Invalid phone');
     expect(service.currentUser()).toBeNull();
   });
+
+  it('posts forgot-password, reset-password, and change-password payloads to the auth and user endpoints', () => {
+    let completed = 0;
+
+    service.forgotPassword({ email: 'alex@example.test' }).subscribe(() => {
+      completed++;
+    });
+    const forgotReq = http.expectOne('/api/v1/auth/forgot-password');
+    expect(forgotReq.request.method).toBe('POST');
+    expect(forgotReq.request.body).toEqual({ email: 'alex@example.test' });
+    forgotReq.flush({ success: true, status: 200, message: 'OK', timestamp: '', data: null });
+
+    service.resetPassword({ token: 'reset-token-123456', newPassword: 'NewPassword@123' }).subscribe(() => {
+      completed++;
+    });
+    const resetReq = http.expectOne('/api/v1/auth/reset-password');
+    expect(resetReq.request.method).toBe('POST');
+    expect(resetReq.request.body).toEqual({ token: 'reset-token-123456', newPassword: 'NewPassword@123' });
+    resetReq.flush({ success: true, status: 200, message: 'OK', timestamp: '', data: null });
+
+    service.changePassword({ currentPassword: 'OldPassword@123', newPassword: 'NewPassword@123' }).subscribe(() => {
+      completed++;
+    });
+    const changeReq = http.expectOne('/api/v1/users/me/change-password');
+    expect(changeReq.request.method).toBe('POST');
+    expect(changeReq.request.body).toEqual({ currentPassword: 'OldPassword@123', newPassword: 'NewPassword@123' });
+    changeReq.flush({ success: true, status: 200, message: 'OK', timestamp: '', data: null });
+
+    expect(completed).toBe(3);
+  });
 });
