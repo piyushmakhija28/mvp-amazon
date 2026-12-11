@@ -77,6 +77,11 @@ public final class ServiceMessageConstants {
     public static final String COUPON_UPDATED = "Coupon updated successfully";
     public static final String COUPON_DEACTIVATED = "Coupon deactivated successfully";
     public static final String ORDER_QUOTE_GENERATED = "Order quote calculated successfully";
+    public static final String RETURN_CREATED = "Return request submitted successfully";
+    public static final String RETURNS_FETCHED = "Return requests retrieved successfully";
+    public static final String RETURN_FETCHED = "Return request details retrieved";
+    public static final String RETURN_UPDATED = "Return request updated successfully";
+    public static final String RETURN_CANCELLED = "Return request cancelled successfully";
 
     private ServiceMessageConstants() {
     }

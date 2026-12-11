@@ -3,16 +3,20 @@ package com.amazon.mvp.controller;
 import com.amazon.mvp.service.AdminCatalogCouponService;
 import com.amazon.mvp.service.AdminServices;
 import com.amazon.mvp.service.AdminDashboardAnalyticsService;
+import com.amazon.mvp.service.ReturnService;
 
 import com.amazon.mvp.dto.AdminDashboardDto;
 import com.amazon.mvp.dto.CategoryDto;
 import com.amazon.mvp.dto.CodCollectionDto;
 import com.amazon.mvp.dto.CouponDto;
 import com.amazon.mvp.dto.ProductDto;
+import com.amazon.mvp.dto.ReturnRequestDto;
+import com.amazon.mvp.enums.ReturnStatus;
 import com.amazon.mvp.form.CategoryForm;
 import com.amazon.mvp.form.CouponForm;
 import com.amazon.mvp.form.ProductCreateForm;
 import com.amazon.mvp.form.ProductUpdateForm;
+import com.amazon.mvp.form.ReturnDecisionForm;
 import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.PageResponseDto;
 import com.amazon.mvp.validation.ValidationSequence;
@@ -56,6 +60,7 @@ public class AdminController {
     private final AdminServices AdminServices;
     private final AdminDashboardAnalyticsService dashboardAnalyticsService;
     private final AdminCatalogCouponService adminCatalogCouponService;
+    private final ReturnService returnService;
 
     /**
      * Returns aggregate dashboard KPIs for store administrators.
@@ -320,6 +325,40 @@ public class AdminController {
     @Operation(summary = "Deactivate a promotional coupon")
     public ResponseEntity<ApiResponseDto<Void>> deactivateCoupon(@PathVariable Long couponId) {
         ApiResponseDto<Void> response = adminCatalogCouponService.deactivateCoupon(couponId);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Lists paginated customer return and exchange requests with an optional status filter.
+     *
+     * @param status optional return status filter
+     * @param page   zero-based page index
+     * @param size   page size
+     * @return wrapped PageResponseDto of ReturnRequestDto
+     */
+    @GetMapping("/returns")
+    @Operation(summary = "List customer return requests for administration")
+    public ResponseEntity<ApiResponseDto<PageResponseDto<ReturnRequestDto>>> listReturns(
+            @RequestParam(required = false) ReturnStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        ApiResponseDto<PageResponseDto<ReturnRequestDto>> response = returnService.listAdminReturns(status, page, size);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Advances a return request through approval, receipt/restock, and refund/exchange completion.
+     *
+     * @param returnId return request identifier
+     * @param form     validated administrative decision payload
+     * @return wrapped updated ReturnRequestDto
+     */
+    @PatchMapping("/returns/{returnId}")
+    @Operation(summary = "Process an administrative return decision")
+    public ResponseEntity<ApiResponseDto<ReturnRequestDto>> processReturnDecision(
+            @PathVariable Long returnId,
+            @RequestBody @Validated(ValidationSequence.class) ReturnDecisionForm form) {
+        ApiResponseDto<ReturnRequestDto> response = returnService.processReturnDecision(returnId, form);
         return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
     }
 }

@@ -1307,6 +1307,104 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/orders/{orderId}/returns:
+    post:
+      tags: [Orders]
+      summary: Submit a return or exchange request for a delivered order
+      operationId: createReturnRequest
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnRequestCreateForm'
+      responses:
+        '201':
+          description: Return request submitted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseReturnRequestDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/returns:
+    get:
+      tags: [Returns]
+      summary: List customer return requests
+      operationId: listMyReturns
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Return requests retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageReturnRequestDto'
+
+  /api/v1/returns/{returnId}:
+    get:
+      tags: [Returns]
+      summary: Get return request details
+      operationId: getReturnById
+      parameters:
+        - name: returnId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Return request details retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseReturnRequestDto'
+
+  /api/v1/returns/{returnId}/cancel:
+    post:
+      tags: [Returns]
+      summary: Cancel a pending return request
+      operationId: cancelReturn
+      parameters:
+        - name: returnId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Return request cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseReturnRequestDto'
+
   # ==========================================
   # PAYMENTS (/api/v1/payments/**)
   # ==========================================
@@ -2116,6 +2214,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseVoid'
+
+  /api/v1/admin/returns:
+    get:
+      tags: [Admin]
+      summary: List customer return requests for administration
+      operationId: adminListReturns
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReturnStatus'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Return requests retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageReturnRequestDto'
+
+  /api/v1/admin/returns/{returnId}:
+    patch:
+      tags: [Admin]
+      summary: Process an administrative return decision
+      operationId: adminProcessReturnDecision
+      parameters:
+        - name: returnId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionForm'
+      responses:
+        '200':
+          description: Return request updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseReturnRequestDto'
 
 components:
   securitySchemes:
@@ -4241,3 +4393,128 @@ components:
         timestamp:
           type: string
           format: date-time
+
+    ReturnType:
+      type: string
+      enum: [REFUND, EXCHANGE]
+
+    ReturnStatus:
+      type: string
+      enum: [REQUESTED, APPROVED, DECLINED, RECEIVED, REFUNDED, EXCHANGED, CANCELLED]
+
+    ReturnRequestCreateForm:
+      type: object
+      required: [returnType, reason, items]
+      properties:
+        returnType:
+          $ref: '#/components/schemas/ReturnType'
+        reason:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+
+    ReturnDecisionForm:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/ReturnStatus'
+        adminNote:
+          type: string
+        restock:
+          type: boolean
+
+    ReturnRequestItemDto:
+      type: object
+      properties:
+        orderItemId:
+          type: integer
+          format: int64
+        productId:
+          type: integer
+          format: int64
+        productTitle:
+          type: string
+        sku:
+          type: string
+        quantity:
+          type: integer
+        refundAmount:
+          type: number
+
+    ReturnRequestDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        returnNumber:
+          type: string
+        orderId:
+          type: integer
+          format: int64
+        orderNumber:
+          type: string
+        customerName:
+          type: string
+        returnType:
+          $ref: '#/components/schemas/ReturnType'
+        status:
+          $ref: '#/components/schemas/ReturnStatus'
+        reason:
+          type: string
+        adminNote:
+          type: string
+        refundAmount:
+          type: number
+        restocked:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnRequestItemDto'
+        reviewedAt:
+          type: string
+          format: date-time
+        receivedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    ApiResponseReturnRequestDto:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ReturnRequestDto'
+        message:
+          type: string
+        success:
+          type: boolean
+        status:
+          type: integer
+
+    ApiResponsePageReturnRequestDto:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReturnRequestDto'
+            pagination:
+              $ref: '#/components/schemas/PageMetadata'
+        message:
+          type: string
+        success:
+          type: boolean
+        status:
+          type: integer

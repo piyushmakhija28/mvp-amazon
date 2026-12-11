@@ -1,15 +1,18 @@
 package com.amazon.mvp.controller;
 
 import com.amazon.mvp.service.OrderServices;
+import com.amazon.mvp.service.ReturnService;
 
 import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.PageResponseDto;
+import com.amazon.mvp.dto.ReturnRequestDto;
 import com.amazon.mvp.validation.ValidationSequence;
 import com.amazon.mvp.dto.OrderDto;
 import com.amazon.mvp.dto.OrderQuoteDto;
 import com.amazon.mvp.dto.OrderSummaryDto;
 import com.amazon.mvp.form.OrderCreateForm;
 import com.amazon.mvp.form.OrderQuoteForm;
+import com.amazon.mvp.form.ReturnRequestCreateForm;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
 
     private final OrderServices OrderServices;
+    private final ReturnService returnService;
 
     /**
      * Lists paginated order summaries for the authenticated customer.
@@ -102,6 +106,22 @@ public class OrderController {
     @Operation(summary = "Cancel an order")
     public ResponseEntity<ApiResponseDto<OrderDto>> cancelOrder(@PathVariable Long orderId) {
         ApiResponseDto<OrderDto> response = OrderServices.cancelOrder(orderId);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Submits a return or exchange request for eligible items in a delivered order.
+     *
+     * @param orderId target order identifier
+     * @param form    validated return request payload
+     * @return wrapped ReturnRequestDto with HTTP 201
+     */
+    @PostMapping("/{orderId}/returns")
+    @Operation(summary = "Submit a return or exchange request for a delivered order")
+    public ResponseEntity<ApiResponseDto<ReturnRequestDto>> createReturnRequest(
+            @PathVariable Long orderId,
+            @RequestBody @Validated(ValidationSequence.class) ReturnRequestCreateForm form) {
+        ApiResponseDto<ReturnRequestDto> response = returnService.createReturnRequest(orderId, form);
         return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
     }
 }
