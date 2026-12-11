@@ -2,7 +2,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../../dto/admin/admin-dashboard.dto';
-import type { CategoryDto, OrderStatus, OrderSummaryDto, ProductDto, UserRole, UserSummaryDto } from '../../../dto/shared';
+import type { CategoryDto, CouponDto, OrderStatus, OrderSummaryDto, ProductDto, UserRole, UserSummaryDto } from '../../../dto/shared';
+import type { CategoryForm, CouponForm } from '../../../forms/admin/category-coupon.form';
 import type { ProductCreateForm, ProductUpdateForm } from '../../../forms/admin/product.form';
 import { AdminService } from '../../../services/admin/admin.service';
 import { ProductService } from '../../../services/shared/product.service';
@@ -57,7 +58,17 @@ export class AdminComponent implements OnInit {
     Readonly<Record<number, { readonly shippingCarrier: string; readonly trackingNumber: string; readonly trackingUrl: string }>>
   >({});
   protected readonly pageSize = 50;
-  protected readonly activeTab = signal<'overview' | 'products' | 'orders' | 'users'>('overview');
+  protected readonly activeTab = signal<'overview' | 'products' | 'categories' | 'coupons' | 'orders' | 'users'>('overview');
+  protected readonly adminCategories = signal<readonly CategoryDto[]>([]);
+  protected readonly categoriesLoading = signal(false);
+  protected readonly showCategoryForm = signal(false);
+  protected readonly editingCategoryId = signal<number | null>(null);
+  protected categoryForm: CategoryForm = { name: '', slug: '', description: '', displayOrder: 0, active: true };
+
+  protected readonly coupons = signal<readonly CouponDto[]>([]);
+  protected readonly couponsLoading = signal(false);
+  protected readonly showCouponForm = signal(false);
+  protected couponForm: CouponForm = this.emptyCouponForm();
   protected readonly showProductForm = signal<boolean>(false);
   protected productActiveFilter: 'all' | 'active' | 'archived' = 'all';
   protected readonly editingProductId = signal<number | null>(null);
@@ -97,6 +108,140 @@ export class AdminComponent implements OnInit {
     this.loadProducts();
     this.loadOrders();
     this.loadUsers();
+  }
+
+  protected openCategoriesTab(): void {
+    this.activeTab.set('categories');
+    this.loadAdminCategories();
+  }
+
+  protected loadAdminCategories(): void {
+    this.categoriesLoading.set(true);
+    this.adminService.listCategories().subscribe({
+      next: (cats) => {
+        this.adminCategories.set(cats);
+        this.categories.set(cats.filter((c) => c.active !== false));
+        this.categoriesLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.categoriesLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  protected openNewCategoryForm(): void {
+    this.editingCategoryId.set(null);
+    this.categoryForm = { name: '', slug: '', description: '', displayOrder: 0, active: true };
+    this.showCategoryForm.set(true);
+  }
+
+  protected editCategory(category: CategoryDto): void {
+    this.editingCategoryId.set(category.id);
+    this.categoryForm = {
+      name: category.name,
+      slug: category.slug,
+      description: category.description ?? '',
+      displayOrder: category.displayOrder ?? 0,
+      active: category.active ?? true
+    };
+    this.showCategoryForm.set(true);
+  }
+
+  protected saveCategory(): void {
+    const editingId = this.editingCategoryId();
+    const request$ = editingId !== null
+      ? this.adminService.updateCategory(editingId, this.categoryForm)
+      : this.adminService.createCategory(this.categoryForm);
+    request$.subscribe({
+      next: () => {
+        this.showCategoryForm.set(false);
+        this.loadAdminCategories();
+        this.toastService.showSuccess(editingId !== null ? 'Category updated.' : 'Category created.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  protected archiveOrDeleteCategory(categoryId: number): void {
+    this.adminService.deleteCategory(categoryId).subscribe({
+      next: () => {
+        this.loadAdminCategories();
+        this.toastService.showInfo('Category archived or deleted.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  protected openCouponsTab(): void {
+    this.activeTab.set('coupons');
+    this.loadCoupons();
+  }
+
+  protected loadCoupons(): void {
+    this.couponsLoading.set(true);
+    this.adminService.listCoupons(0, 50).subscribe({
+      next: (page) => {
+        this.coupons.set(page.content);
+        this.couponsLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.couponsLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  protected openNewCouponForm(): void {
+    this.couponForm = this.emptyCouponForm();
+    this.showCouponForm.set(true);
+  }
+
+  protected saveCoupon(): void {
+    const payload: CouponForm = {
+      ...this.couponForm,
+      validFrom: this.toIsoLocalDateTime(this.couponForm.validFrom),
+      validUntil: this.toIsoLocalDateTime(this.couponForm.validUntil)
+    };
+    this.adminService.createCoupon(payload).subscribe({
+      next: () => {
+        this.showCouponForm.set(false);
+        this.loadCoupons();
+        this.toastService.showSuccess('Coupon created.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  protected deactivateCoupon(couponId: number): void {
+    this.adminService.deactivateCoupon(couponId).subscribe({
+      next: () => {
+        this.loadCoupons();
+        this.toastService.showInfo('Coupon deactivated.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  private emptyCouponForm(): CouponForm {
+    const now = new Date();
+    const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    return {
+      code: '',
+      description: '',
+      discountType: 'PERCENTAGE',
+      discountValue: 10,
+      maxDiscountAmount: 500,
+      minOrderSubtotal: 500,
+      usageLimit: 100,
+      validFrom: now.toISOString().slice(0, 16),
+      validUntil: nextMonth.toISOString().slice(0, 16),
+      active: true
+    };
+  }
+
+  private toIsoLocalDateTime(value: string): string {
+    return value.length === 16 ? `${value}:00` : value;
   }
 
   /**
@@ -357,8 +502,11 @@ export class AdminComponent implements OnInit {
     this.activeTab.set(section);
   }
 
-  protected onTabKeydown(event: KeyboardEvent, current: 'overview' | 'products' | 'orders' | 'users'): void {
-    const order = ['overview', 'products', 'orders', 'users'] as const;
+  protected onTabKeydown(
+    event: KeyboardEvent,
+    current: 'overview' | 'products' | 'categories' | 'coupons' | 'orders' | 'users'
+  ): void {
+    const order = ['overview', 'products', 'categories', 'coupons', 'orders', 'users'] as const;
     const currentIndex = order.indexOf(current);
     let nextIndex = currentIndex;
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % order.length;

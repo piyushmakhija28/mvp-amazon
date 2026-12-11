@@ -31,6 +31,14 @@
         <span>Products &amp; inventory</span>
         @if (dashboard()?.lowStockProducts) { <span class="nav-count nav-count-warning">{{ dashboard()?.lowStockProducts }}</span> }
       </button>
+      <button id="admin-tab-categories" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'categories'" [attr.aria-selected]="activeTab() === 'categories'" [attr.aria-controls]="'admin-panel-categories'" [attr.tabindex]="activeTab() === 'categories' ? 0 : -1" (keydown)="onTabKeydown($event, 'categories')" (click)="openCategoriesTab()">
+        <span class="nav-item-icon inventory-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"></path></svg></span>
+        <span>Categories</span>
+      </button>
+      <button id="admin-tab-coupons" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'coupons'" [attr.aria-selected]="activeTab() === 'coupons'" [attr.aria-controls]="'admin-panel-coupons'" [attr.tabindex]="activeTab() === 'coupons' ? 0 : -1" (keydown)="onTabKeydown($event, 'coupons')" (click)="openCouponsTab()">
+        <span class="nav-item-icon orders-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4zM9 12h6"></path></svg></span>
+        <span>Promotions &amp; coupons</span>
+      </button>
       <span class="nav-group-label nav-group-spaced" role="presentation" aria-hidden="true">Fulfillment</span>
       <button id="admin-tab-orders" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'orders'" [attr.aria-selected]="activeTab() === 'orders'" [attr.aria-controls]="'admin-panel-orders'" [attr.tabindex]="activeTab() === 'orders' ? 0 : -1" (keydown)="onTabKeydown($event, 'orders')" (click)="activeTab.set('orders')">
         <span class="nav-item-icon orders-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4zM8 9h8M8 13h5"></path></svg></span>
@@ -443,6 +451,108 @@
       @if (userTotalElements() > 0) {
         <nav class="pagination" aria-label="User account pages"><span>Showing {{ userPage() * pageSize + 1 }}–{{ userPage() * pageSize + users().length }} of {{ userTotalElements() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="userPage() === 0" (click)="changeUserPage(userPage() - 1)">Previous</button><span>Page {{ userPage() + 1 }} of {{ userTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="userPage() + 1 >= userTotalPages()" (click)="changeUserPage(userPage() + 1)">Next</button></div></nav>
       }
+      }
+    </section>
+
+    <section id="admin-panel-categories" role="tabpanel" aria-labelledby="admin-tab-categories" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'categories'">
+      @if (activeTab() === 'categories') {
+        <div class="panel-header">
+          <div><p class="section-kicker">CATALOG TAXONOMY</p><h2>Manage categories</h2></div>
+          <button type="button" class="btn btn-primary" (click)="openNewCategoryForm()">+ Add category</button>
+        </div>
+        @if (showCategoryForm()) {
+          <form class="product-form" (ngSubmit)="saveCategory()">
+            <h3>{{ editingCategoryId() !== null ? 'Edit Category' : 'Create Category' }}</h3>
+            <div class="grid-3">
+              <div class="form-field"><label for="cat-name">Category Name</label><input id="cat-name" name="catName" [(ngModel)]="categoryForm.name" required /></div>
+              <div class="form-field"><label for="cat-slug">Slug (optional)</label><input id="cat-slug" name="catSlug" [(ngModel)]="categoryForm.slug" /></div>
+              <div class="form-field"><label for="cat-order">Display Order</label><input id="cat-order" name="catOrder" type="number" min="0" [(ngModel)]="categoryForm.displayOrder" /></div>
+            </div>
+            <div class="form-field"><label for="cat-desc">Description</label><input id="cat-desc" name="catDesc" [(ngModel)]="categoryForm.description" /></div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save category</button>
+              <button type="button" class="btn btn-secondary" (click)="showCategoryForm.set(false)">Cancel</button>
+            </div>
+          </form>
+        }
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Slug</th><th>Order</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (categoriesLoading()) {
+                <tr><td colspan="6" role="status">Loading categories…</td></tr>
+              } @else { @for (cat of adminCategories(); track cat.id) {
+                <tr>
+                  <td><strong>{{ cat.name }}</strong></td>
+                  <td>{{ cat.slug }}</td>
+                  <td>{{ cat.displayOrder ?? 0 }}</td>
+                  <td>{{ cat.productCount }}</td>
+                  <td><span class="badge" [class.badge-info]="cat.active !== false">{{ cat.active === false ? 'Archived' : 'Active' }}</span></td>
+                  <td class="actions-cell">
+                    <button type="button" class="btn btn-secondary" (click)="editCategory(cat)">Edit</button>
+                    <button type="button" class="btn btn-danger" (click)="archiveOrDeleteCategory(cat.id)">Archive / Delete</button>
+                  </td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section id="admin-panel-coupons" role="tabpanel" aria-labelledby="admin-tab-coupons" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'coupons'">
+      @if (activeTab() === 'coupons') {
+        <div class="panel-header">
+          <div><p class="section-kicker">PROMOTIONS</p><h2>Manage coupons</h2></div>
+          <button type="button" class="btn btn-primary" (click)="openNewCouponForm()">+ Add coupon</button>
+        </div>
+        @if (showCouponForm()) {
+          <form class="product-form" (ngSubmit)="saveCoupon()">
+            <h3>Create Coupon</h3>
+            <div class="grid-3">
+              <div class="form-field"><label for="cpn-code">Coupon Code</label><input id="cpn-code" name="cpnCode" [(ngModel)]="couponForm.code" required /></div>
+              <div class="form-field"><label for="cpn-type">Discount Type</label><select id="cpn-type" name="cpnType" [(ngModel)]="couponForm.discountType"><option value="PERCENTAGE">PERCENTAGE</option><option value="FIXED">FIXED</option></select></div>
+              <div class="form-field"><label for="cpn-val">Discount Value</label><input id="cpn-val" name="cpnVal" type="number" step="0.01" min="0.01" [(ngModel)]="couponForm.discountValue" required /></div>
+            </div>
+            <div class="grid-3">
+              <div class="form-field"><label for="cpn-max">Max Discount (INR)</label><input id="cpn-max" name="cpnMax" type="number" step="0.01" [(ngModel)]="couponForm.maxDiscountAmount" /></div>
+              <div class="form-field"><label for="cpn-min">Min Subtotal (INR)</label><input id="cpn-min" name="cpnMin" type="number" step="0.01" [(ngModel)]="couponForm.minOrderSubtotal" /></div>
+              <div class="form-field"><label for="cpn-limit">Usage Limit</label><input id="cpn-limit" name="cpnLimit" type="number" min="1" [(ngModel)]="couponForm.usageLimit" /></div>
+            </div>
+            <div class="grid-3">
+              <div class="form-field"><label for="cpn-desc">Description</label><input id="cpn-desc" name="cpnDesc" [(ngModel)]="couponForm.description" required /></div>
+              <div class="form-field"><label for="cpn-from">Valid From</label><input id="cpn-from" name="cpnFrom" type="datetime-local" [(ngModel)]="couponForm.validFrom" required /></div>
+              <div class="form-field"><label for="cpn-until">Valid Until</label><input id="cpn-until" name="cpnUntil" type="datetime-local" [(ngModel)]="couponForm.validUntil" required /></div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save coupon</button>
+              <button type="button" class="btn btn-secondary" (click)="showCouponForm.set(false)">Cancel</button>
+            </div>
+          </form>
+        }
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Code</th><th>Discount</th><th>Min Subtotal</th><th>Usage</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (couponsLoading()) {
+                <tr><td colspan="6" role="status">Loading coupons…</td></tr>
+              } @else { @for (cpn of coupons(); track cpn.id) {
+                <tr>
+                  <td><strong>{{ cpn.code }}</strong><br /><small class="muted-text">{{ cpn.description }}</small></td>
+                  <td>{{ cpn.discountValue }}{{ cpn.discountType === 'PERCENTAGE' ? '%' : ' INR' }}</td>
+                  <td>{{ cpn.minOrderSubtotal | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                  <td>{{ cpn.usedCount }} / {{ cpn.usageLimit ?? '∞' }}</td>
+                  <td><span class="badge" [class.badge-info]="cpn.active">{{ cpn.active ? 'Active' : 'Inactive' }}</span></td>
+                  <td>
+                    @if (cpn.active) {
+                      <button type="button" class="btn btn-danger" (click)="deactivateCoupon(cpn.id)">Deactivate</button>
+                    }
+                  </td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
       }
     </section>
     </div>

@@ -192,22 +192,52 @@
         @if (hasUnavailableItems(cart)) {
           <p class="field-error" role="alert">Remove unavailable items from your cart before placing this order.</p>
         }
+        <div class="coupon-box">
+          <label for="checkout-coupon">Promo code</label>
+          <div class="coupon-input-row">
+            <input
+              id="checkout-coupon"
+              type="text"
+              maxlength="40"
+              placeholder="Enter coupon code"
+              [(ngModel)]="couponCodeInput"
+              name="couponCodeInput"
+              [disabled]="couponLoading() || appliedQuote() !== null" />
+            @if (appliedQuote()) {
+              <button type="button" class="btn btn-secondary" (click)="removeCoupon()">Remove</button>
+            } @else {
+              <button type="button" class="btn btn-secondary" [disabled]="couponLoading()" (click)="applyCoupon()">
+                {{ couponLoading() ? 'Applying…' : 'Apply' }}
+              </button>
+            }
+          </div>
+          @if (couponError()) { <p class="inline-error" role="alert">{{ couponError() }}</p> }
+          @if (appliedQuote(); as quote) {
+            <p class="coupon-applied-msg" role="status">{{ quote.couponCode }} applied ({{ quote.couponDescription }})</p>
+          }
+        </div>
         <div class="summary-line tabular-nums">
           <span>Items ({{ cart.totalItems }}):</span>
-          <span>{{ cart.subtotal | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          <span>{{ (appliedQuote()?.subtotal ?? cart.subtotal) | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
         </div>
         <div class="summary-line tabular-nums">
           <span>Estimated GST:</span>
-          <span>{{ cart.estimatedGst | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          <span>{{ (appliedQuote()?.gstAmount ?? cart.estimatedGst) | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
         </div>
         <div class="summary-line tabular-nums">
           <span>Delivery:</span>
-          <span>{{ cart.deliveryFee === 0 ? 'FREE' : (cart.deliveryFee | currency: 'INR' : 'symbol' : '1.2-2') }}</span>
+          <span>{{ (appliedQuote()?.shippingFee ?? cart.deliveryFee) === 0 ? 'FREE' : ((appliedQuote()?.shippingFee ?? cart.deliveryFee) | currency: 'INR' : 'symbol' : '1.2-2') }}</span>
         </div>
+        @if (appliedQuote(); as quote) {
+          <div class="summary-line tabular-nums coupon-discount-line">
+            <span>Promo ({{ quote.couponCode }}):</span>
+            <span>-{{ quote.discountAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          </div>
+        }
         <hr class="divider" />
         <div class="summary-total tabular-nums">
           <span>Order Total:</span>
-          <span>{{ cart.grandTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          <span>{{ (appliedQuote()?.grandTotal ?? cart.grandTotal) | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
         </div>
 
         <button

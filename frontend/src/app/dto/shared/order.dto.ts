@@ -60,6 +60,8 @@ export interface OrderSummaryDto {
   readonly status: OrderStatus;
   readonly itemCount: number;
   readonly grandTotal: number;
+  readonly couponCode?: string;
+  readonly discountAmount?: number;
   readonly createdAt: string;
   readonly paymentMethod?: PaymentMethod;
   readonly paymentStatus?: PaymentStatus;
@@ -102,6 +104,8 @@ export interface OrderDto {
   readonly igstAmount: number;
   readonly shippingFee: number;
   readonly grandTotal: number;
+  readonly couponCode?: string;
+  readonly discountAmount?: number;
   readonly shippingFullName: string;
   readonly shippingPhone: string;
   readonly shippingLine1: string;
@@ -135,6 +139,37 @@ export interface OrderNotificationDto {
   readonly message: string;
   readonly status: string;
   readonly createdAt: string;
+}
+
+/** Supported promotional discount calculation strategies. */
+export type DiscountType = 'PERCENTAGE' | 'FIXED';
+
+/** Promotional coupon DTO for administrator management. */
+export interface CouponDto {
+  readonly id: number;
+  readonly code: string;
+  readonly description: string;
+  readonly discountType: DiscountType;
+  readonly discountValue: number;
+  readonly maxDiscountAmount?: number;
+  readonly minOrderSubtotal: number;
+  readonly usageLimit?: number;
+  readonly usedCount: number;
+  readonly validFrom: string;
+  readonly validUntil: string;
+  readonly active: boolean;
+  readonly createdAt: string;
+}
+
+/** Server-authoritative checkout quote detailing discount and payable total. */
+export interface OrderQuoteDto {
+  readonly subtotal: number;
+  readonly gstAmount: number;
+  readonly shippingFee: number;
+  readonly couponCode?: string;
+  readonly couponDescription?: string;
+  readonly discountAmount: number;
+  readonly grandTotal: number;
 }
 
 /**

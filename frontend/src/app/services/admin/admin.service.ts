@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../dto/admin/admin-dashboard.dto';
 import type {
+  CategoryDto,
+  CouponDto,
   OrderDto,
   CodCollectionDto,
   OrderStatus,
@@ -11,6 +13,7 @@ import type {
   UserDto,
   UserSummaryDto
 } from '../../dto/shared';
+import type { CategoryForm, CouponForm } from '../../forms/admin/category-coupon.form';
 import type { OrderStatusUpdateForm } from '../../forms/admin/order-status.form';
 import type { CodCollectionForm } from '../../forms/admin/cod-collection.form';
 import type { ProductCreateForm, ProductUpdateForm } from '../../forms/admin/product.form';
@@ -122,5 +125,45 @@ export class AdminService {
    */
   updateUserRole(userId: number, form: UserRoleUpdateForm): Observable<UserDto> {
     return this.api.patch<UserDto, UserRoleUpdateForm>(`/admin/users/${userId}/role`, form);
+  }
+
+  /** Lists all catalog categories including archived ones. */
+  listCategories(): Observable<readonly CategoryDto[]> {
+    return this.api.get<readonly CategoryDto[]>('/admin/categories');
+  }
+
+  /** Creates a new catalog category. */
+  createCategory(form: CategoryForm): Observable<CategoryDto> {
+    return this.api.post<CategoryDto, CategoryForm>('/admin/categories', form);
+  }
+
+  /** Updates an existing catalog category. */
+  updateCategory(categoryId: number, form: CategoryForm): Observable<CategoryDto> {
+    return this.api.put<CategoryDto, CategoryForm>(`/admin/categories/${categoryId}`, form);
+  }
+
+  /** Archives or deletes a catalog category. */
+  deleteCategory(categoryId: number): Observable<void> {
+    return this.api.delete<void>(`/admin/categories/${categoryId}`);
+  }
+
+  /** Lists paginated promotional coupons. */
+  listCoupons(page = 0, size = 20): Observable<PageDto<CouponDto>> {
+    return this.api.get<PageDto<CouponDto>>('/admin/coupons', { page, size });
+  }
+
+  /** Creates a new promotional coupon. */
+  createCoupon(form: CouponForm): Observable<CouponDto> {
+    return this.api.post<CouponDto, CouponForm>('/admin/coupons', form);
+  }
+
+  /** Updates an existing promotional coupon. */
+  updateCoupon(couponId: number, form: CouponForm): Observable<CouponDto> {
+    return this.api.put<CouponDto, CouponForm>(`/admin/coupons/${couponId}`, form);
+  }
+
+  /** Deactivates a promotional coupon. */
+  deactivateCoupon(couponId: number): Observable<void> {
+    return this.api.delete<void>(`/admin/coupons/${couponId}`);
   }
 }

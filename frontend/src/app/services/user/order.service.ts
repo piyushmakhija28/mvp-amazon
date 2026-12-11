@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { OrderDto, OrderNotificationDto, OrderSummaryDto, PageDto } from '../../dto/shared';
+import type { OrderDto, OrderNotificationDto, OrderQuoteDto, OrderSummaryDto, PageDto } from '../../dto/shared';
+import type { OrderQuoteForm } from '../../forms/admin/category-coupon.form';
 import type { OrderCreateForm } from '../../forms/user/order.form';
 import { ApiClientService } from '../shared/api-client.service';
 
@@ -61,5 +62,10 @@ export class OrderService {
    */
   listMyNotifications(page = 0, size = 20): Observable<PageDto<OrderNotificationDto>> {
     return this.api.get<PageDto<OrderNotificationDto>>('/users/me/notifications', { page, size });
+  }
+
+  /** Computes a server-authoritative checkout quote with optional coupon discount. */
+  quoteOrder(form: OrderQuoteForm): Observable<OrderQuoteDto> {
+    return this.api.post<OrderQuoteDto, OrderQuoteForm>('/orders/quote', form);
   }
 }

@@ -17,6 +17,7 @@ import type {
   CardNetwork,
   CartDto,
   OrderDto,
+  OrderQuoteDto,
   PaymentDto,
   PaymentConfigurationDto,
   PaymentMethod,
@@ -106,6 +107,10 @@ export class CheckoutComponent implements OnInit {
   protected readonly paymentMethods: readonly PaymentMethod[] = ['CARD', 'UPI', 'NET_BANKING', 'COD'];
   protected paymentMethod: PaymentMethod = 'CARD';
   protected deliveryNotes = '';
+  protected couponCodeInput = '';
+  protected readonly appliedQuote = signal<OrderQuoteDto | null>(null);
+  protected readonly couponLoading = signal(false);
+  protected readonly couponError = signal<string | null>(null);
 
   protected cardLast4 = '';
   protected cardNetwork: CardNetwork = 'VISA';
@@ -208,6 +213,41 @@ export class CheckoutComponent implements OnInit {
   /**
    * Creates an order if needed and initiates a payment transaction with the simulated gateway.
    */
+  /** Applies a promotional coupon code via the server-authoritative order quote API. */
+  protected applyCoupon(): void {
+    const code = this.couponCodeInput.trim().toUpperCase();
+    this.couponError.set(null);
+    if (!code) {
+      this.couponError.set('Enter a coupon code.');
+      return;
+    }
+    const items = (this.cartService.cart()?.items ?? []).map(({ productId, quantity }) => ({ productId, quantity }));
+    if (items.length === 0) {
+      return;
+    }
+    this.couponLoading.set(true);
+    this.orderService.quoteOrder({ items, couponCode: code }).subscribe({
+      next: (quote) => {
+        this.couponLoading.set(false);
+        this.appliedQuote.set(quote);
+        this.couponCodeInput = quote.couponCode ?? code;
+        this.toastService.showSuccess(`Coupon ${quote.couponCode} applied.`);
+      },
+      error: (err: Error) => {
+        this.couponLoading.set(false);
+        this.appliedQuote.set(null);
+        this.couponError.set(err.message || 'Could not apply coupon.');
+      }
+    });
+  }
+
+  /** Removes the currently applied promotional coupon quote. */
+  protected removeCoupon(): void {
+    this.appliedQuote.set(null);
+    this.couponCodeInput = '';
+    this.couponError.set(null);
+  }
+
   protected placeOrderAndPay(): void {
     const pendingProviderPayment = this.pendingRazorpayPayment();
     if (pendingProviderPayment) {
@@ -246,6 +286,7 @@ export class CheckoutComponent implements OnInit {
       .createOrder({
         addressId,
         deliveryNotes: this.deliveryNotes.trim() || undefined,
+        couponCode: this.appliedQuote()?.couponCode || undefined,
         items: (this.cartService.cart()?.items ?? []).map(({ productId, quantity }) => ({ productId, quantity }))
       })
       .pipe(

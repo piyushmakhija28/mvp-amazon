@@ -6,6 +6,8 @@ export interface CategoryDto {
   readonly name: string;
   readonly slug: string;
   readonly description?: string;
+  readonly active?: boolean;
+  readonly displayOrder?: number;
   readonly productCount: number;
 }
 

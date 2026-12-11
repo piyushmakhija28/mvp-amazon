@@ -139,6 +139,9 @@
               <div class="tot-row"><span>SGST:</span><span>{{ order.sgstAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
               <div class="tot-row"><span>IGST:</span><span>{{ order.igstAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
               <div class="tot-row"><span>Shipping:</span><span>{{ order.shippingFee | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
+              @if (order.discountAmount && order.discountAmount > 0) {
+                <div class="tot-row"><span>Promo ({{ order.couponCode || 'Discount' }}):</span><span>-{{ order.discountAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
+              }
               <div class="tot-row grand"><span>Grand Total:</span><span>{{ order.grandTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</span></div>
             </div>
           </div>

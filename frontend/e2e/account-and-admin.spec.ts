@@ -809,3 +809,59 @@ test('admin ships order with tracking details and customer sees tracking and not
   await buyerContext.close();
   await adminContext.close();
 });
+
+test('admin creates coupon and buyer applies it on checkout for a discounted order', async ({ browser }) => {
+  const couponCode = `PWFLAT${Date.now() % 100000}`;
+
+  const adminContext = await browser.newContext();
+  const adminPage = await adminContext.newPage();
+  await signInWithDemoOtp(adminPage, 'admin');
+  await adminPage.goto('/admin');
+  await adminPage.getByRole('tab', { name: 'Promotions & coupons' }).click();
+  await adminPage.getByRole('button', { name: '+ Add coupon' }).click();
+
+  await adminPage.getByLabel('Coupon Code').fill(couponCode);
+  await adminPage.getByLabel('Discount Type').selectOption('FIXED');
+  await adminPage.getByLabel('Discount Value').fill('100');
+  await adminPage.getByLabel('Min Subtotal (INR)').fill('100');
+  await adminPage.getByLabel('Description').fill('Playwright flat Rs. 100 off');
+
+  const createCouponRes = adminPage.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/admin/coupons')
+  );
+  await adminPage.getByRole('button', { name: 'Save coupon' }).click();
+  expect((await createCouponRes).status()).toBe(201);
+  await expect(adminPage.locator('.data-table').getByText(couponCode)).toBeVisible();
+  await adminContext.close();
+
+  const buyerContext = await browser.newContext();
+  const buyerPage = await buyerContext.newPage();
+  await signInWithDemoOtp(buyerPage, 'buyer');
+  await clearBuyerCart(buyerPage);
+  await buyerPage.goto('/');
+  const product = buyerPage.locator('.product-card').filter({ has: buyerPage.getByRole('button', { name: 'Add to Cart' }) }).first();
+  await expect(product).toBeVisible();
+  const addResponse = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
+  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  expect((await addResponse).ok()).toBeTruthy();
+
+  await buyerPage.goto('/checkout');
+  await buyerPage.getByLabel('Promo code').fill(couponCode);
+  const quoteResponse = buyerPage.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders/quote')
+  );
+  await buyerPage.getByRole('button', { name: 'Apply' }).click();
+  expect((await quoteResponse).status()).toBe(200);
+  await expect(buyerPage.getByText(`Promo (${couponCode}):`)).toBeVisible();
+
+  await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
+  const orderResponsePromise = buyerPage.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders')
+  );
+  await buyerPage.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
+  expect((await orderResponsePromise).status()).toBe(201);
+
+  await expect(buyerPage).toHaveURL(/\/orders\?highlightOrderId=/);
+  await expect(buyerPage.getByText(`Promo (${couponCode}):`)).toBeVisible();
+  await buyerContext.close();
+});
