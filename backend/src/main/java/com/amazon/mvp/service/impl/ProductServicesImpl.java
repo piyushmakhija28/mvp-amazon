@@ -182,7 +182,7 @@ class ProductServicesImpl extends ProductServiceHelper implements ProductService
         int safeSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(safePage, safeSize);
         Page<ReviewDto> reviews = reviewRepository
-                .findByProductIdOrderByCreatedAtDescIdDesc(productId, pageable)
+                .findByProductIdAndHiddenFalseOrderByCreatedAtDescIdDesc(productId, pageable)
                 .map(this::toReviewDto);
         return ApiResponseDto.ok(
                 PageResponseDto.from(reviews),

@@ -25,7 +25,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
      * @param productId product identifier
      * @return rows containing rating and review count
      */
-    @Query("SELECT r.rating, COUNT(r) FROM Review r WHERE r.product.id = :productId GROUP BY r.rating")
+    @Query("SELECT r.rating, COUNT(r) FROM Review r WHERE r.product.id = :productId AND r.hidden = false GROUP BY r.rating")
     List<Object[]> findRatingHistogram(@Param("productId") Long productId);
 
     /**
@@ -34,18 +34,37 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
      * @param productId product identifier
      * @return aggregate row with average rating and review count
      */
-    @Query("SELECT AVG(r.rating), COUNT(r) FROM Review r WHERE r.product.id = :productId")
+    @Query("SELECT AVG(r.rating), COUNT(r) FROM Review r WHERE r.product.id = :productId AND r.hidden = false")
     List<Object[]> findRatingStatistics(@Param("productId") Long productId);
 
     /**
-     * Finds paginated reviews for a given product.
+     * Finds paginated visible reviews for a given product.
      *
      * @param productId product identifier
      * @param pageable  pagination specification
-     * @return page of reviews
+     * @return page of visible reviews
      */
     @EntityGraph(attributePaths = "user")
-    Page<Review> findByProductIdOrderByCreatedAtDescIdDesc(Long productId, Pageable pageable);
+    Page<Review> findByProductIdAndHiddenFalseOrderByCreatedAtDescIdDesc(Long productId, Pageable pageable);
+
+    /**
+     * Finds paginated reviews for administrative moderation ordered newest first.
+     *
+     * @param pageable pagination specification
+     * @return page of all reviews
+     */
+    @EntityGraph(attributePaths = {"user", "product"})
+    Page<Review> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
+
+    /**
+     * Finds paginated reviews filtered by moderation hidden state.
+     *
+     * @param hidden   whether review is hidden from storefront
+     * @param pageable pagination specification
+     * @return page of matching reviews
+     */
+    @EntityGraph(attributePaths = {"user", "product"})
+    Page<Review> findByHiddenOrderByCreatedAtDescIdDesc(boolean hidden, Pageable pageable);
 
     /**
      * Checks whether a user has already submitted a review for a product.

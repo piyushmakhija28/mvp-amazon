@@ -1,22 +1,27 @@
 package com.amazon.mvp.controller;
 
 import com.amazon.mvp.service.AdminCatalogCouponService;
+import com.amazon.mvp.service.AdminOperationsService;
 import com.amazon.mvp.service.AdminServices;
 import com.amazon.mvp.service.AdminDashboardAnalyticsService;
 import com.amazon.mvp.service.ReturnService;
 
 import com.amazon.mvp.dto.AdminDashboardDto;
+import com.amazon.mvp.dto.AdminReviewDto;
 import com.amazon.mvp.dto.CategoryDto;
 import com.amazon.mvp.dto.CodCollectionDto;
 import com.amazon.mvp.dto.CouponDto;
+import com.amazon.mvp.dto.InventoryAdjustmentDto;
 import com.amazon.mvp.dto.ProductDto;
 import com.amazon.mvp.dto.ReturnRequestDto;
 import com.amazon.mvp.enums.ReturnStatus;
 import com.amazon.mvp.form.CategoryForm;
 import com.amazon.mvp.form.CouponForm;
+import com.amazon.mvp.form.InventoryAdjustmentForm;
 import com.amazon.mvp.form.ProductCreateForm;
 import com.amazon.mvp.form.ProductUpdateForm;
 import com.amazon.mvp.form.ReturnDecisionForm;
+import com.amazon.mvp.form.ReviewModerationForm;
 import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.PageResponseDto;
 import com.amazon.mvp.validation.ValidationSequence;
@@ -61,6 +66,7 @@ public class AdminController {
     private final AdminDashboardAnalyticsService dashboardAnalyticsService;
     private final AdminCatalogCouponService adminCatalogCouponService;
     private final ReturnService returnService;
+    private final AdminOperationsService adminOperationsService;
 
     /**
      * Returns aggregate dashboard KPIs for store administrators.
@@ -359,6 +365,76 @@ public class AdminController {
             @PathVariable Long returnId,
             @RequestBody @Validated(ValidationSequence.class) ReturnDecisionForm form) {
         ApiResponseDto<ReturnRequestDto> response = returnService.processReturnDecision(returnId, form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Records a reason-coded inventory stock adjustment for a product.
+     *
+     * @param productId target product identifier
+     * @param form      validated inventory adjustment payload
+     * @return wrapped InventoryAdjustmentDto with HTTP 201
+     */
+    @PostMapping("/products/{productId}/inventory-adjustments")
+    @Operation(summary = "Record a reason-coded inventory stock adjustment")
+    public ResponseEntity<ApiResponseDto<InventoryAdjustmentDto>> adjustInventory(
+            @PathVariable Long productId,
+            @RequestBody @Validated(ValidationSequence.class) InventoryAdjustmentForm form) {
+        ApiResponseDto<InventoryAdjustmentDto> response = adminOperationsService.adjustInventory(productId, form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Lists paginated inventory adjustment audit entries, optionally filtered by product.
+     *
+     * @param productId optional product identifier filter
+     * @param page      zero-based page index
+     * @param size      page size
+     * @return wrapped PageResponseDto of InventoryAdjustmentDto
+     */
+    @GetMapping("/inventory-adjustments")
+    @Operation(summary = "List inventory adjustment audit entries")
+    public ResponseEntity<ApiResponseDto<PageResponseDto<InventoryAdjustmentDto>>> listInventoryAdjustments(
+            @RequestParam(required = false) Long productId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        ApiResponseDto<PageResponseDto<InventoryAdjustmentDto>> response =
+                adminOperationsService.listInventoryAdjustments(productId, page, size);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Lists paginated customer reviews for administrative moderation.
+     *
+     * @param hidden optional visibility filter
+     * @param page   zero-based page index
+     * @param size   page size
+     * @return wrapped PageResponseDto of AdminReviewDto
+     */
+    @GetMapping("/reviews")
+    @Operation(summary = "List customer reviews for moderation")
+    public ResponseEntity<ApiResponseDto<PageResponseDto<AdminReviewDto>>> listAdminReviews(
+            @RequestParam(required = false) Boolean hidden,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        ApiResponseDto<PageResponseDto<AdminReviewDto>> response =
+                adminOperationsService.listAdminReviews(hidden, page, size);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Hides or restores a customer review and recalculates product rating aggregates.
+     *
+     * @param reviewId review identifier
+     * @param form     validated moderation payload
+     * @return wrapped updated AdminReviewDto
+     */
+    @PatchMapping("/reviews/{reviewId}/moderation")
+    @Operation(summary = "Hide or restore a customer review")
+    public ResponseEntity<ApiResponseDto<AdminReviewDto>> moderateReview(
+            @PathVariable Long reviewId,
+            @RequestBody @Validated(ValidationSequence.class) ReviewModerationForm form) {
+        ApiResponseDto<AdminReviewDto> response = adminOperationsService.moderateReview(reviewId, form);
         return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
     }
 }

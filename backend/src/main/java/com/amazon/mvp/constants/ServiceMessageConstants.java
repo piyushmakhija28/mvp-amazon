@@ -82,6 +82,10 @@ public final class ServiceMessageConstants {
     public static final String RETURN_FETCHED = "Return request details retrieved";
     public static final String RETURN_UPDATED = "Return request updated successfully";
     public static final String RETURN_CANCELLED = "Return request cancelled successfully";
+    public static final String INVENTORY_ADJUSTED = "Inventory adjustment recorded successfully";
+    public static final String INVENTORY_ADJUSTMENTS_FETCHED = "Inventory adjustment history retrieved";
+    public static final String ADMIN_REVIEWS_FETCHED = "Reviews retrieved for moderation";
+    public static final String REVIEW_MODERATED = "Review moderation updated successfully";
 
     private ServiceMessageConstants() {
     }
