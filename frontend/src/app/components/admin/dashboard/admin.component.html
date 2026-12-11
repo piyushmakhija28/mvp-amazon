@@ -331,6 +331,9 @@
                   @if (ord.paymentMethod && ord.paymentStatus) {
                     <small class="payment-summary">{{ ord.paymentMethod }} · {{ ord.paymentStatus }}</small>
                   }
+                  @if (ord.trackingNumber || ord.shippingCarrier) {
+                    <small class="payment-summary">{{ ord.shippingCarrier || 'Courier' }} · {{ ord.trackingNumber }}</small>
+                  }
                 </td>
                 <td>
                   <select
@@ -341,6 +344,31 @@
                       <option [value]="st">{{ st }}</option>
                     }
                   </select>
+                  @if (ord.status === 'CONFIRMED') {
+                    <div class="shipment-draft-fields">
+                      <input
+                        type="text"
+                        maxlength="80"
+                        [attr.aria-label]="'Shipping carrier for order ' + ord.orderNumber"
+                        placeholder="Carrier (e.g. Delhivery)"
+                        [ngModel]="shipmentDraft(ord.id).shippingCarrier"
+                        (ngModelChange)="setShipmentDraftField(ord.id, 'shippingCarrier', $event)" />
+                      <input
+                        type="text"
+                        maxlength="100"
+                        [attr.aria-label]="'Tracking number for order ' + ord.orderNumber"
+                        placeholder="Tracking number"
+                        [ngModel]="shipmentDraft(ord.id).trackingNumber"
+                        (ngModelChange)="setShipmentDraftField(ord.id, 'trackingNumber', $event)" />
+                      <input
+                        type="url"
+                        maxlength="500"
+                        [attr.aria-label]="'Tracking URL for order ' + ord.orderNumber"
+                        placeholder="https://tracking.example/..."
+                        [ngModel]="shipmentDraft(ord.id).trackingUrl"
+                        (ngModelChange)="setShipmentDraftField(ord.id, 'trackingUrl', $event)" />
+                    </div>
+                  }
                   @if (needsCodCollection(ord)) {
                     <div class="cod-collection-action">
                       <input

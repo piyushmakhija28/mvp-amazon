@@ -119,3 +119,9 @@ th { background: var(--brand-surface-muted); color: var(--brand-text-muted); fon
 @media (prefers-reduced-motion: reduce) {
   .sidebar-chevron { transition: none; }
 }
+
+.shipment-draft-fields {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}

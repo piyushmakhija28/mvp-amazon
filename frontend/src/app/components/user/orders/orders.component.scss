@@ -301,3 +301,26 @@
   .loading-mark { animation: none; border-top-color: var(--color-border-default); }
   .order-summary-card { transition: none; }
 }
+
+.shipment-tracking-card {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-md);
+  background: var(--brand-surface-muted);
+
+  h4 {
+    margin: 0 0 var(--space-2);
+  }
+}
+
+.shipment-tracking-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+
+  p {
+    margin: 0;
+  }
+}

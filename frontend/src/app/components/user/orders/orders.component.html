@@ -82,6 +82,30 @@
 
           <div class="timeline-box">
             <h3>Order Status History ({{ order.status.replaceAll('_', ' ') }})</h3>
+            @if (order.shippingCarrier || order.trackingNumber || order.trackingUrl || order.shippedAt || order.deliveredAt) {
+              <div class="shipment-tracking-card" aria-label="Shipment tracking details">
+                <h4>Shipment Tracking</h4>
+                <div class="shipment-tracking-grid">
+                  @if (order.shippingCarrier) {
+                    <p><strong>Carrier:</strong> {{ order.shippingCarrier }}</p>
+                  }
+                  @if (order.trackingNumber) {
+                    <p><strong>Tracking Number:</strong> <span class="tabular-nums">{{ order.trackingNumber }}</span></p>
+                  }
+                  @if (order.shippedAt) {
+                    <p><strong>Shipped:</strong> {{ order.shippedAt | date: 'medium' }}</p>
+                  }
+                  @if (order.deliveredAt) {
+                    <p><strong>Delivered:</strong> {{ order.deliveredAt | date: 'medium' }}</p>
+                  }
+                </div>
+                @if (order.trackingUrl) {
+                  <a class="btn btn-secondary" [href]="order.trackingUrl" target="_blank" rel="noopener noreferrer">
+                    Track Package
+                  </a>
+                }
+              </div>
+            }
             @if (order.timeline.length > 0) {
               <ol class="timeline-events" aria-label="Order status history">
                 @for (event of order.timeline; track $index) {

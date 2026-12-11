@@ -1,17 +1,19 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { AddressDto } from '../../../dto/shared';
+import type { AddressDto, OrderNotificationDto } from '../../../dto/shared';
 import type { AddressCreateForm } from '../../../forms/user/address.form';
 import type { UserProfileUpdateForm } from '../../../forms/shared/auth.form';
 import { AddressService } from '../../../services/user/address.service';
 import { AuthService } from '../../../services/user/auth.service';
+import { OrderService } from '../../../services/user/order.service';
 import { ToastService } from '../../../services/shared/toast.service';
 
 /** Account profile settings backed by GET/PUT /api/v1/users/me. */
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DatePipe],
   template: `
     <section class="container-app profile-page">
       <section class="card profile-card" aria-labelledby="profile-title">
@@ -184,6 +186,34 @@ import { ToastService } from '../../../services/shared/toast.service';
           </div>
         }
       </section>
+
+      <section class="card address-card" aria-labelledby="notifications-title">
+        <div class="address-heading">
+          <div>
+            <h2 id="notifications-title">Order notifications</h2>
+            <p>Recent updates for your placed, shipped, and delivered orders.</p>
+          </div>
+          <button class="btn btn-secondary" type="button" [disabled]="notificationsLoading()" (click)="loadNotifications()">Refresh</button>
+        </div>
+        @if (notificationsLoading()) {
+          <p role="status" aria-live="polite">Loading notifications…</p>
+        } @else if (notifications().length === 0) {
+          <p>No order notifications yet.</p>
+        } @else {
+          <div class="saved-address-list">
+            @for (item of notifications(); track item.id) {
+              <article class="saved-address">
+                <div>
+                  <strong>{{ item.subject }}</strong>
+                  <span class="badge badge-info">{{ item.eventType }}</span>
+                  <p>{{ item.message }}</p>
+                  <small>{{ item.createdAt | date: 'medium' }}</small>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
     </section>
   `,
   styles: [`
@@ -238,6 +268,8 @@ export class ProfileComponent implements OnInit {
   protected readonly addressSaving = signal(false);
   protected readonly addressFormVisible = signal(false);
   protected readonly editingAddressId = signal<number | null>(null);
+  protected readonly notifications = signal<readonly OrderNotificationDto[]>([]);
+  protected readonly notificationsLoading = signal(false);
   protected fullName = '';
   protected phone = '';
   protected twoFactorEnabled = true;
@@ -247,10 +279,28 @@ export class ProfileComponent implements OnInit {
   protected changeConfirmPassword = '';
   protected addressForm: AddressCreateForm = this.emptyAddressForm(false);
   private readonly addressService = inject(AddressService);
+  private readonly orderService = inject(OrderService);
 
   ngOnInit(): void {
     this.loadAddresses();
     this.loadProfile();
+    this.loadNotifications();
+  }
+
+  /**
+   * Loads the customer's transactional order and shipment notifications.
+   */
+  protected loadNotifications(): void {
+    this.notificationsLoading.set(true);
+    this.orderService.listMyNotifications(0, 10).subscribe({
+      next: (page) => {
+        this.notifications.set(page.content);
+        this.notificationsLoading.set(false);
+      },
+      error: () => {
+        this.notificationsLoading.set(false);
+      }
+    });
   }
 
   /**

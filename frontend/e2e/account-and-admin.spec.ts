@@ -755,3 +755,57 @@ test('authenticated customer can change password on account page and sign in wit
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' })).toBeVisible();
 });
+
+test('admin ships order with tracking details and customer sees tracking and notification', async ({ browser }) => {
+  const buyerContext = await browser.newContext();
+  const buyerPage = await buyerContext.newPage();
+  await signInWithDemoOtp(buyerPage, 'buyer');
+  await clearBuyerCart(buyerPage);
+  await buyerPage.goto('/');
+  const product = buyerPage.locator('.product-card').filter({ has: buyerPage.getByRole('button', { name: 'Add to Cart' }) }).first();
+  await expect(product).toBeVisible();
+  const addResponse = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
+  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  expect((await addResponse).ok()).toBeTruthy();
+
+  await buyerPage.goto('/checkout');
+  await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
+  const orderResponsePromise = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  await buyerPage.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
+  const orderResponse = await orderResponsePromise;
+  expect(orderResponse.ok(), await orderResponse.text()).toBeTruthy();
+  const order = (await orderResponse.json()).data;
+
+  const adminContext = await browser.newContext();
+  const adminPage = await adminContext.newPage();
+  await signInWithDemoOtp(adminPage, 'admin');
+  await adminPage.goto('/admin');
+  await adminPage.getByRole('tab', { name: 'Orders & Fulfillment' }).click();
+  const row = adminPage.locator('.data-table tbody tr').filter({ hasText: order.orderNumber });
+  await expect(row).toBeVisible();
+
+  await row.getByLabel(`Shipping carrier for order ${order.orderNumber}`).fill('BlueDart');
+  await row.getByLabel(`Tracking number for order ${order.orderNumber}`).fill('BD-2026-7788');
+  await row.getByLabel(`Tracking URL for order ${order.orderNumber}`).fill('https://track.bluedart.example/BD-2026-7788');
+  const shippedResponse = adminPage.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().endsWith(`/api/v1/admin/orders/${order.id}/status`));
+  await row.getByLabel(`Update status for order ${order.orderNumber}`).selectOption('SHIPPED');
+  expect((await shippedResponse).ok()).toBeTruthy();
+  await expect(row).toContainText('BlueDart · BD-2026-7788');
+
+  await buyerPage.goto(`/orders?highlightOrderId=${order.id}`);
+  const trackingCard = buyerPage.getByLabel('Shipment tracking details');
+  await expect(trackingCard).toBeVisible();
+  await expect(trackingCard).toContainText('BlueDart');
+  await expect(trackingCard).toContainText('BD-2026-7788');
+  await expect(trackingCard.getByRole('link', { name: 'Track Package' })).toHaveAttribute(
+    'href',
+    'https://track.bluedart.example/BD-2026-7788'
+  );
+
+  await buyerPage.goto('/account');
+  await expect(buyerPage.getByRole('heading', { name: 'Order notifications' })).toBeVisible();
+  await expect(buyerPage.getByText(`Order ${order.orderNumber} shipped`)).toBeVisible();
+
+  await buyerContext.close();
+  await adminContext.close();
+});

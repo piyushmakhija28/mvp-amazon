@@ -4,6 +4,7 @@ import type { AddressDto, UserDto } from '../../../dto/shared';
 import { ProfileComponent } from './profile.component';
 import { AddressService } from '../../../services/user/address.service';
 import { AuthService } from '../../../services/user/auth.service';
+import { OrderService } from '../../../services/user/order.service';
 import { ToastService } from '../../../services/shared/toast.service';
 
 describe('ProfileComponent account and address states', () => {
@@ -28,33 +29,42 @@ describe('ProfileComponent account and address states', () => {
     country: 'India',
     isDefault: true
   };
-  const authApi = jasmine.createSpyObj<AuthService>('AuthService', ['loadCurrentUser', 'updateCurrentUserProfile']);
+  const authApi = jasmine.createSpyObj<AuthService>('AuthService', ['loadCurrentUser', 'updateCurrentUserProfile', 'changePassword']);
   const addressApi = jasmine.createSpyObj<AddressService>('AddressService', ['listAddresses', 'createAddress', 'updateAddress', 'setDefaultAddress', 'deleteAddress']);
+  const orderApi = jasmine.createSpyObj<OrderService>('OrderService', ['listMyNotifications']);
   const toast = jasmine.createSpyObj<ToastService>('ToastService', ['showSuccess', 'showInfo', 'showError']);
 
   beforeEach(async () => {
     authApi.loadCurrentUser.calls.reset();
     authApi.updateCurrentUserProfile.calls.reset();
+    authApi.changePassword.calls.reset();
     addressApi.listAddresses.calls.reset();
     addressApi.createAddress.calls.reset();
     addressApi.updateAddress.calls.reset();
     addressApi.setDefaultAddress.calls.reset();
     addressApi.deleteAddress.calls.reset();
+    orderApi.listMyNotifications.calls.reset();
     toast.showSuccess.calls.reset();
     toast.showInfo.calls.reset();
     toast.showError.calls.reset();
     authApi.loadCurrentUser.and.returnValue(of(user));
     authApi.updateCurrentUserProfile.and.returnValue(of(user));
+    authApi.changePassword.and.returnValue(of(void 0));
     addressApi.listAddresses.and.returnValue(of([savedAddress]));
     addressApi.createAddress.and.returnValue(of(savedAddress));
     addressApi.updateAddress.and.returnValue(of(savedAddress));
     addressApi.setDefaultAddress.and.returnValue(of(savedAddress));
     addressApi.deleteAddress.and.returnValue(of(void 0));
+    orderApi.listMyNotifications.and.returnValue(of({
+      content: [],
+      pagination: { page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true }
+    }));
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [
         { provide: AuthService, useValue: { ...authApi, currentUser: () => user } },
         { provide: AddressService, useValue: addressApi },
+        { provide: OrderService, useValue: orderApi },
         { provide: ToastService, useValue: toast }
       ]
     }).compileComponents();

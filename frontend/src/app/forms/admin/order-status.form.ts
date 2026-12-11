@@ -6,4 +6,7 @@ import type { OrderStatus } from '../../dto/shared/order.dto';
 export interface OrderStatusUpdateForm {
   readonly status: OrderStatus;
   readonly note?: string;
+  readonly shippingCarrier?: string;
+  readonly trackingNumber?: string;
+  readonly trackingUrl?: string;
 }

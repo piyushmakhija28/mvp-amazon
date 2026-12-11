@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { OrderDto, OrderSummaryDto, PageDto } from '../../dto/shared';
+import type { OrderDto, OrderNotificationDto, OrderSummaryDto, PageDto } from '../../dto/shared';
 import type { OrderCreateForm } from '../../forms/user/order.form';
 import { ApiClientService } from '../shared/api-client.service';
 
@@ -50,5 +50,16 @@ export class OrderService {
    */
   cancelOrder(orderId: number): Observable<OrderDto> {
     return this.api.post<OrderDto, Record<string, never>>(`/orders/${orderId}/cancel`, {});
+  }
+
+  /**
+   * Lists paginated transactional order and shipment notifications for the signed-in customer.
+   *
+   * @param page - Zero-based page index
+   * @param size - Page size
+   * @returns Observable emitting paginated order notifications
+   */
+  listMyNotifications(page = 0, size = 20): Observable<PageDto<OrderNotificationDto>> {
+    return this.api.get<PageDto<OrderNotificationDto>>('/users/me/notifications', { page, size });
   }
 }

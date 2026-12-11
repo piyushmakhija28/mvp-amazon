@@ -53,6 +53,9 @@ export class AdminComponent implements OnInit {
   protected readonly userTotalElements = signal(0);
   protected readonly userTotalPages = signal(0);
   protected readonly codCollectionReferences = signal<Readonly<Record<number, string>>>({});
+  protected readonly shipmentDrafts = signal<
+    Readonly<Record<number, { readonly shippingCarrier: string; readonly trackingNumber: string; readonly trackingUrl: string }>>
+  >({});
   protected readonly pageSize = 50;
   protected readonly activeTab = signal<'overview' | 'products' | 'orders' | 'users'>('overview');
   protected readonly showProductForm = signal<boolean>(false);
@@ -224,13 +227,50 @@ export class AdminComponent implements OnInit {
    * @param status - Target order status
    */
   protected updateOrderStatus(orderId: number, status: OrderStatus): void {
-    this.adminService.updateOrderStatus(orderId, { status }).subscribe({
+    const draft = this.shipmentDraft(orderId);
+    const payload =
+      status === 'SHIPPED'
+        ? {
+            status,
+            ...(draft.shippingCarrier.trim() ? { shippingCarrier: draft.shippingCarrier.trim() } : {}),
+            ...(draft.trackingNumber.trim() ? { trackingNumber: draft.trackingNumber.trim() } : {}),
+            ...(draft.trackingUrl.trim() ? { trackingUrl: draft.trackingUrl.trim() } : {})
+          }
+        : { status };
+
+    this.adminService.updateOrderStatus(orderId, payload).subscribe({
       next: () => {
+        if (status === 'SHIPPED') {
+          this.shipmentDrafts.update((current) => {
+            const next = { ...current };
+            delete next[orderId];
+            return next;
+          });
+        }
         this.loadOrders();
         this.loadDashboard();
         this.toastService.showSuccess(`Order status updated to ${status}.`);
       },
       error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  protected shipmentDraft(orderId: number): {
+    readonly shippingCarrier: string;
+    readonly trackingNumber: string;
+    readonly trackingUrl: string;
+  } {
+    return this.shipmentDrafts()[orderId] ?? { shippingCarrier: '', trackingNumber: '', trackingUrl: '' };
+  }
+
+  protected setShipmentDraftField(
+    orderId: number,
+    field: 'shippingCarrier' | 'trackingNumber' | 'trackingUrl',
+    value: string
+  ): void {
+    this.shipmentDrafts.update((current) => {
+      const existing = current[orderId] ?? { shippingCarrier: '', trackingNumber: '', trackingUrl: '' };
+      return { ...current, [orderId]: { ...existing, [field]: value } };
     });
   }
 

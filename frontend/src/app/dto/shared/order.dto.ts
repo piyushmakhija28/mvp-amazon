@@ -68,6 +68,11 @@ export interface OrderSummaryDto {
   /** First line's snapshotted product title and image for compact admin previews. */
   readonly primaryItemTitle?: string;
   readonly primaryItemImageUrl?: string;
+  readonly shippingCarrier?: string;
+  readonly trackingNumber?: string;
+  readonly trackingUrl?: string;
+  readonly shippedAt?: string;
+  readonly deliveredAt?: string;
 }
 
 /** Persisted audit data for administrator-recorded COD cash collection. */
@@ -108,8 +113,27 @@ export interface OrderDto {
   readonly deliveryNotes?: string;
   readonly statusNote?: string;
   readonly invoiceNumber?: string;
+  readonly shippingCarrier?: string;
+  readonly trackingNumber?: string;
+  readonly trackingUrl?: string;
+  readonly shippedAt?: string;
+  readonly deliveredAt?: string;
   readonly items: readonly OrderItemDto[];
   readonly timeline: readonly OrderTimelineDto[];
+  readonly createdAt: string;
+}
+
+/**
+ * Customer-visible transactional order or shipment notification.
+ */
+export interface OrderNotificationDto {
+  readonly id: number;
+  readonly orderId: number;
+  readonly orderNumber: string;
+  readonly eventType: string;
+  readonly subject: string;
+  readonly message: string;
+  readonly status: string;
   readonly createdAt: string;
 }
 
