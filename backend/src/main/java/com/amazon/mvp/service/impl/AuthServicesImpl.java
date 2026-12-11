@@ -5,6 +5,7 @@ import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.AuthChallengeDto;
 import com.amazon.mvp.dto.AuthTokenDto;
 import com.amazon.mvp.dto.UserDto;
+import com.amazon.mvp.entity.PasswordResetToken;
 import com.amazon.mvp.entity.RefreshToken;
 import com.amazon.mvp.entity.TwoFactorChallenge;
 import com.amazon.mvp.entity.User;
@@ -14,12 +15,16 @@ import com.amazon.mvp.exception.BusinessConflictException;
 import com.amazon.mvp.exception.ForbiddenException;
 import com.amazon.mvp.exception.ResourceNotFoundException;
 import com.amazon.mvp.exception.UnauthorizedException;
+import com.amazon.mvp.form.ChangePasswordForm;
+import com.amazon.mvp.form.ForgotPasswordForm;
 import com.amazon.mvp.form.LoginForm;
 import com.amazon.mvp.form.RefreshTokenForm;
 import com.amazon.mvp.form.ResendOtpForm;
+import com.amazon.mvp.form.ResetPasswordForm;
 import com.amazon.mvp.form.SignUpForm;
 import com.amazon.mvp.form.UserProfileUpdateForm;
 import com.amazon.mvp.form.VerifyOtpForm;
+import com.amazon.mvp.repository.PasswordResetTokenRepository;
 import com.amazon.mvp.repository.RefreshTokenRepository;
 import com.amazon.mvp.repository.TwoFactorChallengeRepository;
 import com.amazon.mvp.repository.UserRepository;
@@ -30,6 +35,7 @@ import com.amazon.mvp.security.TokenHash;
 import com.amazon.mvp.service.AuthServices;
 import com.amazon.mvp.service.OtpDeliveryRequest;
 import com.amazon.mvp.service.OtpDeliveryService;
+import com.amazon.mvp.service.PasswordResetDeliveryService;
 import com.amazon.mvp.enums.OtpDeliveryReferenceType;
 import java.time.LocalDateTime;
 import java.nio.charset.StandardCharsets;
@@ -56,20 +62,24 @@ class AuthServicesImpl extends AuthServiceHelper implements AuthServices {
             UserRepository userRepository,
             TwoFactorChallengeRepository challengeRepository,
             RefreshTokenRepository refreshTokenRepository,
+            PasswordResetTokenRepository passwordResetTokenRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             @Value("${app.jwt.refresh-expiration-seconds:604800}") long refreshExpirationSeconds,
             @Value("${app.auth.expose-dev-otp:false}") boolean exposeDevOtp,
-            OtpDeliveryService otpDeliveryService) {
+            OtpDeliveryService otpDeliveryService,
+            PasswordResetDeliveryService passwordResetDeliveryService) {
         super(
                 userRepository,
                 challengeRepository,
                 refreshTokenRepository,
+                passwordResetTokenRepository,
                 passwordEncoder,
                 jwtService,
                 refreshExpirationSeconds,
                 exposeDevOtp,
-                otpDeliveryService);
+                otpDeliveryService,
+                passwordResetDeliveryService);
     }
 
     @Override
@@ -312,5 +322,85 @@ class AuthServicesImpl extends AuthServiceHelper implements AuthServices {
         User saved = userRepository.save(fresh);
         log.info("Updated user profile userId={}", saved.getId());
         return ApiResponseDto.ok(toUserDto(saved), ServiceMessageConstants.PROFILE_UPDATED, 200);
+    }
+
+    @Override
+    @Transactional
+    public ApiResponseDto<Void> forgotPassword(ForgotPasswordForm form) {
+        String normalizedEmail = form.getEmail().trim().toLowerCase(Locale.ROOT);
+        userRepository.findByEmailIgnoreCase(normalizedEmail).ifPresent(user -> {
+            if (!user.isEnabled()) {
+                log.warn("Ignored password reset request for disabled userId={}", user.getId());
+                return;
+            }
+            LocalDateTime now = LocalDateTime.now();
+            passwordResetTokenRepository.invalidateActiveByUserId(user.getId(), now);
+            String rawToken = generatePasswordResetToken();
+            LocalDateTime expiresAt = now.plusSeconds(PASSWORD_RESET_EXPIRY_SECONDS);
+            PasswordResetToken resetToken = PasswordResetToken.builder()
+                    .user(user)
+                    .tokenHash(TokenHash.sha256(rawToken))
+                    .expiresAt(expiresAt)
+                    .build();
+            passwordResetTokenRepository.save(resetToken);
+            passwordResetDeliveryService.sendPasswordResetToken(user.getEmail(), rawToken, expiresAt);
+            log.info("Issued password reset token for userId={}", user.getId());
+        });
+        return ApiResponseDto.ok(null, ServiceMessageConstants.PASSWORD_RESET_REQUESTED, 200);
+    }
+
+    @Override
+    @Transactional
+    public ApiResponseDto<Void> resetPassword(ResetPasswordForm form) {
+        if (form.getNewPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BadRequestException("Password must not exceed 72 UTF-8 bytes");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        PasswordResetToken resetToken = passwordResetTokenRepository
+                .findByTokenHashForUpdate(TokenHash.sha256(form.getToken().trim()))
+                .orElseThrow(() -> new BadRequestException("Invalid or expired password reset token"));
+
+        if (resetToken.getUsedAt() != null || resetToken.getExpiresAt().isBefore(now)) {
+            throw new BadRequestException("Invalid or expired password reset token");
+        }
+        User user = resetToken.getUser();
+        if (!user.isEnabled()) {
+            throw new UnauthorizedException("User account is disabled");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(form.getNewPassword()));
+        userRepository.save(user);
+        resetToken.setUsedAt(now);
+        passwordResetTokenRepository.save(resetToken);
+        int revokedCount = refreshTokenRepository.revokeAllActiveByUserId(user.getId());
+        log.info("Completed password reset for userId={}; revoked {} active refresh tokens",
+                user.getId(), revokedCount);
+        return ApiResponseDto.ok(null, ServiceMessageConstants.PASSWORD_RESET_SUCCESS, 200);
+    }
+
+    @Override
+    @Transactional
+    public ApiResponseDto<Void> changePassword(ChangePasswordForm form) {
+        if (form.getCurrentPassword().getBytes(StandardCharsets.UTF_8).length > 72
+                || form.getNewPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BadRequestException("Password must not exceed 72 UTF-8 bytes");
+        }
+        User current = SecurityUtils.getCurrentUser();
+        User fresh = userRepository.findById(current.getId())
+                .orElseThrow(() -> new UnauthorizedException("Authenticated user no longer exists"));
+        if (!passwordEncoder.matches(form.getCurrentPassword(), fresh.getPasswordHash())) {
+            throw new UnauthorizedException("Current password is incorrect");
+        }
+        if (passwordEncoder.matches(form.getNewPassword(), fresh.getPasswordHash())) {
+            throw new BadRequestException("New password must be different from current password");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        fresh.setPasswordHash(passwordEncoder.encode(form.getNewPassword()));
+        userRepository.save(fresh);
+        passwordResetTokenRepository.invalidateActiveByUserId(fresh.getId(), now);
+        int revokedCount = refreshTokenRepository.revokeAllActiveByUserId(fresh.getId());
+        log.info("Changed password for userId={}; revoked {} active refresh tokens", fresh.getId(), revokedCount);
+        return ApiResponseDto.ok(null, ServiceMessageConstants.PASSWORD_CHANGED, 200);
     }
 }

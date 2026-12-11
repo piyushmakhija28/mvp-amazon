@@ -104,6 +104,8 @@ public class ApiRateLimitFilter extends OncePerRequestFilter {
                 || path.equals("/api/v1/auth/verify-2fa")
                 || path.equals("/api/v1/auth/resend-2fa")
                 || path.equals("/api/v1/auth/refresh")
+                || path.equals("/api/v1/auth/forgot-password")
+                || path.equals("/api/v1/auth/reset-password")
                 || path.equals("/api/v1/payments/verify")
                 || path.equals("/api/v1/payments/confirm")
                 || path.equals("/api/v1/payments/verify/razorpay");

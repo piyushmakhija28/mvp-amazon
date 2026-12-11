@@ -4,9 +4,12 @@ import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.AuthChallengeDto;
 import com.amazon.mvp.dto.AuthTokenDto;
 import com.amazon.mvp.dto.UserDto;
+import com.amazon.mvp.form.ChangePasswordForm;
+import com.amazon.mvp.form.ForgotPasswordForm;
 import com.amazon.mvp.form.LoginForm;
 import com.amazon.mvp.form.RefreshTokenForm;
 import com.amazon.mvp.form.ResendOtpForm;
+import com.amazon.mvp.form.ResetPasswordForm;
 import com.amazon.mvp.form.SignUpForm;
 import com.amazon.mvp.form.UserProfileUpdateForm;
 import com.amazon.mvp.form.VerifyOtpForm;
@@ -89,4 +92,31 @@ public interface AuthServices {
      */
     @Transactional(rollbackFor = DataAccessException.class, propagation = Propagation.REQUIRES_NEW)
     ApiResponseDto<UserDto> updateCurrentUserProfile(UserProfileUpdateForm form);
+
+    /**
+     * Initiates a non-enumerating password reset flow by generating and delivering a single-use token.
+     *
+     * @param form validated forgot-password request
+     * @return generic confirmation response
+     */
+    @Transactional(rollbackFor = DataAccessException.class, propagation = Propagation.REQUIRES_NEW)
+    ApiResponseDto<Void> forgotPassword(ForgotPasswordForm form);
+
+    /**
+     * Validates a single-use reset token, updates the user's password, and revokes active refresh tokens.
+     *
+     * @param form validated reset-password request
+     * @return confirmation response
+     */
+    @Transactional(rollbackFor = DataAccessException.class, propagation = Propagation.REQUIRES_NEW)
+    ApiResponseDto<Void> resetPassword(ResetPasswordForm form);
+
+    /**
+     * Verifies the authenticated user's current password, updates to a new password, and revokes active refresh tokens.
+     *
+     * @param form validated change-password request
+     * @return confirmation response
+     */
+    @Transactional(rollbackFor = DataAccessException.class, propagation = Propagation.REQUIRES_NEW)
+    ApiResponseDto<Void> changePassword(ChangePasswordForm form);
 }

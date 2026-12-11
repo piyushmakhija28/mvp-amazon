@@ -92,6 +92,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/verify-2fa",
                                 "/api/v1/auth/resend-2fa",
                                 "/api/v1/auth/refresh",
+                                "/api/v1/auth/forgot-password",
+                                "/api/v1/auth/reset-password",
                                 "/api/v1/payments/config",
                                 "/api/v1/payments/webhooks/razorpay",
                                 "/v3/api-docs/**",

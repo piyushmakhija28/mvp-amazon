@@ -13,6 +13,9 @@ public final class ServiceMessageConstants {
     public static final String LOGOUT_SUCCESS = "Logged out successfully";
     public static final String PROFILE_FETCHED = "User profile retrieved";
     public static final String PROFILE_UPDATED = "User profile updated successfully";
+    public static final String PASSWORD_RESET_REQUESTED = "If an account exists for that email, a password reset link has been sent";
+    public static final String PASSWORD_RESET_SUCCESS = "Password reset successfully";
+    public static final String PASSWORD_CHANGED = "Password changed successfully";
 
     public static final String PRODUCTS_FETCHED = "Products retrieved successfully";
     public static final String PRODUCT_FETCHED = "Product details retrieved";

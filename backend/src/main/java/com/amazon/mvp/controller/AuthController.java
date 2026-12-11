@@ -5,9 +5,11 @@ import com.amazon.mvp.service.AuthServices;
 import com.amazon.mvp.dto.AuthChallengeDto;
 import com.amazon.mvp.dto.AuthTokenDto;
 import com.amazon.mvp.dto.UserDto;
+import com.amazon.mvp.form.ForgotPasswordForm;
 import com.amazon.mvp.form.LoginForm;
 import com.amazon.mvp.form.RefreshTokenForm;
 import com.amazon.mvp.form.ResendOtpForm;
+import com.amazon.mvp.form.ResetPasswordForm;
 import com.amazon.mvp.form.SignUpForm;
 import com.amazon.mvp.form.VerifyOtpForm;
 import com.amazon.mvp.dto.ApiResponseDto;
@@ -116,6 +118,34 @@ public class AuthController {
     public ResponseEntity<ApiResponseDto<Void>> logout(
             @RequestBody @Validated(ValidationSequence.class) RefreshTokenForm form) {
         ApiResponseDto<Void> response = AuthServices.logout(form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Initiates a non-enumerating password reset flow by emailing a single-use token if the account is active.
+     *
+     * @param form validated forgot-password request
+     * @return wrapped empty confirmation response
+     */
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Request a password reset token")
+    public ResponseEntity<ApiResponseDto<Void>> forgotPassword(
+            @RequestBody @Validated(ValidationSequence.class) ForgotPasswordForm form) {
+        ApiResponseDto<Void> response = AuthServices.forgotPassword(form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Resets a user's password using a valid single-use reset token.
+     *
+     * @param form validated reset-password payload
+     * @return wrapped empty confirmation response
+     */
+    @PostMapping("/reset-password")
+    @Operation(summary = "Reset password with single-use token")
+    public ResponseEntity<ApiResponseDto<Void>> resetPassword(
+            @RequestBody @Validated(ValidationSequence.class) ResetPasswordForm form) {
+        ApiResponseDto<Void> response = AuthServices.resetPassword(form);
         return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
     }
 

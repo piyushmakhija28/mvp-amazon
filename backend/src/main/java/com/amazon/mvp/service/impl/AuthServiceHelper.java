@@ -6,14 +6,17 @@ import com.amazon.mvp.dto.UserDto;
 import com.amazon.mvp.entity.RefreshToken;
 import com.amazon.mvp.entity.TwoFactorChallenge;
 import com.amazon.mvp.entity.User;
+import com.amazon.mvp.repository.PasswordResetTokenRepository;
 import com.amazon.mvp.repository.RefreshTokenRepository;
 import com.amazon.mvp.repository.TwoFactorChallengeRepository;
 import com.amazon.mvp.repository.UserRepository;
 import com.amazon.mvp.security.JwtService;
 import com.amazon.mvp.security.TokenHash;
 import com.amazon.mvp.service.OtpDeliveryService;
+import com.amazon.mvp.service.PasswordResetDeliveryService;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -23,45 +26,55 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 abstract class AuthServiceHelper {
 
     protected static final int OTP_EXPIRY_SECONDS = 300;
+    protected static final int PASSWORD_RESET_EXPIRY_SECONDS = 900;
     protected static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     protected final UserRepository userRepository;
     protected final TwoFactorChallengeRepository challengeRepository;
     protected final RefreshTokenRepository refreshTokenRepository;
+    protected final PasswordResetTokenRepository passwordResetTokenRepository;
     protected final PasswordEncoder passwordEncoder;
     protected final JwtService jwtService;
     protected final long refreshExpirationSeconds;
     protected final boolean exposeDevOtp;
     protected final OtpDeliveryService otpDeliveryService;
+    protected final PasswordResetDeliveryService passwordResetDeliveryService;
 
     /**
-     * Constructs AuthServiceHelper with required repositories, encoder, and JWT configuration.
+     * Constructs AuthServiceHelper with required repositories, encoder, delivery services, and JWT configuration.
      *
-     * @param userRepository           user repository
-     * @param challengeRepository      2FA challenge repository
-     * @param refreshTokenRepository   refresh token repository
-     * @param passwordEncoder          password encoder
-     * @param jwtService               JWT token service
-     * @param refreshExpirationSeconds refresh token lifetime in seconds
-     * @param exposeDevOtp             whether to include devOtpHint in challenge responses
+     * @param userRepository               user repository
+     * @param challengeRepository          2FA challenge repository
+     * @param refreshTokenRepository       refresh token repository
+     * @param passwordResetTokenRepository password reset token repository
+     * @param passwordEncoder              password encoder
+     * @param jwtService                   JWT token service
+     * @param refreshExpirationSeconds     refresh token lifetime in seconds
+     * @param exposeDevOtp                 whether to include devOtpHint in challenge responses
+     * @param otpDeliveryService           2FA OTP delivery service
+     * @param passwordResetDeliveryService password reset token delivery service
      */
     protected AuthServiceHelper(
             UserRepository userRepository,
             TwoFactorChallengeRepository challengeRepository,
             RefreshTokenRepository refreshTokenRepository,
+            PasswordResetTokenRepository passwordResetTokenRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             long refreshExpirationSeconds,
             boolean exposeDevOtp,
-            OtpDeliveryService otpDeliveryService) {
+            OtpDeliveryService otpDeliveryService,
+            PasswordResetDeliveryService passwordResetDeliveryService) {
         this.userRepository = userRepository;
         this.challengeRepository = challengeRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshExpirationSeconds = refreshExpirationSeconds;
         this.exposeDevOtp = exposeDevOtp;
         this.otpDeliveryService = otpDeliveryService;
+        this.passwordResetDeliveryService = passwordResetDeliveryService;
     }
 
     /**
@@ -155,6 +168,17 @@ abstract class AuthServiceHelper {
      */
     protected String generateOtpCode() {
         return String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+    }
+
+    /**
+     * Generates a cryptographically random 32-byte URL-safe opaque token for password reset.
+     *
+     * @return URL-safe opaque token string
+     */
+    protected String generatePasswordResetToken() {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     /**

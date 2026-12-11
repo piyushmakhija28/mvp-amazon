@@ -11,18 +11,24 @@ import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.AuthChallengeDto;
 import com.amazon.mvp.dto.AuthTokenDto;
 import com.amazon.mvp.dto.UserDto;
+import com.amazon.mvp.entity.PasswordResetToken;
 import com.amazon.mvp.entity.RefreshToken;
 import com.amazon.mvp.entity.TwoFactorChallenge;
 import com.amazon.mvp.entity.User;
 import com.amazon.mvp.enums.Role;
+import com.amazon.mvp.exception.BadRequestException;
 import com.amazon.mvp.exception.BusinessConflictException;
 import com.amazon.mvp.exception.ResourceNotFoundException;
 import com.amazon.mvp.exception.UnauthorizedException;
+import com.amazon.mvp.form.ChangePasswordForm;
+import com.amazon.mvp.form.ForgotPasswordForm;
 import com.amazon.mvp.form.LoginForm;
 import com.amazon.mvp.form.RefreshTokenForm;
 import com.amazon.mvp.form.ResendOtpForm;
+import com.amazon.mvp.form.ResetPasswordForm;
 import com.amazon.mvp.form.SignUpForm;
 import com.amazon.mvp.form.VerifyOtpForm;
+import com.amazon.mvp.repository.PasswordResetTokenRepository;
 import com.amazon.mvp.repository.RefreshTokenRepository;
 import com.amazon.mvp.repository.TwoFactorChallengeRepository;
 import com.amazon.mvp.repository.UserRepository;
@@ -31,6 +37,7 @@ import com.amazon.mvp.security.JwtService;
 import com.amazon.mvp.security.TokenHash;
 import com.amazon.mvp.service.OtpDeliveryService;
 import com.amazon.mvp.service.OtpDeliveryRequest;
+import com.amazon.mvp.service.PasswordResetDeliveryService;
 import com.amazon.mvp.enums.OtpDeliveryReferenceType;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -62,6 +69,9 @@ class AuthServicesImplUnitTest {
     private RefreshTokenRepository refreshTokenRepository;
 
     @Mock
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @Mock
@@ -69,6 +79,9 @@ class AuthServicesImplUnitTest {
 
     @Mock
     private OtpDeliveryService otpDeliveryService;
+
+    @Mock
+    private PasswordResetDeliveryService passwordResetDeliveryService;
 
     private AuthServicesImpl authService;
     private User sampleUser;
@@ -82,11 +95,13 @@ class AuthServicesImplUnitTest {
                 userRepository,
                 challengeRepository,
                 refreshTokenRepository,
+                passwordResetTokenRepository,
                 passwordEncoder,
                 jwtService,
                 604800L,
                 true,
-                otpDeliveryService);
+                otpDeliveryService,
+                passwordResetDeliveryService);
 
         sampleUser = User.builder()
                 .id(1L)
@@ -395,5 +410,146 @@ class AuthServicesImplUnitTest {
 
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(response.getData().getFullName()).isEqualTo("Aarav Sharma");
+    }
+
+    /**
+     * Verifies forgotPassword issues and delivers a hashed reset token for active users.
+     */
+    @Test
+    @DisplayName("should issue hashed reset token and queue delivery for active user")
+    void shouldIssueResetTokenOnForgotPassword() {
+        ForgotPasswordForm form = new ForgotPasswordForm();
+        form.setEmail("AARAV@example.com");
+
+        given(userRepository.findByEmailIgnoreCase("aarav@example.com")).willReturn(Optional.of(sampleUser));
+
+        ApiResponseDto<Void> response = authService.forgotPassword(form);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        then(passwordResetTokenRepository).should().invalidateActiveByUserId(any(), any());
+        then(passwordResetTokenRepository).should().save(any(PasswordResetToken.class));
+        then(passwordResetDeliveryService).should().sendPasswordResetToken(any(), any(), any());
+    }
+
+    /**
+     * Verifies forgotPassword returns 200 without leaking account existence for unknown emails.
+     */
+    @Test
+    @DisplayName("should return 200 without sending token for unknown email")
+    void shouldNotEnumerateUnknownEmailOnForgotPassword() {
+        ForgotPasswordForm form = new ForgotPasswordForm();
+        form.setEmail("missing@example.com");
+
+        given(userRepository.findByEmailIgnoreCase("missing@example.com")).willReturn(Optional.empty());
+
+        ApiResponseDto<Void> response = authService.forgotPassword(form);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        then(passwordResetTokenRepository).should(never()).save(any());
+        then(passwordResetDeliveryService).should(never()).sendPasswordResetToken(any(), any(), any());
+    }
+
+    /**
+     * Verifies resetPassword updates the password, marks token used, and revokes active refresh tokens.
+     */
+    @Test
+    @DisplayName("should reset password and revoke refresh tokens on valid reset token")
+    void shouldResetPasswordWithValidToken() {
+        String rawToken = "valid-reset-token-123456";
+        PasswordResetToken stored = PasswordResetToken.builder()
+                .id(10L)
+                .user(sampleUser)
+                .tokenHash(TokenHash.sha256(rawToken))
+                .expiresAt(LocalDateTime.now().plusMinutes(10))
+                .build();
+        ResetPasswordForm form = new ResetPasswordForm();
+        form.setToken(rawToken);
+        form.setNewPassword("NewSecure@123");
+
+        given(passwordResetTokenRepository.findByTokenHashForUpdate(TokenHash.sha256(rawToken)))
+                .willReturn(Optional.of(stored));
+        given(passwordEncoder.encode("NewSecure@123")).willReturn("$2a$10$newhash");
+        given(refreshTokenRepository.revokeAllActiveByUserId(1L)).willReturn(1);
+
+        ApiResponseDto<Void> response = authService.resetPassword(form);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(stored.getUsedAt()).isNotNull();
+        assertThat(sampleUser.getPasswordHash()).isEqualTo("$2a$10$newhash");
+        then(refreshTokenRepository).should().revokeAllActiveByUserId(1L);
+    }
+
+    /**
+     * Verifies resetPassword rejects expired or already-used tokens.
+     */
+    @Test
+    @DisplayName("should reject expired password reset token")
+    void shouldRejectExpiredResetToken() {
+        String rawToken = "expired-reset-token-1234";
+        PasswordResetToken expired = PasswordResetToken.builder()
+                .id(11L)
+                .user(sampleUser)
+                .tokenHash(TokenHash.sha256(rawToken))
+                .expiresAt(LocalDateTime.now().minusMinutes(1))
+                .build();
+        ResetPasswordForm form = new ResetPasswordForm();
+        form.setToken(rawToken);
+        form.setNewPassword("NewSecure@123");
+
+        given(passwordResetTokenRepository.findByTokenHashForUpdate(TokenHash.sha256(rawToken)))
+                .willReturn(Optional.of(expired));
+
+        assertThatThrownBy(() -> authService.resetPassword(form))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Invalid or expired");
+    }
+
+    /**
+     * Verifies changePassword updates the password and revokes active refresh tokens when current password matches.
+     */
+    @Test
+    @DisplayName("should change password and revoke refresh tokens when current password is valid")
+    void shouldChangePasswordWhenAuthenticated() {
+        CustomUserDetails details = new CustomUserDetails(sampleUser);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities()));
+
+        ChangePasswordForm form = new ChangePasswordForm();
+        form.setCurrentPassword("OldPass@123");
+        form.setNewPassword("NewPass@123");
+
+        given(userRepository.findById(1L)).willReturn(Optional.of(sampleUser));
+        given(passwordEncoder.matches("OldPass@123", "$2a$10$hashed")).willReturn(true);
+        given(passwordEncoder.matches("NewPass@123", "$2a$10$hashed")).willReturn(false);
+        given(passwordEncoder.encode("NewPass@123")).willReturn("$2a$10$new");
+
+        ApiResponseDto<Void> response = authService.changePassword(form);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(sampleUser.getPasswordHash()).isEqualTo("$2a$10$new");
+        then(refreshTokenRepository).should().revokeAllActiveByUserId(1L);
+    }
+
+    /**
+     * Verifies changePassword rejects an incorrect current password with UnauthorizedException.
+     */
+    @Test
+    @DisplayName("should reject changePassword when current password is incorrect")
+    void shouldRejectWrongCurrentPassword() {
+        CustomUserDetails details = new CustomUserDetails(sampleUser);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities()));
+
+        ChangePasswordForm form = new ChangePasswordForm();
+        form.setCurrentPassword("WrongPass@123");
+        form.setNewPassword("NewPass@123");
+
+        given(userRepository.findById(1L)).willReturn(Optional.of(sampleUser));
+        given(passwordEncoder.matches("WrongPass@123", "$2a$10$hashed")).willReturn(false);
+
+        assertThatThrownBy(() -> authService.changePassword(form))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessageContaining("Current password is incorrect");
+        then(userRepository).should(never()).save(any());
     }
 }
