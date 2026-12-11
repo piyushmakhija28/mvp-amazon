@@ -15,6 +15,9 @@ import type {
   ProductDto,
   ReturnRequestDto,
   ReturnStatus,
+  SupportTicketDto,
+  SupportTicketPriority,
+  SupportTicketStatus,
   UserRole,
   UserSummaryDto
 } from '../../../dto/shared';
@@ -74,7 +77,16 @@ export class AdminComponent implements OnInit {
   >({});
   protected readonly pageSize = 50;
   protected readonly activeTab = signal<
-    'overview' | 'products' | 'inventory-audit' | 'categories' | 'coupons' | 'orders' | 'returns' | 'reviews' | 'users'
+    | 'overview'
+    | 'products'
+    | 'inventory-audit'
+    | 'categories'
+    | 'coupons'
+    | 'orders'
+    | 'returns'
+    | 'reviews'
+    | 'tickets'
+    | 'users'
   >('overview');
   protected readonly adminCategories = signal<readonly CategoryDto[]>([]);
   protected readonly categoriesLoading = signal(false);
@@ -110,6 +122,15 @@ export class AdminComponent implements OnInit {
   protected readonly adminReviewsLoading = signal(false);
   protected reviewHiddenFilter: 'all' | 'visible' | 'hidden' = 'all';
   protected readonly reviewModerationReasons = signal<Readonly<Record<number, string>>>({});
+
+  protected readonly adminTickets = signal<readonly SupportTicketDto[]>([]);
+  protected readonly adminTicketsLoading = signal(false);
+  protected readonly selectedAdminTicket = signal<SupportTicketDto | null>(null);
+  protected ticketStatusFilter: SupportTicketStatus | '' = '';
+  protected ticketPriorityFilter: SupportTicketPriority | '' = '';
+  protected adminTicketReply = '';
+  protected adminTicketStatusDraft: SupportTicketStatus = 'IN_PROGRESS';
+  protected adminTicketResolutionNote = '';
   protected readonly showProductForm = signal<boolean>(false);
   protected productActiveFilter: 'all' | 'active' | 'archived' = 'all';
   protected readonly editingProductId = signal<number | null>(null);
@@ -579,7 +600,17 @@ export class AdminComponent implements OnInit {
 
   protected onTabKeydown(
     event: KeyboardEvent,
-    current: 'overview' | 'products' | 'inventory-audit' | 'categories' | 'coupons' | 'orders' | 'returns' | 'reviews' | 'users'
+    current:
+      | 'overview'
+      | 'products'
+      | 'inventory-audit'
+      | 'categories'
+      | 'coupons'
+      | 'orders'
+      | 'returns'
+      | 'reviews'
+      | 'tickets'
+      | 'users'
   ): void {
     const order = [
       'overview',
@@ -590,6 +621,7 @@ export class AdminComponent implements OnInit {
       'orders',
       'returns',
       'reviews',
+      'tickets',
       'users'
     ] as const;
     const currentIndex = order.indexOf(current);
@@ -757,6 +789,76 @@ export class AdminComponent implements OnInit {
         this.loadAdminReviews();
         this.loadProducts();
         this.toastService.showSuccess(hide ? 'Review hidden from storefront.' : 'Review restored to storefront.');
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /** Switches to the support tickets triage tab and loads customer tickets. */
+  protected openTicketsTab(): void {
+    this.activeTab.set('tickets');
+    this.loadAdminTickets();
+  }
+
+  /** Reloads customer support tickets using active status and priority filters. */
+  protected loadAdminTickets(): void {
+    const status = this.ticketStatusFilter === '' ? undefined : this.ticketStatusFilter;
+    const priority = this.ticketPriorityFilter === '' ? undefined : this.ticketPriorityFilter;
+    this.adminTicketsLoading.set(true);
+    this.adminService.listAdminTickets(status, priority, 0, this.pageSize).subscribe({
+      next: (page) => {
+        this.adminTickets.set(page.content);
+        this.adminTicketsLoading.set(false);
+      },
+      error: (err: Error) => {
+        this.adminTicketsLoading.set(false);
+        this.toastService.showError(err.message);
+      }
+    });
+  }
+
+  /** Loads a support ticket's full conversation thread for administrative review. */
+  protected selectAdminTicket(ticketId: number): void {
+    this.adminService.getAdminTicket(ticketId).subscribe({
+      next: (ticket) => {
+        this.selectedAdminTicket.set(ticket);
+        this.adminTicketStatusDraft = ticket.status;
+        this.adminTicketResolutionNote = ticket.resolutionNote ?? '';
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /** Posts an administrative reply on the selected support ticket. */
+  protected submitAdminTicketReply(ticketId: number): void {
+    const message = this.adminTicketReply.trim();
+    if (!message) {
+      this.toastService.showError('Enter a reply message.');
+      return;
+    }
+    this.adminService.replyAsAdmin(ticketId, { message }).subscribe({
+      next: (updated) => {
+        this.adminTicketReply = '';
+        this.selectedAdminTicket.set(updated);
+        this.adminTicketStatusDraft = updated.status;
+        this.loadAdminTickets();
+        this.toastService.showSuccess(`Reply posted to ${updated.ticketNumber}.`);
+      },
+      error: (err: Error) => this.toastService.showError(err.message)
+    });
+  }
+
+  /** Updates the selected support ticket's status and resolution note. */
+  protected updateAdminTicket(ticketId: number): void {
+    const note = this.adminTicketResolutionNote.trim();
+    this.adminService.updateTicketAsAdmin(ticketId, {
+      status: this.adminTicketStatusDraft,
+      resolutionNote: note ? note : undefined
+    }).subscribe({
+      next: (updated) => {
+        this.selectedAdminTicket.set(updated);
+        this.loadAdminTickets();
+        this.toastService.showSuccess(`Ticket ${updated.ticketNumber} updated to ${updated.status}.`);
       },
       error: (err: Error) => this.toastService.showError(err.message)
     });

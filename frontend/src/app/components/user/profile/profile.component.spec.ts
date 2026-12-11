@@ -5,6 +5,7 @@ import { ProfileComponent } from './profile.component';
 import { AddressService } from '../../../services/user/address.service';
 import { AuthService } from '../../../services/user/auth.service';
 import { OrderService } from '../../../services/user/order.service';
+import { SupportTicketService } from '../../../services/user/support-ticket.service';
 import { ToastService } from '../../../services/shared/toast.service';
 
 describe('ProfileComponent account and address states', () => {
@@ -32,6 +33,7 @@ describe('ProfileComponent account and address states', () => {
   const authApi = jasmine.createSpyObj<AuthService>('AuthService', ['loadCurrentUser', 'updateCurrentUserProfile', 'changePassword']);
   const addressApi = jasmine.createSpyObj<AddressService>('AddressService', ['listAddresses', 'createAddress', 'updateAddress', 'setDefaultAddress', 'deleteAddress']);
   const orderApi = jasmine.createSpyObj<OrderService>('OrderService', ['listMyNotifications']);
+  const supportTicketApi = jasmine.createSpyObj<SupportTicketService>('SupportTicketService', ['listMyTickets', 'createTicket', 'getMyTicket', 'replyToMyTicket', 'closeMyTicket']);
   const toast = jasmine.createSpyObj<ToastService>('ToastService', ['showSuccess', 'showInfo', 'showError']);
 
   beforeEach(async () => {
@@ -59,12 +61,18 @@ describe('ProfileComponent account and address states', () => {
       content: [],
       pagination: { page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true }
     }));
+    supportTicketApi.listMyTickets.calls.reset();
+    supportTicketApi.listMyTickets.and.returnValue(of({
+      content: [],
+      pagination: { page: 0, size: 20, totalElements: 0, totalPages: 0, first: true, last: true }
+    }));
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [
         { provide: AuthService, useValue: { ...authApi, currentUser: () => user } },
         { provide: AddressService, useValue: addressApi },
         { provide: OrderService, useValue: orderApi },
+        { provide: SupportTicketService, useValue: supportTicketApi },
         { provide: ToastService, useValue: toast }
       ]
     }).compileComponents();

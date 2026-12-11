@@ -995,3 +995,77 @@ test('admin records inventory audit adjustment and moderates customer review vis
   await buyerContext.close();
   await adminContext.close();
 });
+
+test('customer opens support ticket and completes threaded triage and resolution with admin', async ({ browser }) => {
+  const buyerContext = await browser.newContext();
+  const buyerPage = await buyerContext.newPage();
+  await registerAndSignInCustomer(buyerPage);
+  await buyerPage.goto('/account');
+
+  const ticketSubject = `PW Ticket ${Date.now()}`;
+  await buyerPage.getByRole('button', { name: '+ New support ticket' }).click();
+  await buyerPage.getByLabel('Ticket category').selectOption('PAYMENT_ISSUE');
+  await buyerPage.getByLabel('Ticket priority').selectOption('HIGH');
+  await buyerPage.getByLabel('Ticket subject').fill(ticketSubject);
+  await buyerPage.getByLabel('Ticket message').fill('Playwright support ticket initial message');
+  const createTicketRes = buyerPage.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/api/v1/tickets')
+  );
+  await buyerPage.getByRole('button', { name: 'Submit support ticket' }).click();
+  expect((await createTicketRes).status()).toBe(201);
+  const ticketThread = buyerPage.getByLabel('Selected support ticket thread');
+  await expect(ticketThread).toContainText(ticketSubject);
+  await expect(ticketThread).toContainText('OPEN');
+
+  const adminContext = await browser.newContext();
+  const adminPage = await adminContext.newPage();
+  await signInWithDemoOtp(adminPage, 'admin');
+  await adminPage.goto('/admin');
+  await adminPage.getByRole('tab', { name: 'Support tickets' }).click();
+
+  const ticketRow = adminPage.locator('#admin-panel-tickets .data-table tbody tr').filter({ hasText: ticketSubject });
+  await expect(ticketRow).toBeVisible();
+  await ticketRow.getByRole('button', { name: 'Open ticket' }).click();
+  const adminTriage = adminPage.getByLabel('Selected support ticket triage');
+  await expect(adminTriage).toContainText('Playwright support ticket initial message');
+
+  await adminTriage.getByLabel('Admin reply').fill('Playwright admin triage response');
+  const adminReplyRes = adminPage.waitForResponse(
+    (r) => r.request().method() === 'POST' && /\/api\/v1\/admin\/tickets\/\d+\/messages$/.test(r.url())
+  );
+  await adminTriage.getByRole('button', { name: 'Send admin reply' }).click();
+  expect((await adminReplyRes).status()).toBe(201);
+  await expect(adminTriage).toContainText('WAITING_ON_CUSTOMER');
+
+  await buyerPage.reload();
+  const buyerRow = buyerPage.locator('.saved-address').filter({ hasText: ticketSubject });
+  await expect(buyerRow).toBeVisible();
+  await buyerRow.getByRole('button', { name: 'View thread' }).click();
+  await expect(ticketThread).toContainText('Playwright admin triage response');
+  await ticketThread.getByLabel('Reply message').fill('Playwright customer follow-up');
+  const buyerReplyRes = buyerPage.waitForResponse(
+    (r) => r.request().method() === 'POST' && /\/api\/v1\/tickets\/\d+\/messages$/.test(r.url())
+  );
+  await ticketThread.getByRole('button', { name: 'Send reply' }).click();
+  expect((await buyerReplyRes).status()).toBe(201);
+  await expect(ticketThread).toContainText('IN_PROGRESS');
+
+  await adminTriage.getByLabel('Ticket status').selectOption('RESOLVED');
+  await adminTriage.getByLabel('Resolution note').fill('Playwright resolved');
+  const updateRes = adminPage.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && /\/api\/v1\/admin\/tickets\/\d+$/.test(r.url())
+  );
+  await adminTriage.getByRole('button', { name: 'Update ticket status' }).click();
+  expect((await updateRes).status()).toBe(200);
+  await expect(adminTriage).toContainText('RESOLVED');
+
+  const closeRes = buyerPage.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && /\/api\/v1\/tickets\/\d+\/close$/.test(r.url())
+  );
+  await ticketThread.getByRole('button', { name: 'Close ticket' }).click();
+  expect((await closeRes).status()).toBe(200);
+  await expect(ticketThread).toContainText('CLOSED');
+
+  await buyerContext.close();
+  await adminContext.close();
+});

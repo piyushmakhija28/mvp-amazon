@@ -13,9 +13,16 @@ import type {
   ProductDto,
   ReturnRequestDto,
   ReturnStatus,
+  SupportTicketDto,
+  SupportTicketPriority,
+  SupportTicketStatus,
   UserDto,
   UserSummaryDto
 } from '../../dto/shared';
+import type {
+  SupportTicketAdminUpdateForm,
+  SupportTicketMessageForm
+} from '../../forms/shared/support-ticket.form';
 import type { CategoryForm, CouponForm } from '../../forms/admin/category-coupon.form';
 import type { InventoryAdjustmentForm, ReviewModerationForm } from '../../forms/admin/admin-operations.form';
 import type { ReturnDecisionForm } from '../../forms/user/return.form';
@@ -238,6 +245,65 @@ export class AdminService {
   moderateReview(reviewId: number, form: ReviewModerationForm): Observable<AdminReviewDto> {
     return this.api.patch<AdminReviewDto, ReviewModerationForm>(
       `/admin/reviews/${reviewId}/moderation`,
+      form
+    );
+  }
+
+  /**
+   * Lists paginated customer support tickets for administrative triage.
+   *
+   * @param status - Optional status filter
+   * @param priority - Optional priority filter
+   * @param page - Zero-based page index
+   * @param size - Page size
+   * @returns Observable emitting paginated support ticket DTOs
+   */
+  listAdminTickets(
+    status?: SupportTicketStatus,
+    priority?: SupportTicketPriority,
+    page = 0,
+    size = 20
+  ): Observable<PageDto<SupportTicketDto>> {
+    return this.api.get<PageDto<SupportTicketDto>>('/admin/tickets', { status, priority, page, size });
+  }
+
+  /**
+   * Retrieves a support ticket and its conversation thread for administrative review.
+   *
+   * @param ticketId - Support ticket identifier
+   * @returns Observable emitting the support ticket DTO with messages
+   */
+  getAdminTicket(ticketId: number): Observable<SupportTicketDto> {
+    return this.api.get<SupportTicketDto>(`/admin/tickets/${ticketId}`);
+  }
+
+  /**
+   * Posts an administrative reply to a customer support ticket.
+   *
+   * @param ticketId - Support ticket identifier
+   * @param form - Validated reply message payload
+   * @returns Observable emitting the updated support ticket DTO
+   */
+  replyAsAdmin(ticketId: number, form: SupportTicketMessageForm): Observable<SupportTicketDto> {
+    return this.api.post<SupportTicketDto, SupportTicketMessageForm>(
+      `/admin/tickets/${ticketId}/messages`,
+      form
+    );
+  }
+
+  /**
+   * Updates a support ticket's status, priority, or resolution note.
+   *
+   * @param ticketId - Support ticket identifier
+   * @param form - Validated administrative update payload
+   * @returns Observable emitting the updated support ticket DTO
+   */
+  updateTicketAsAdmin(
+    ticketId: number,
+    form: SupportTicketAdminUpdateForm
+  ): Observable<SupportTicketDto> {
+    return this.api.patch<SupportTicketDto, SupportTicketAdminUpdateForm>(
+      `/admin/tickets/${ticketId}`,
       form
     );
   }

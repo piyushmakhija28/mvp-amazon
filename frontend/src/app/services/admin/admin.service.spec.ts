@@ -141,4 +141,25 @@ describe('AdminService catalog contract', () => {
     expect(modReq.request.body).toEqual({ hidden: true, moderationReason: 'Spam' });
     modReq.flush({ success: true, status: 200, message: 'moderated', timestamp: '', data: {} });
   });
+
+  it('lists, replies to, and updates support tickets through admin endpoints', () => {
+    service.listAdminTickets('OPEN', 'HIGH', 0, 20).subscribe();
+    const listReq = http.expectOne((candidate) => candidate.url === '/api/v1/admin/tickets');
+    expect(listReq.request.method).toBe('GET');
+    expect(listReq.request.params.get('status')).toBe('OPEN');
+    expect(listReq.request.params.get('priority')).toBe('HIGH');
+    listReq.flush({ success: true, status: 200, message: 'fetched', timestamp: '', data: { content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 } });
+
+    service.replyAsAdmin(88, { message: 'Investigating now' }).subscribe();
+    const replyReq = http.expectOne('/api/v1/admin/tickets/88/messages');
+    expect(replyReq.request.method).toBe('POST');
+    expect(replyReq.request.body).toEqual({ message: 'Investigating now' });
+    replyReq.flush({ success: true, status: 201, message: 'replied', timestamp: '', data: {} });
+
+    service.updateTicketAsAdmin(88, { status: 'RESOLVED', resolutionNote: 'Done' }).subscribe();
+    const patchReq = http.expectOne('/api/v1/admin/tickets/88');
+    expect(patchReq.request.method).toBe('PATCH');
+    expect(patchReq.request.body).toEqual({ status: 'RESOLVED', resolutionNote: 'Done' });
+    patchReq.flush({ success: true, status: 200, message: 'updated', timestamp: '', data: {} });
+  });
 });

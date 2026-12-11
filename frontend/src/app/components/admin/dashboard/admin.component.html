@@ -57,6 +57,10 @@
         <span class="nav-item-icon customers-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H7l-3 3V5z"></path></svg></span>
         <span>Review moderation</span>
       </button>
+      <button id="admin-tab-tickets" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'tickets'" [attr.aria-selected]="activeTab() === 'tickets'" [attr.aria-controls]="'admin-panel-tickets'" [attr.tabindex]="activeTab() === 'tickets' ? 0 : -1" (keydown)="onTabKeydown($event, 'tickets')" (click)="openTicketsTab()">
+        <span class="nav-item-icon orders-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM8 10h8M8 14h5"></path></svg></span>
+        <span>Support tickets</span>
+      </button>
       <span class="nav-group-label nav-group-spaced" role="presentation" aria-hidden="true">People</span>
       <button id="admin-tab-users" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'users'" [attr.aria-selected]="activeTab() === 'users'" [attr.aria-controls]="'admin-panel-users'" [attr.tabindex]="activeTab() === 'users' ? 0 : -1" (keydown)="onTabKeydown($event, 'users')" (click)="activeTab.set('users')">
         <span class="nav-item-icon customers-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 19c.5-3.3 2.4-5 5.5-5s5 1.7 5.5 5M16 5.5a3 3 0 0 1 0 5.8M17 14c2.1.6 3.3 2.2 3.6 5"></path></svg></span>
@@ -739,6 +743,108 @@
             </tbody>
           </table>
         </div>
+      }
+    </section>
+
+    <section id="admin-panel-tickets" role="tabpanel" aria-labelledby="admin-tab-tickets" tabindex="0" class="card manager-panel" [hidden]="activeTab() !== 'tickets'">
+      @if (activeTab() === 'tickets') {
+        <div class="panel-header">
+          <div><p class="section-kicker">CUSTOMER CARE</p><h2>Support tickets</h2></div>
+          <div class="workspace-header-actions">
+            <label class="inline-filter">Status:
+              <select [(ngModel)]="ticketStatusFilter" (ngModelChange)="loadAdminTickets()">
+                <option value="">All</option>
+                <option value="OPEN">OPEN</option>
+                <option value="IN_PROGRESS">IN_PROGRESS</option>
+                <option value="WAITING_ON_CUSTOMER">WAITING_ON_CUSTOMER</option>
+                <option value="RESOLVED">RESOLVED</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+            </label>
+            <label class="inline-filter">Priority:
+              <select [(ngModel)]="ticketPriorityFilter" (ngModelChange)="loadAdminTickets()">
+                <option value="">All</option>
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="URGENT">URGENT</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Ticket #</th><th>Customer</th><th>Category &amp; Subject</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (adminTicketsLoading()) {
+                <tr><td colspan="6" role="status">Loading support tickets…</td></tr>
+              } @else if (adminTickets().length === 0) {
+                <tr><td colspan="6">No support tickets match the active filters.</td></tr>
+              } @else { @for (tkt of adminTickets(); track tkt.id) {
+                <tr>
+                  <td class="tabular-nums"><strong>{{ tkt.ticketNumber }}</strong></td>
+                  <td>{{ tkt.customerName }}</td>
+                  <td><strong>{{ tkt.category }}</strong><br /><small class="muted-text">{{ tkt.subject }}</small></td>
+                  <td><span class="badge badge-info">{{ tkt.priority }}</span></td>
+                  <td><span class="badge badge-info">{{ tkt.status }}</span></td>
+                  <td><button type="button" class="btn btn-secondary" (click)="selectAdminTicket(tkt.id)">Open ticket</button></td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
+
+        @if (selectedAdminTicket(); as activeTicket) {
+          <div class="product-form" aria-label="Selected support ticket triage">
+            <h3>{{ activeTicket.ticketNumber }} — {{ activeTicket.subject }}</h3>
+            <p class="muted-text">Customer: {{ activeTicket.customerName }} · Status: <strong>{{ activeTicket.status }}</strong></p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Sender</th><th>Role</th><th>Message</th><th>Sent</th></tr></thead>
+                <tbody>
+                  @for (msg of activeTicket.messages ?? []; track msg.id) {
+                    <tr>
+                      <td>{{ msg.senderName }}</td>
+                      <td>{{ msg.senderRole }}</td>
+                      <td>{{ msg.message }}</td>
+                      <td class="tabular-nums">{{ msg.createdAt | date: 'short' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (activeTicket.status !== 'CLOSED') {
+              <div class="form-grid">
+                <label>Admin reply
+                  <input name="adminTicketReply" type="text" [(ngModel)]="adminTicketReply" maxlength="2000" placeholder="Write response to customer" />
+                </label>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-primary" (click)="submitAdminTicketReply(activeTicket.id)">Send admin reply</button>
+                </div>
+              </div>
+            }
+
+            <div class="form-grid">
+              <label>Ticket status
+                <select name="adminTicketStatusDraft" [(ngModel)]="adminTicketStatusDraft">
+                  <option value="OPEN">OPEN</option>
+                  <option value="IN_PROGRESS">IN_PROGRESS</option>
+                  <option value="WAITING_ON_CUSTOMER">WAITING_ON_CUSTOMER</option>
+                  <option value="RESOLVED">RESOLVED</option>
+                  <option value="CLOSED">CLOSED</option>
+                </select>
+              </label>
+              <label>Resolution note
+                <input name="adminTicketResolutionNote" type="text" [(ngModel)]="adminTicketResolutionNote" maxlength="500" placeholder="Resolution summary" />
+              </label>
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" (click)="updateAdminTicket(activeTicket.id)">Update ticket status</button>
+              </div>
+            </div>
+          </div>
+        }
       }
     </section>
     </div>

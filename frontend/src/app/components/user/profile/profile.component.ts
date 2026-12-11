@@ -1,12 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import type { AddressDto, OrderNotificationDto } from '../../../dto/shared';
+import type {
+  AddressDto,
+  OrderNotificationDto,
+  SupportTicketCategory,
+  SupportTicketDto,
+  SupportTicketPriority
+} from '../../../dto/shared';
 import type { AddressCreateForm } from '../../../forms/user/address.form';
 import type { UserProfileUpdateForm } from '../../../forms/shared/auth.form';
 import { AddressService } from '../../../services/user/address.service';
 import { AuthService } from '../../../services/user/auth.service';
 import { OrderService } from '../../../services/user/order.service';
+import { SupportTicketService } from '../../../services/user/support-ticket.service';
 import { ToastService } from '../../../services/shared/toast.service';
 
 /** Account profile settings backed by GET/PUT /api/v1/users/me. */
@@ -214,6 +221,113 @@ import { ToastService } from '../../../services/shared/toast.service';
           </div>
         }
       </section>
+
+      <section class="card address-card" aria-labelledby="support-tickets-title">
+        <div class="address-heading">
+          <div>
+            <h2 id="support-tickets-title">Support &amp; helpdesk tickets</h2>
+            <p>Open a support ticket for order, payment, or delivery assistance.</p>
+          </div>
+          @if (!ticketFormVisible()) {
+            <button class="btn btn-secondary" type="button" (click)="ticketFormVisible.set(true)">+ New support ticket</button>
+          }
+        </div>
+
+        @if (ticketFormVisible()) {
+          <form class="address-form" (ngSubmit)="submitSupportTicket()">
+            <h3>Open support ticket</h3>
+            <div class="grid-2">
+              <div class="form-field">
+                <label for="ticket-category">Ticket category</label>
+                <select id="ticket-category" name="ticketCategory" [(ngModel)]="ticketCategory" required>
+                  <option value="ORDER_ISSUE">ORDER_ISSUE</option>
+                  <option value="PAYMENT_ISSUE">PAYMENT_ISSUE</option>
+                  <option value="DELIVERY_DELAY">DELIVERY_DELAY</option>
+                  <option value="PRODUCT_QUESTION">PRODUCT_QUESTION</option>
+                  <option value="GENERAL">GENERAL</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="ticket-priority">Ticket priority</label>
+                <select id="ticket-priority" name="ticketPriority" [(ngModel)]="ticketPriority">
+                  <option value="LOW">LOW</option>
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="HIGH">HIGH</option>
+                  <option value="URGENT">URGENT</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="ticket-subject">Ticket subject</label>
+              <input id="ticket-subject" name="ticketSubject" [(ngModel)]="ticketSubject" maxlength="150" required placeholder="Brief summary of your issue" />
+            </div>
+            <div class="form-field">
+              <label for="ticket-message">Ticket message</label>
+              <textarea id="ticket-message" name="ticketMessage" rows="3" [(ngModel)]="ticketMessage" maxlength="2000" required placeholder="Describe how our team can help"></textarea>
+            </div>
+            <div class="address-actions">
+              <button class="btn btn-primary" type="submit">Submit support ticket</button>
+              <button class="btn btn-secondary" type="button" (click)="ticketFormVisible.set(false)">Cancel</button>
+            </div>
+          </form>
+        }
+
+        @if (ticketsLoading()) {
+          <p role="status" aria-live="polite">Loading support tickets…</p>
+        } @else if (tickets().length === 0) {
+          <p>No support tickets opened yet.</p>
+        } @else {
+          <div class="saved-address-list">
+            @for (ticket of tickets(); track ticket.id) {
+              <article class="saved-address">
+                <div>
+                  <p><strong>{{ ticket.ticketNumber }}</strong> — {{ ticket.subject }}</p>
+                  <p>{{ ticket.category }} · {{ ticket.priority }} · <strong>{{ ticket.status }}</strong></p>
+                  @if (ticket.resolutionNote) {
+                    <p><small>Resolution: {{ ticket.resolutionNote }}</small></p>
+                  }
+                </div>
+                <div class="address-actions">
+                  <button class="btn btn-secondary" type="button" (click)="selectSupportTicket(ticket.id)">View thread</button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+
+        @if (selectedTicket(); as active) {
+          <div class="address-form" aria-label="Selected support ticket thread">
+            <div class="address-heading">
+              <div>
+                <h3>{{ active.ticketNumber }} — {{ active.subject }}</h3>
+                <p>Status: <strong>{{ active.status }}</strong> · Priority: {{ active.priority }}</p>
+              </div>
+              @if (active.status !== 'CLOSED') {
+                <button class="btn btn-secondary" type="button" (click)="closeSupportTicket(active.id)">Close ticket</button>
+              }
+            </div>
+            <div class="saved-address-list">
+              @for (msg of active.messages ?? []; track msg.id) {
+                <div class="saved-address">
+                  <div>
+                    <p><strong>{{ msg.senderName }} ({{ msg.senderRole }})</strong> · <small>{{ msg.createdAt | date: 'short' }}</small></p>
+                    <p>{{ msg.message }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+            @if (active.status !== 'CLOSED') {
+              <form (ngSubmit)="replySupportTicket(active.id)">
+                <div class="form-field">
+                  <label for="ticket-reply">Reply message</label>
+                  <textarea id="ticket-reply" name="ticketReplyMessage" rows="2" [(ngModel)]="ticketReplyMessage" maxlength="2000" required placeholder="Write a follow-up message"></textarea>
+                </div>
+                <button class="btn btn-primary" type="submit">Send reply</button>
+              </form>
+            }
+          </div>
+        }
+      </section>
     </section>
   `,
   styles: [`
@@ -270,6 +384,15 @@ export class ProfileComponent implements OnInit {
   protected readonly editingAddressId = signal<number | null>(null);
   protected readonly notifications = signal<readonly OrderNotificationDto[]>([]);
   protected readonly notificationsLoading = signal(false);
+  protected readonly tickets = signal<readonly SupportTicketDto[]>([]);
+  protected readonly ticketsLoading = signal(false);
+  protected readonly selectedTicket = signal<SupportTicketDto | null>(null);
+  protected readonly ticketFormVisible = signal(false);
+  protected ticketCategory: SupportTicketCategory = 'ORDER_ISSUE';
+  protected ticketPriority: SupportTicketPriority = 'MEDIUM';
+  protected ticketSubject = '';
+  protected ticketMessage = '';
+  protected ticketReplyMessage = '';
   protected fullName = '';
   protected phone = '';
   protected twoFactorEnabled = true;
@@ -280,11 +403,99 @@ export class ProfileComponent implements OnInit {
   protected addressForm: AddressCreateForm = this.emptyAddressForm(false);
   private readonly addressService = inject(AddressService);
   private readonly orderService = inject(OrderService);
+  private readonly supportTicketService = inject(SupportTicketService);
 
   ngOnInit(): void {
     this.loadAddresses();
     this.loadProfile();
     this.loadNotifications();
+    this.loadSupportTickets();
+  }
+
+  /**
+   * Loads the customer's support and helpdesk tickets.
+   */
+  protected loadSupportTickets(): void {
+    this.ticketsLoading.set(true);
+    this.supportTicketService.listMyTickets(0, 20).subscribe({
+      next: (page) => {
+        this.tickets.set(page.content);
+        this.ticketsLoading.set(false);
+      },
+      error: () => {
+        this.ticketsLoading.set(false);
+      }
+    });
+  }
+
+  /**
+   * Submits a new customer support ticket and opens its conversation thread.
+   */
+  protected submitSupportTicket(): void {
+    if (!this.ticketSubject.trim() || !this.ticketMessage.trim()) {
+      this.toast.showError('Please enter a ticket subject and message.');
+      return;
+    }
+    this.supportTicketService.createTicket({
+      category: this.ticketCategory,
+      priority: this.ticketPriority,
+      subject: this.ticketSubject.trim(),
+      message: this.ticketMessage.trim()
+    }).subscribe({
+      next: (created) => {
+        this.ticketSubject = '';
+        this.ticketMessage = '';
+        this.ticketFormVisible.set(false);
+        this.selectedTicket.set(created);
+        this.loadSupportTickets();
+        this.toast.showSuccess(`Support ticket ${created.ticketNumber} submitted.`);
+      },
+      error: (err: Error) => this.toast.showError(err.message)
+    });
+  }
+
+  /**
+   * Loads a single support ticket with its full message thread.
+   */
+  protected selectSupportTicket(ticketId: number): void {
+    this.supportTicketService.getMyTicket(ticketId).subscribe({
+      next: (ticket) => this.selectedTicket.set(ticket),
+      error: (err: Error) => this.toast.showError(err.message)
+    });
+  }
+
+  /**
+   * Posts a customer follow-up message on the selected support ticket.
+   */
+  protected replySupportTicket(ticketId: number): void {
+    const message = this.ticketReplyMessage.trim();
+    if (!message) {
+      this.toast.showError('Enter a reply message.');
+      return;
+    }
+    this.supportTicketService.replyToMyTicket(ticketId, { message }).subscribe({
+      next: (updated) => {
+        this.ticketReplyMessage = '';
+        this.selectedTicket.set(updated);
+        this.loadSupportTickets();
+        this.toast.showSuccess('Reply sent.');
+      },
+      error: (err: Error) => this.toast.showError(err.message)
+    });
+  }
+
+  /**
+   * Closes an open or resolved customer support ticket.
+   */
+  protected closeSupportTicket(ticketId: number): void {
+    this.supportTicketService.closeMyTicket(ticketId).subscribe({
+      next: (closed) => {
+        this.selectedTicket.set(closed);
+        this.loadSupportTickets();
+        this.toast.showInfo(`Ticket ${closed.ticketNumber} closed.`);
+      },
+      error: (err: Error) => this.toast.showError(err.message)
+    });
   }
 
   /**
