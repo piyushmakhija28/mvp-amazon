@@ -351,6 +351,38 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/users/me/notifications:
+    get:
+      tags: [Users]
+      summary: List authenticated user's order notifications
+      description: Returns a paginated list of transactional order and shipment notifications for the signed-in customer.
+      operationId: listMyNotifications
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Notifications retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageOrderNotificationDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   # ==========================================
   # PRODUCTS & CATEGORIES (/api/v1/products/**)
   # ==========================================
@@ -2515,6 +2547,16 @@ components:
         note:
           type: string
           maxLength: 500
+        shippingCarrier:
+          type: string
+          maxLength: 80
+        trackingNumber:
+          type: string
+          maxLength: 100
+        trackingUrl:
+          type: string
+          maxLength: 500
+          pattern: '^$|^https?://.+$'
 
     PaymentInitiateForm:
       type: object
@@ -3001,6 +3043,18 @@ components:
         primaryItemImageUrl:
           type: string
           description: Product image URL from the first order line by line-item ID.
+        shippingCarrier:
+          type: string
+        trackingNumber:
+          type: string
+        trackingUrl:
+          type: string
+        shippedAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
 
     OrderDto:
       type: object
@@ -3029,6 +3083,18 @@ components:
           format: double
         shippingAddress:
           $ref: '#/components/schemas/AddressDto'
+        shippingCarrier:
+          type: string
+        trackingNumber:
+          type: string
+        trackingUrl:
+          type: string
+        shippedAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
         items:
           type: array
           items:
@@ -3639,6 +3705,52 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/OrderSummaryDto'
+            pagination:
+              $ref: '#/components/schemas/PageMetadata'
+        message:
+          type: string
+        success:
+          type: boolean
+        status:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+
+    OrderNotificationDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        orderId:
+          type: integer
+          format: int64
+        orderNumber:
+          type: string
+        eventType:
+          type: string
+        subject:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ApiResponsePageOrderNotificationDto:
+      type: object
+      required: [message, success, status, timestamp]
+      properties:
+        data:
+          type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/OrderNotificationDto'
             pagination:
               $ref: '#/components/schemas/PageMetadata'
         message:

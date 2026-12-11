@@ -43,6 +43,11 @@ public class OrderDto implements Serializable {
     private String deliveryNotes;
     private String statusNote;
     private String invoiceNumber;
+    private String shippingCarrier;
+    private String trackingNumber;
+    private String trackingUrl;
+    private LocalDateTime shippedAt;
+    private LocalDateTime deliveredAt;
     private List<OrderItemDto> items;
     private List<OrderTimelineDto> timeline;
     private LocalDateTime createdAt;

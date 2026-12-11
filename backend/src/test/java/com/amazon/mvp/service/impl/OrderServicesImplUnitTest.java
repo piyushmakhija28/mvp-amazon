@@ -25,6 +25,7 @@ import com.amazon.mvp.repository.ProductRepository;
 import com.amazon.mvp.repository.PaymentTransactionRepository;
 import com.amazon.mvp.repository.OrderTimelineRepository;
 import com.amazon.mvp.security.CustomUserDetails;
+import com.amazon.mvp.service.OrderNotificationService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +67,9 @@ class OrderServicesImplUnitTest {
     @Mock
     private InventoryReservationService inventoryReservationService;
 
+    @Mock
+    private OrderNotificationService orderNotificationService;
+
     private OrderServicesImpl orderService;
     private User customer;
     private Product product;
@@ -77,7 +81,7 @@ class OrderServicesImplUnitTest {
     void setUp() {
         orderService = new OrderServicesImpl(orderRepository, productRepository, paymentTransactionRepository, addressRepository,
                 orderTimelineRepository,
-                new IndianGstCalculator("29AABCA1234F1Z5"), inventoryReservationService, 0, 15, false);
+                new IndianGstCalculator("29AABCA1234F1Z5"), inventoryReservationService, orderNotificationService, 0, 15, false);
         customer = User.builder().id(1L).fullName("Neha").email("neha@example.com").role(Role.CUSTOMER).enabled(true).build();
         product = Product.builder()
                 .id(10L)
@@ -289,5 +293,73 @@ class OrderServicesImplUnitTest {
     void shouldThrowBadRequestForInvalidOrderId() {
         assertThatThrownBy(() -> orderService.getOrderEntityForUser(0L, customer))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    /**
+     * Verifies shipping an order persists carrier/tracking metadata, sets shippedAt, and emits ORDER_SHIPPED notification.
+     */
+    @Test
+    @DisplayName("should record shipment tracking details and notify customer when status becomes SHIPPED")
+    void shouldRecordTrackingAndNotifyOnShipped() {
+        Order order = Order.builder()
+                .id(502L)
+                .orderNumber("ORD-2026-00502")
+                .user(customer)
+                .status(OrderStatus.CONFIRMED)
+                .items(List.of())
+                .build();
+        OrderStatusUpdateForm form = new OrderStatusUpdateForm();
+        form.setStatus(OrderStatus.SHIPPED);
+        form.setShippingCarrier("BlueDart");
+        form.setTrackingNumber("BD987654321");
+        form.setTrackingUrl("https://track.bluedart.example/BD987654321");
+
+        given(orderRepository.findByIdForUpdate(502L)).willReturn(Optional.of(order));
+        given(orderRepository.save(any(Order.class))).willAnswer(invocation -> invocation.getArgument(0));
+        given(orderTimelineRepository.findByOrderIdOrderByChangedAtAscIdAsc(502L)).willReturn(List.of());
+
+        ApiResponseDto<OrderDto> response = orderService.updateOrderStatus(502L, form);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getData().getShippingCarrier()).isEqualTo("BlueDart");
+        assertThat(response.getData().getTrackingNumber()).isEqualTo("BD987654321");
+        assertThat(response.getData().getTrackingUrl()).isEqualTo("https://track.bluedart.example/BD987654321");
+        assertThat(response.getData().getShippedAt()).isNotNull();
+        then(orderNotificationService).should().notifyOrderEvent(
+                any(Order.class),
+                org.mockito.ArgumentMatchers.eq("ORDER_SHIPPED"),
+                org.mockito.ArgumentMatchers.contains("ORD-2026-00502"),
+                org.mockito.ArgumentMatchers.contains("BD987654321"));
+    }
+
+    /**
+     * Verifies delivering an order sets deliveredAt and emits ORDER_DELIVERED notification.
+     */
+    @Test
+    @DisplayName("should set deliveredAt and notify customer when status becomes DELIVERED")
+    void shouldSetDeliveredAtAndNotifyOnDelivered() {
+        Order order = Order.builder()
+                .id(503L)
+                .orderNumber("ORD-2026-00503")
+                .user(customer)
+                .status(OrderStatus.SHIPPED)
+                .items(List.of())
+                .build();
+        OrderStatusUpdateForm form = new OrderStatusUpdateForm();
+        form.setStatus(OrderStatus.DELIVERED);
+
+        given(orderRepository.findByIdForUpdate(503L)).willReturn(Optional.of(order));
+        given(orderRepository.save(any(Order.class))).willAnswer(invocation -> invocation.getArgument(0));
+        given(orderTimelineRepository.findByOrderIdOrderByChangedAtAscIdAsc(503L)).willReturn(List.of());
+
+        ApiResponseDto<OrderDto> response = orderService.updateOrderStatus(503L, form);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getData().getDeliveredAt()).isNotNull();
+        then(orderNotificationService).should().notifyOrderEvent(
+                any(Order.class),
+                org.mockito.ArgumentMatchers.eq("ORDER_DELIVERED"),
+                org.mockito.ArgumentMatchers.contains("ORD-2026-00503"),
+                org.mockito.ArgumentMatchers.contains("delivered"));
     }
 }

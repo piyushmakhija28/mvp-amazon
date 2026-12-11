@@ -113,6 +113,21 @@ public class Order extends BaseAuditEntity implements Serializable {
     @Column(name = "invoice_number", unique = true, length = 40)
     private String invoiceNumber;
 
+    @Column(name = "shipping_carrier", length = 80)
+    private String shippingCarrier;
+
+    @Column(name = "tracking_number", length = 100)
+    private String trackingNumber;
+
+    @Column(name = "tracking_url", length = 500)
+    private String trackingUrl;
+
+    @Column(name = "shipped_at")
+    private LocalDateTime shippedAt;
+
+    @Column(name = "delivered_at")
+    private LocalDateTime deliveredAt;
+
     /** Deadline for the active inventory hold while this order awaits payment. */
     @Column(name = "inventory_reservation_expires_at")
     private LocalDateTime inventoryReservationExpiresAt;

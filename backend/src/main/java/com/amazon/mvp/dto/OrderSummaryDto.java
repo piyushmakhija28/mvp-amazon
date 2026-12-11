@@ -35,4 +35,9 @@ public class OrderSummaryDto implements Serializable {
     private PaymentStatus paymentStatus;
     private String primaryItemTitle;
     private String primaryItemImageUrl;
+    private String shippingCarrier;
+    private String trackingNumber;
+    private String trackingUrl;
+    private LocalDateTime shippedAt;
+    private LocalDateTime deliveredAt;
 }

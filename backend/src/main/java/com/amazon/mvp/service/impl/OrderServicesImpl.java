@@ -29,6 +29,7 @@ import com.amazon.mvp.repository.OrderSummaryPrimaryItemView;
 import com.amazon.mvp.entity.PaymentTransaction;
 import com.amazon.mvp.enums.PaymentStatus;
 import com.amazon.mvp.security.SecurityUtils;
+import com.amazon.mvp.service.OrderNotificationService;
 import com.amazon.mvp.service.OrderServices;
 import org.springframework.dao.DataAccessException;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,6 +57,7 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
     private final int requiredHsnDigits;
     private final int reservationDurationMinutes;
     private final InventoryReservationService inventoryReservationService;
+    private final OrderNotificationService orderNotificationService;
     private final boolean razorpayEnabled;
 
     OrderServicesImpl(OrderRepository orderRepository, ProductRepository productRepository,
@@ -63,6 +65,7 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
             OrderTimelineRepository orderTimelineRepository,
             IndianGstCalculator gstCalculator,
             InventoryReservationService inventoryReservationService,
+            OrderNotificationService orderNotificationService,
             @Value("${app.invoice.required-hsn-digits:0}") int requiredHsnDigits,
             @Value("${app.inventory.reservation-duration-minutes:15}") int reservationDurationMinutes,
             @Value("${app.payment.razorpay.enabled:false}") boolean razorpayEnabled) {
@@ -71,6 +74,7 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
         this.addressRepository = addressRepository;
         this.gstCalculator = gstCalculator;
         this.inventoryReservationService = inventoryReservationService;
+        this.orderNotificationService = orderNotificationService;
         this.requiredHsnDigits = requiredHsnDigits;
         this.reservationDurationMinutes = reservationDurationMinutes;
         this.razorpayEnabled = razorpayEnabled;
@@ -177,6 +181,11 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
         inventoryReservationService.createReservations(
                 saved, java.time.LocalDateTime.now().plusMinutes(reservationDurationMinutes));
         orderRepository.flush();
+        orderNotificationService.notifyOrderEvent(
+                saved,
+                "ORDER_PLACED",
+                "Order " + saved.getOrderNumber() + " placed",
+                "Your order " + saved.getOrderNumber() + " for Rs. " + saved.getGrandTotal() + " has been placed.");
         return ApiResponseDto.ok(toOrderDto(saved), ServiceMessageConstants.ORDER_CREATED, 201);
     }
 
@@ -218,6 +227,11 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
 
         order.transitionTo(OrderStatus.CANCELLED, "Order cancelled by user");
         Order saved = orderRepository.save(order);
+        orderNotificationService.notifyOrderEvent(
+                saved,
+                "ORDER_CANCELLED",
+                "Order " + saved.getOrderNumber() + " cancelled",
+                "Your order " + saved.getOrderNumber() + " has been cancelled.");
         return ApiResponseDto.ok(toOrderDto(saved), ServiceMessageConstants.ORDER_CANCELLED, 200);
     }
 
@@ -240,12 +254,76 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
             inventoryReservationService.releaseOrRestock(order, java.time.LocalDateTime.now());
         }
 
-        String note = form.getNote() != null && !form.getNote().isBlank()
-                ? form.getNote().trim()
-                : "Status updated to " + form.getStatus().name();
+        if (form.getStatus() == OrderStatus.SHIPPED) {
+            applyShipmentMetadata(order, form);
+        } else if (form.getStatus() == OrderStatus.DELIVERED && order.getDeliveredAt() == null) {
+            order.setDeliveredAt(java.time.LocalDateTime.now());
+        }
+
+        String note = resolveStatusNote(form, order);
         order.transitionTo(form.getStatus(), note);
         Order saved = orderRepository.save(order);
+        dispatchStatusNotification(saved);
         return ApiResponseDto.ok(toOrderDto(saved), ServiceMessageConstants.ORDER_STATUS_UPDATED, 200);
+    }
+
+    private void applyShipmentMetadata(Order order, OrderStatusUpdateForm form) {
+        if (order.getShippedAt() == null) {
+            order.setShippedAt(java.time.LocalDateTime.now());
+        }
+        if (form.getShippingCarrier() != null && !form.getShippingCarrier().isBlank()) {
+            order.setShippingCarrier(form.getShippingCarrier().trim());
+        }
+        if (form.getTrackingNumber() != null && !form.getTrackingNumber().isBlank()) {
+            order.setTrackingNumber(form.getTrackingNumber().trim());
+        }
+        if (form.getTrackingUrl() != null && !form.getTrackingUrl().isBlank()) {
+            order.setTrackingUrl(form.getTrackingUrl().trim());
+        }
+    }
+
+    private String resolveStatusNote(OrderStatusUpdateForm form, Order order) {
+        if (form.getNote() != null && !form.getNote().isBlank()) {
+            return form.getNote().trim();
+        }
+        if (form.getStatus() == OrderStatus.SHIPPED && order.getTrackingNumber() != null) {
+            String carrier = order.getShippingCarrier() != null ? order.getShippingCarrier() : "Carrier";
+            return "Shipped via " + carrier + " (Tracking: " + order.getTrackingNumber() + ")";
+        }
+        return "Status updated to " + form.getStatus().name();
+    }
+
+    private void dispatchStatusNotification(Order order) {
+        switch (order.getStatus()) {
+            case CONFIRMED -> orderNotificationService.notifyOrderEvent(
+                    order,
+                    "ORDER_CONFIRMED",
+                    "Order " + order.getOrderNumber() + " confirmed",
+                    "Your order " + order.getOrderNumber() + " is confirmed and being prepared for dispatch.");
+            case SHIPPED -> {
+                String trackingDetail = order.getTrackingNumber() != null
+                        ? " via " + (order.getShippingCarrier() != null ? order.getShippingCarrier() : "courier")
+                                + " (Tracking: " + order.getTrackingNumber() + ")"
+                        : "";
+                orderNotificationService.notifyOrderEvent(
+                        order,
+                        "ORDER_SHIPPED",
+                        "Order " + order.getOrderNumber() + " shipped",
+                        "Your order " + order.getOrderNumber() + " has shipped" + trackingDetail + ".");
+            }
+            case DELIVERED -> orderNotificationService.notifyOrderEvent(
+                    order,
+                    "ORDER_DELIVERED",
+                    "Order " + order.getOrderNumber() + " delivered",
+                    "Your order " + order.getOrderNumber() + " has been delivered.");
+            case CANCELLED -> orderNotificationService.notifyOrderEvent(
+                    order,
+                    "ORDER_CANCELLED",
+                    "Order " + order.getOrderNumber() + " cancelled",
+                    "Your order " + order.getOrderNumber() + " has been cancelled.");
+            default -> {
+            }
+        }
     }
 
     private void invalidatePendingPayments(Order order) {
@@ -350,6 +428,11 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
                 .paymentStatus(payment == null ? null : payment.getPaymentStatus())
                 .primaryItemTitle(primaryItem == null ? null : primaryItem.getPrimaryItemTitle())
                 .primaryItemImageUrl(primaryItem == null ? null : primaryItem.getPrimaryItemImageUrl())
+                .shippingCarrier(order.getShippingCarrier())
+                .trackingNumber(order.getTrackingNumber())
+                .trackingUrl(order.getTrackingUrl())
+                .shippedAt(order.getShippedAt())
+                .deliveredAt(order.getDeliveredAt())
                 .build();
     }
 
