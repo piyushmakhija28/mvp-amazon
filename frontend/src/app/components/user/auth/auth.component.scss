@@ -1,13 +1,15 @@
 .auth-page {
   display: flex;
   justify-content: center;
-  padding-top: var(--space-8);
+  padding-block: var(--space-8) var(--space-10);
 }
 
 .auth-card {
   width: 100%;
-  max-width: 440px;
-  padding: var(--space-6);
+  max-width: 460px;
+  padding: var(--space-7);
+  border-top: 3px solid var(--brand-accent);
+  box-shadow: var(--shadow-raised);
 
   h1 {
     margin: 0 0 var(--space-4);
@@ -18,23 +20,28 @@
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--color-border-default);
-  margin-bottom: var(--space-4);
+  gap: var(--space-1);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--brand-surface-muted);
+  margin-bottom: var(--space-5);
 }
 
 .tab-btn {
   background: transparent;
   border: none;
-  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
   font-weight: 600;
   cursor: pointer;
   color: var(--color-text-secondary);
   min-height: 44px;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 
   &.active {
-    color: var(--color-text-primary);
-    border-bottom-color: var(--color-cta-primary);
+    background: var(--brand-surface);
+    color: var(--brand-ink);
+    box-shadow: 0 1px 3px rgba(15, 41, 36, 0.08);
   }
 }
 

@@ -5,25 +5,30 @@
   top: 0;
   z-index: var(--z-header, 100);
   color: #f9fbf8;
-  box-shadow: 0 5px 24px rgb(17 35 28 / 10%);
+  box-shadow: 0 1px 0 rgba(15, 41, 36, 0.08), 0 8px 28px rgba(15, 41, 36, 0.07);
 }
 
 .announcement-bar {
-  min-height: 28px;
+  min-height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
   padding: 4px 12px;
-  background: #183c32;
-  color: #eef6ed;
+  background: linear-gradient(90deg, #0b1f1b 0%, #163b33 50%, #0b1f1b 100%);
+  color: #e6f4f0;
   text-align: center;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: .035em;
+  letter-spacing: 0.04em;
 }
 
-.nav-primary { background: #fbfcfa; color: #182d27; }
+.nav-primary {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  color: var(--brand-ink);
+}
 .nav-primary-inner { display: flex; align-items: center; gap: clamp(14px, 2vw, 30px); min-height: 76px; }
 .brand-logo { display: inline-flex; align-items: center; flex: 0 0 auto; color: #183c32; text-decoration: none; }
 .brand-logo:hover { color: #183c32; text-decoration: none; }
@@ -61,7 +66,12 @@
 .cart-count { position: absolute; top: -7px; right: -9px; display: grid; min-width: 17px; height: 17px; place-items: center; padding: 0 4px; border: 2px solid #fbfcfa; border-radius: 999px; background: #c06043; color: white; font-size: 9px; font-weight: 700; }
 .storefront-link { border: 1px solid #dce5df; padding-inline: 9px; }
 .nav-admin-pill { padding: 7px 10px; border-radius: 8px; background: #eaf2ec; }
-.category-nav { border-top: 1px solid #edf1ee; background: #fbfcfa; }
+.category-nav {
+  border-top: 1px solid var(--brand-border);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
 .category-nav-inner { display: flex; align-items: center; gap: clamp(18px, 3vw, 38px); min-height: 42px; overflow: visible; scrollbar-width: none; }
 .category-nav-inner::-webkit-scrollbar { display: none; }
 .category-nav-item { position: relative; flex: 0 0 auto; }

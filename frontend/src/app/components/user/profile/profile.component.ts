@@ -345,7 +345,8 @@ import { ToastService } from '../../../services/shared/toast.service';
     .address-form { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--brand-border); border-radius: var(--radius-md); margin-block: var(--space-4); background: var(--brand-surface-muted); }
     .default-address-option { padding-top: var(--space-4); }
     .saved-address-list { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
-    .saved-address { align-items: flex-start; padding: var(--space-4); border: 1px solid var(--brand-border); border-radius: var(--radius-md); }
+    .saved-address { align-items: flex-start; padding: var(--space-4); border: 1px solid var(--brand-border); border-radius: var(--radius-md); background: var(--brand-surface); transition: border-color 0.16s ease, box-shadow 0.16s ease; }
+    .saved-address:hover { border-color: var(--brand-accent); box-shadow: var(--shadow-card); }
     .address-empty { padding: var(--space-5); border: 1px dashed var(--brand-border); border-radius: var(--radius-md); text-align: center; }
     .address-empty p:first-child { margin-top: 0; font-weight: 700; }
     .inline-error { padding: var(--space-3); border: 1px solid var(--color-error); border-radius: var(--radius-sm); color: var(--color-error); background: var(--color-error-bg); }

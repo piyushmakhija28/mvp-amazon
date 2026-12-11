@@ -3,13 +3,23 @@
   min-width: 0;
   height: 100%;
   flex-direction: column;
-  background: transparent;
+  padding: var(--space-3);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-md);
+  background: var(--brand-surface);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s cubic-bezier(0.2, 0.75, 0.25, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.product-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--brand-accent);
+  box-shadow: var(--shadow-card-hover);
 }
 .card-media {
   position: relative;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--brand-surface-muted);
 }
 .media-link {
@@ -47,13 +57,17 @@
   height: 44px;
   align-items: center;
   justify-content: center;
-  border: 0;
+  border: 1px solid var(--brand-border);
   border-radius: 50%;
-  background: var(--brand-surface);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
   color: var(--brand-text);
   font-size: 1.25rem;
+  box-shadow: 0 2px 8px rgba(15, 41, 36, 0.08);
   cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
 }
+.wishlist-btn:hover { transform: scale(1.06); background: #fff; }
 .wishlist-btn.active { color: var(--brand-danger); }
 .discount-badge {
   position: absolute;

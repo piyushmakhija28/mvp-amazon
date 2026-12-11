@@ -6,22 +6,23 @@
 .back-to-top {
   width: 100%;
   min-height: 44px;
-  background: var(--color-nav-secondary);
+  background: linear-gradient(180deg, #163b33 0%, #0f2924 100%);
   color: var(--color-text-inverse);
   border: none;
   padding: var(--space-3) 0;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
+  transition: opacity 0.16s ease;
 
   &:hover {
-    opacity: 0.92;
+    opacity: 0.94;
   }
 }
 
 .footer-links {
-  background: var(--color-nav-secondary);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0f2924;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   padding: var(--space-8) 0;
 }
 
