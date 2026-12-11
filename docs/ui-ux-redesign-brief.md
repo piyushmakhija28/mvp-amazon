@@ -1,48 +1,42 @@
-# UI/UX redesign brief
+# Marketlane product redesign brief
 
-## Product direction
+## Direction
 
-Give the existing Angular marketplace a coherent, original identity. Keep familiar shopping conventions (search, category discovery, product cards, cart, checkout) while avoiding Amazon-specific brand cues, Prime claims, and copied page chrome. Make the customer storefront feel editorial and product-led; make the admin console feel like an operations workspace for running a retail business.
+Redesign the complete Angular product experience for customers and store operators. Treat the existing application as a source of product behavior and data contracts, not as a visual template. Replace the legacy Amazon-like chrome and earlier green editorial styling with a clear, contemporary commerce SaaS identity: cool neutral canvas, ink/slate typography, confident cobalt actions, and restrained warm status accents. Keep product imagery and operational data as the visual focus.
 
-## Reference direction selected
+The customer experience should feel like a considered, modern commerce product: fast product discovery, clear product comparison, confidence during checkout, and a legible account/order workspace. The admin experience should feel like a full retail operations console that helps an operator understand store health, detect issues, and act across every existing admin capability.
 
-Reference review favored a warm, product-led storefront with a concise editorial introduction, real product imagery, clear category entry points, and a dependable product grid. The selected brand direction pairs forest green, warm ivory, and restrained clay accents; it avoids the generic violet/glass dashboard look and avoids copying Amazon’s navy/yellow chrome. Product cards should let imagery lead, with restrained surfaces and a clear title/price/action hierarchy. For administration, it favored a persistent work-area navigation, a small set of truthful store-wide metrics, and operational order/inventory lists. Pinterest’s `Web Design` board is a mood reference for contemporary color and identity variety; its masonry/feed layout is not a fit for transactional browsing. The implementation should adapt these patterns to this app’s real catalog and available API data rather than reproduce a pin or vendor dashboard.
+## Visual system
 
-The UI UX Pro Max design-system generator returned a generic testimonials-led landing pattern and a dark dashboard palette for the broad initial queries. Those recommendations do not fit this multi-category transactional marketplace or the actual admin data, so they were rejected. The narrower product query supports a product-led e-commerce catalog; the admin query supports an app shell with sidebar and operational data. No testimonial carousel, synthetic sales trend, dark-theme switch, or fake delivery promise is being added.
+- Use semantic CSS custom properties from `frontend/src/styles.scss`; component styles must consume the shared tokens instead of defining a competing palette.
+- Core palette: ink `#152033`, cobalt `#3B63E6`, canvas `#F3F5F9`, white surfaces, slate secondary text, and restrained coral/amber for status and warnings.
+- Use Inter/system sans for readable interface text. Distinguish page titles, section titles, labels, body text and metadata by scale and weight; keep ordinary text at 16px or larger where space allows.
+- Use a consistent 4/8px spacing rhythm, purposeful radii, quiet borders and sparing elevation. Do not put every region in an identical card.
+- No generic gradient hero, glassmorphism, gratuitous animation, fake reviews, invented marketing claims, synthetic data or decorative dashboard charts. Do not use emoji as interface icons.
+- Use authentic catalog images already supplied by the app and preserve their aspect ratio. If an image is unavailable, provide a quiet, intentional fallback.
 
-Reference links reviewed: [Pinterest web design board](https://www.pinterest.com/tributarydesign/web-design/), [Shops.Gallery ecommerce examples](https://shops.gallery/), [GoodCart store screenshots](https://www.goodcart.design/), and [Pipe17 order operations dashboard](https://pipe17.com/compare/ipaas/).
+## Screen and component coverage
 
-## UI skills reviewed and applied
+Redesign every route and shared component, including navbar/search/suggestions/cart drawer, footer, category and filter controls, product cards and rating, product detail/gallery/reviews, sign in and verification, cart and wishlist, checkout/payment/OTP, orders/invoices, profile/address/support, admin overview and all admin management sections, and toast/feedback states.
 
-- Installed and consulted [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) for design-system guidance and [Anthropic Frontend Design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) for implementation craft. Repository popularity was used to discover maintained skills, not as a substitute for product-specific design judgment.
-- Kept the practical guidance: consistent tokens, accessible contrast and focus states, responsive layouts, clear hierarchy, and restrained use of decoration. Rejected generic testimonial-led hero patterns and dark glass dashboards because they do not fit this app's catalog and operational data.
+For every asynchronous or interactive surface, review loading, empty, error/retry, success, disabled, validation, selected, busy, keyboard-focus and narrow-screen states. Make actions explicit and consistent in wording. Keep navigation and forms operable by keyboard; use semantic HTML, visible focus, useful labels and practical touch targets. Respect reduced motion and avoid horizontal overflow.
 
-## Shared visual system
+## Admin operations requirements
 
-- Use a warm ivory page canvas, white surfaces, deep ink text, muted slate secondary text, and a restrained evergreen/teal brand accent. Reserve terracotta/amber for warnings and destructive states.
-- Typography: readable sans-serif, clear page title / section title / body / metadata hierarchy; avoid making every label a tiny all-caps eyebrow.
-- Use the e-commerce focused Rubik heading + Nunito Sans body pairing as the selected display/body system; keep body copy comfortable and limit decorative type to the hero.
-- Use the existing 4/8px spacing rhythm, restrained borders, purposeful shadows, and consistent corner radii. No decorative gradients as a substitute for hierarchy.
-- Interactive controls should have visible hover/focus/disabled states, semantic HTML, keyboard operation, and at least 44px touch targets where practical. Honor reduced motion and small viewport widths.
-- Use only data and claims already supported by the current API; no invented sales trends, delivery promises, or review scores.
+- Preserve and visibly expose all existing admin areas and actions already supported by routes, services, APIs and component state. The admin should be able to navigate to every current management capability without hunting through an unrelated tab or hidden control.
+- Give the overview an operational hierarchy: period-aware business metrics, urgent alerts/queues, recent activity and clear paths into the relevant management area.
+- Show business impact only when the API supplies the underlying data. Keep period, timezone and baseline labels attached to metrics. When an endpoint does not provide a measure (for example, conversion tracking), say so plainly instead of estimating it.
+- Make data-heavy tables usable on mobile and expose useful summary context and actions without hiding the complete record details.
 
-## Screen priorities
+## Preservation and math rules
 
-- Storefront: reduce hero height, remove duplicated category navigation, bring product discovery above the fold, make filters compact on mobile, clarify result count/sort, and distinguish empty reviews from ratings.
-- Admin: replace generic equal-weight cards and horizontal demo tabs with a business overview and persistent operations navigation, clearer order/inventory queues, sensible data density, and mobile-safe tables/actions. Label all-time metrics honestly.
-- Account/purchase: align page hierarchy and selected states; keep cart/order review visible; make checkout summary and primary action reachable on mobile; use payment-specific CTA wording.
+- Preserve Angular routes, inputs/outputs, service and API contracts, role guards, authentication, business rules and all existing customer/admin workflows.
+- Keep prices, tax, discounts, delivery, stock limits, order totals, analytics, return eligibility and payment status grounded in the existing services/backend response. Do not recalculate authoritative totals in a template or invent policy thresholds.
+- Preserve intentional UI-owned calculations only where already defined (for example quantity controls or progress derived from the existing cart rule); label estimates as estimates.
+- Do not modify backend/API behavior, add dependencies, or replace the Angular stack for a visual redesign.
 
-## Engineering constraints
+## Orchestration and delivery
 
-- Preserve routes, component inputs/outputs, API/service contracts, business logic, and role-based access behavior.
-- No global stylesheet or navbar edits in area-owned components. Root owns shared design tokens and global navigation/footer; area owners consume the token names below.
-- Do not add dependencies or alter backend code for this visual pass.
+Use the Claude Global Library UI/UX standard path as the brownfield sequence: inventory existing routes and journeys; agree on the shared visual system and component states; implement in bounded ownership areas; reconcile shared tokens and contracts; then review the entire screen set. UX design and mathematical verification must have an explicit review gate before each implementation area is accepted. Angular implementation owns framework behavior and preserves the existing contracts; UI/UX review owns hierarchy, content clarity, accessibility and responsive behavior.
 
-## Ownership and shared token contract
-
-- Storefront owner: `home` and `product-detail` component template/styles/TS only.
-- Admin owner: `admin/dashboard` component template/styles/TS only.
-- Account owner: `cart`, `checkout`, `orders`, and `profile` component template/styles/TS only.
-- Integration owner: `frontend/src/styles.scss`, shared navbar/footer, this brief, builds and screenshot review.
-
-Use these shared custom properties (root will define them): `--brand-ink`, `--brand-accent`, `--brand-accent-strong`, `--brand-canvas`, `--brand-surface`, `--brand-surface-muted`, `--brand-text`, `--brand-text-muted`, `--brand-border`, `--brand-positive`, `--brand-warning`, `--brand-danger`, `--space-1` through `--space-12`, `--radius-sm/md/lg`, `--shadow-card`, `--shadow-raised`, and `--focus-ring`.
+The root integrator owns shared tokens, app shell, navigation, footer, storefront and final cross-area consistency. Area owners may change only their assigned components and must report the files they touched. Resolve conflicting visual or token choices centrally before merging. Final review must account for every route and shared component, identify untouched surfaces with reasons, and check that financial figures and status labels still come from supported values.

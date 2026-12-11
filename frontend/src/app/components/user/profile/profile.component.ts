@@ -6,7 +6,8 @@ import type {
   OrderNotificationDto,
   SupportTicketCategory,
   SupportTicketDto,
-  SupportTicketPriority
+  SupportTicketPriority,
+  SupportTicketStatus
 } from '../../../dto/shared';
 import type { AddressCreateForm } from '../../../forms/user/address.form';
 import type { UserProfileUpdateForm } from '../../../forms/shared/auth.form';
@@ -22,9 +23,14 @@ import { ToastService } from '../../../services/shared/toast.service';
   standalone: true,
   imports: [FormsModule, DatePipe],
   template: `
-    <section class="container-app profile-page">
+    <div class="container-app profile-page">
+      <header class="profile-page-heading">
+        <p class="profile-kicker">Your account</p>
+        <h1>Personal details</h1>
+        <p>Manage your profile, delivery addresses, security, and support in one place.</p>
+      </header>
       <section class="card profile-card" aria-labelledby="profile-title">
-        <h1 id="profile-title">Your account settings</h1>
+        <h2 id="profile-title">Your account settings</h2>
         <p>Update your name, contact number, and sign-in verification preference.</p>
         @if (loading()) {
           <p role="status" aria-live="polite">Loading account settings…</p>
@@ -240,20 +246,20 @@ import { ToastService } from '../../../services/shared/toast.service';
               <div class="form-field">
                 <label for="ticket-category">Ticket category</label>
                 <select id="ticket-category" name="ticketCategory" [(ngModel)]="ticketCategory" required>
-                  <option value="ORDER_ISSUE">ORDER_ISSUE</option>
-                  <option value="PAYMENT_ISSUE">PAYMENT_ISSUE</option>
-                  <option value="DELIVERY_DELAY">DELIVERY_DELAY</option>
-                  <option value="PRODUCT_QUESTION">PRODUCT_QUESTION</option>
-                  <option value="GENERAL">GENERAL</option>
+                  <option value="ORDER_ISSUE">Order issue</option>
+                  <option value="PAYMENT_ISSUE">Payment issue</option>
+                  <option value="DELIVERY_DELAY">Delivery delay</option>
+                  <option value="PRODUCT_QUESTION">Product question</option>
+                  <option value="GENERAL">General support</option>
                 </select>
               </div>
               <div class="form-field">
                 <label for="ticket-priority">Ticket priority</label>
                 <select id="ticket-priority" name="ticketPriority" [(ngModel)]="ticketPriority">
-                  <option value="LOW">LOW</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="HIGH">HIGH</option>
-                  <option value="URGENT">URGENT</option>
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Normal</option>
+                  <option value="HIGH">High</option>
+                  <option value="URGENT">Urgent</option>
                 </select>
               </div>
             </div>
@@ -282,7 +288,7 @@ import { ToastService } from '../../../services/shared/toast.service';
               <article class="saved-address">
                 <div>
                   <p><strong>{{ ticket.ticketNumber }}</strong> — {{ ticket.subject }}</p>
-                  <p>{{ ticket.category }} · {{ ticket.priority }} · <strong>{{ ticket.status }}</strong></p>
+                  <p>{{ ticketCategoryLabel(ticket.category) }} · {{ ticketPriorityLabel(ticket.priority) }} · <strong>{{ ticketStatusLabel(ticket.status) }}</strong></p>
                   @if (ticket.resolutionNote) {
                     <p><small>Resolution: {{ ticket.resolutionNote }}</small></p>
                   }
@@ -300,7 +306,7 @@ import { ToastService } from '../../../services/shared/toast.service';
             <div class="address-heading">
               <div>
                 <h3>{{ active.ticketNumber }} — {{ active.subject }}</h3>
-                <p>Status: <strong>{{ active.status }}</strong> · Priority: {{ active.priority }}</p>
+                <p>Status: <strong>{{ ticketStatusLabel(active.status) }}</strong> · Priority: {{ ticketPriorityLabel(active.priority) }}</p>
               </div>
               @if (active.status !== 'CLOSED') {
                 <button class="btn btn-secondary" type="button" (click)="closeSupportTicket(active.id)">Close ticket</button>
@@ -328,12 +334,12 @@ import { ToastService } from '../../../services/shared/toast.service';
           </div>
         }
       </section>
-    </section>
+    </div>
   `,
   styles: [`
     .profile-page { display: grid; gap: var(--space-4); padding-block: var(--space-5) var(--space-8); }
     .profile-card, .address-card { width: 100%; max-width: 56rem; margin: 0 auto; padding: var(--space-5); }
-    .profile-card h1 { margin-top: 0; }
+    .profile-card h2 { margin-top: 0; }
     .profile-card form { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
     .profile-card input:not([type=checkbox]) { width: 100%; }
     .profile-card input:not([type=checkbox]), .address-form input { min-height: 44px; }
@@ -354,10 +360,28 @@ import { ToastService } from '../../../services/shared/toast.service';
     .inline-error p { margin: 0 0 var(--space-2); }
     .profile-page button { min-height: 44px; }
     .profile-card, .address-card { border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
-    .profile-card h1, .address-heading h2 { color: var(--brand-ink); }
+    .profile-card h2, .address-heading h2 { color: var(--brand-ink); }
     .profile-page :is(input, textarea, select, button):focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; box-shadow: var(--focus-ring); }
     .profile-page button { touch-action: manipulation; }
+    .profile-page { max-width: 960px; }
+    .profile-page-heading { max-width: 56rem; width: 100%; margin: 0 auto; }
+    .profile-page-heading h1 { margin: 0; color: var(--brand-ink); font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: -.03em; }
+    .profile-page-heading > p:last-child { margin: var(--space-2) 0 0; color: var(--brand-text-muted); }
+    .profile-kicker { margin: 0 0 var(--space-1); color: var(--brand-accent-strong); font-size: var(--text-xs); font-weight: 650; }
+    .profile-card, .address-card { border-color: var(--brand-border); }
+    .profile-card h2, .address-heading h2 { font-family: var(--font-display); }
+    .profile-card > p, .address-heading p { color: var(--brand-text-muted); }
+    .saved-address { border-radius: var(--radius-md); box-shadow: none; }
+    .saved-address:hover { box-shadow: var(--shadow-raised); }
+    .profile-page :is(input:not([type=checkbox]), textarea, select) { border-radius: var(--radius-sm); }
+    .profile-page { max-width: 1180px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-5); }
+    .profile-page-heading { grid-column: 1 / -1; max-width: none; }
+    .profile-card, .address-card { max-width: none; margin: 0; }
+    .address-card:nth-of-type(3), .address-card:nth-of-type(5) { grid-column: 1 / -1; }
+    .address-card:nth-of-type(4) { grid-column: 1; }
     @media (max-width: 640px) {
+      .profile-page { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+      .profile-page-heading, .address-card:nth-of-type(3), .address-card:nth-of-type(4), .address-card:nth-of-type(5) { grid-column: auto; }
       .profile-card, .address-card { padding: var(--space-4); }
       .address-heading, .saved-address { align-items: stretch; flex-direction: column; }
       .address-actions { flex-wrap: wrap; }
@@ -367,6 +391,27 @@ import { ToastService } from '../../../services/shared/toast.service';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileComponent implements OnInit {
+  private readonly ticketCategoryLabels: Record<SupportTicketCategory, string> = {
+    ORDER_ISSUE: 'Order issue',
+    PAYMENT_ISSUE: 'Payment issue',
+    DELIVERY_DELAY: 'Delivery delay',
+    PRODUCT_QUESTION: 'Product question',
+    GENERAL: 'General support'
+  };
+  private readonly ticketPriorityLabels: Record<SupportTicketPriority, string> = {
+    LOW: 'Low priority',
+    MEDIUM: 'Normal priority',
+    HIGH: 'High priority',
+    URGENT: 'Urgent'
+  };
+  private readonly ticketStatusLabels: Record<SupportTicketStatus, string> = {
+    OPEN: 'Open',
+    IN_PROGRESS: 'In progress',
+    WAITING_ON_CUSTOMER: 'Waiting for your reply',
+    RESOLVED: 'Resolved',
+    CLOSED: 'Closed'
+  };
+
   protected readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   protected readonly loading = signal(true);
@@ -427,6 +472,18 @@ export class ProfileComponent implements OnInit {
         this.ticketsLoading.set(false);
       }
     });
+  }
+
+  protected ticketCategoryLabel(category: SupportTicketCategory): string {
+    return this.ticketCategoryLabels[category];
+  }
+
+  protected ticketPriorityLabel(priority: SupportTicketPriority): string {
+    return this.ticketPriorityLabels[priority];
+  }
+
+  protected ticketStatusLabel(status: SupportTicketStatus): string {
+    return this.ticketStatusLabels[status];
   }
 
   /**

@@ -1,7 +1,11 @@
 <div class="container-app checkout-page">
   <div class="checkout-header">
-    <h1>Checkout ({{ cartService.itemCount() }} items)</h1>
-    <span class="ssl-badge">Secure checkout</span>
+    <div>
+      <p class="checkout-kicker">Review and pay</p>
+      <h1>Checkout <span>({{ cartService.itemCount() }} {{ cartService.itemCount() === 1 ? 'item' : 'items' }})</span></h1>
+      <p class="checkout-intro">Confirm delivery, choose how to pay, and review the final total.</p>
+    </div>
+    <span class="ssl-badge"><span aria-hidden="true">✓</span> Secure checkout</span>
   </div>
 
   <div class="checkout-layout">
@@ -242,7 +246,7 @@
 
         <button
           type="button"
-          class="btn btn-yellow btn-pill full-btn"
+          class="btn btn-primary full-btn"
           [disabled]="!canPlaceOrder(cart)"
           (click)="placeOrderAndPay()">
           {{ processing() ? 'Processing…' : paymentMethod === 'COD' ? 'Place order' : 'Continue to secure payment' }}
@@ -266,7 +270,7 @@
       <div class="gw-header">
         <div>
           <h2 id="gw-title">{{ pay.razorpayCheckout ? 'Secure Razorpay Checkout' : (isDemoMode ? 'Demo Payment Gateway' : 'Secure Payment Verification') }}</h2>
-          <span class="gw-sub">Merchant: Amazon MVP Retail Pvt Ltd | TXN: {{ pay.transactionId }}</span>
+          <span class="gw-sub">Merchant: Marketlane Retail | TXN: {{ pay.transactionId }}</span>
         </div>
         <button type="button" class="gw-close" aria-label="Close gateway" [disabled]="processing()" (click)="closeGatewayModal()">×</button>
       </div>
@@ -339,25 +343,26 @@
         </button>
 
         @if (isDemoMode) {
-        <div class="qa-controls">
-          <span class="qa-label">QA / Demo Simulation Controls</span>
+        <details class="qa-controls">
+          <summary class="qa-label">Demo payment outcomes</summary>
+          <p>Choose a sample response for this test payment.</p>
           <div class="qa-buttons">
             <button
               type="button"
               class="btn btn-secondary"
               [disabled]="processing()"
               (click)="confirmGatewayPayment('SUCCESS')">
-              Simulate Instant Success
+              Approve test payment
             </button>
             <button
               type="button"
               class="btn btn-danger"
               [disabled]="processing()"
               (click)="confirmGatewayPayment('FAILED')">
-              Simulate Payment Fail
+              Decline test payment
             </button>
           </div>
-        </div>
+        </details>
         }
         }
         }

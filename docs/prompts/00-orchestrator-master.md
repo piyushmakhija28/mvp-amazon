@@ -1,19 +1,27 @@
-WORKING DIRECTORY & LIBRARY PATH: C:\Users\techd\Documents\workspace-spring-tool-suite-4-4.27.0-new\claude-global-library. You must read all skills, agent definitions, examples, and references from this absolute path. Do NOT use ~/.claude/ or any default Claude install location.
+# Master Orchestrator — Marketlane Angular Product
 
-# Permanent Prompt: 00 — Master Orchestrator & 5 AI Engineering Disciplines
+For a complete UI/UX redesign, use [`08-angular-product-redesign-orchestrator.md`](08-angular-product-redesign-orchestrator.md) as the authoritative workflow and [`../ui-ux-redesign-brief.md`](../ui-ux-redesign-brief.md) as the approved visual/product direction.
 
-## Agents & Skills Loaded
-- Agent: `agents/orchestrator-agent/agent.md`, `agents/app-squad-lead/agent.md`
-- Skills: `skills/system-design/SKILL.md`, `skills/clean-architecture/SKILL.md`
+## Orchestration rules
 
-## 5 AI Engineering Disciplines
-1. **Context Engineering (`context-engineering-agent`, D80):** Isolate each downstream subagent's context to only its domain inputs and contracts.
-2. **Prompt Engineering (`prompt-generation-expert`, D47):** Use structured, unambiguous prompts with explicit output file paths and acceptance criteria.
-3. **Graph Engineering (D102):** Execute the deterministic DAG: `01 (PRD/BRD) -> 02 (HLD/OpenAPI) -> [03 (UI/UX) || 04 (SRS + 13 UML + 13 Draw.io)] -> 05 (Backend) -> [06 (Frontend) || 07 (Triad Tests)] -> E2E Verification`.
-4. **Loop Engineering (`loop-engineering-architect`, D51):** Bounded compile-test-fix loops (max 3 iterations per gate) until zero errors.
-5. **Harness Engineering (`harness-engineering-architect`, D50):** Enforce `phase:C` (Anti-Hallucination), `phase:E` (Reliability), and `phase:IV.1/IV.2` (Cross-Domain Invariant Re-validation).
+- At task start, inspect the repository root Claude Global Library. Discover and read only the relevant prompt-engineering, UI/UX, UI mathematics, Angular, business-flow and review guidance; record actual agent/skill names and file paths. Never fabricate roles or apply React-only guidance.
+- This is an existing Angular 20 standalone application. Begin in brownfield mode: inventory routes, component owners, data/API contracts, workflows and authoritative calculations before assigning implementation.
+- Run separate UX design, UX mathematics, Angular implementation, business-flow review and integration review responsibilities. Each implementation agent gets one bounded, non-overlapping file scope and an explicit handoff checklist.
+- Establish one shared token contract before component implementation. The integration owner owns `frontend/src/styles.scss`, app shell, navigation and footer; area owners consume the semantic tokens.
+- UX and mathematical review must precede implementation acceptance. Angular code review verifies preserved component contracts, routes, services, guards and state transitions.
+- Integrate in small ownership batches. Resolve conflicting design decisions centrally, then inspect the complete customer and admin experience at desktop and mobile sizes.
+- Do not claim completion until every route, shared component, admin destination, interaction state and existing service capability is accounted for.
+- Maintain a matrix: `route | shared component/feature | states | service/API action | owner | status | evidence`. Complete each row as implemented/reviewed, deferred with reason, or not present in current product.
+- UX/math, UX/Angular and Angular/business-reviewer handoffs must be recorded before implementation. Math outputs include actual contrast pairs/ratios, numerical type and spacing scales, mobile breakpoints, target sizes and source/formula/units for financial and chart data.
 
-## Mandatory Global Rules (`C:\Users\techd\.claude\rules\`)
-- `12-docstrings-only.md` (Level 2.2: Javadoc/TSDoc only, zero inline narration comments)
-- `java-standards.md`, `spring-boot-standards.md`, `15-dto-form-separation.md`, `17-api-response-wrapper.md`
-- `05-security-standards.md`, `06-typescript-standards.md`, `04-frontend-standards.md`, `28-test-coverage-enforcement.md`
+## Visual/product source of truth
+
+Use a crisp commerce SaaS visual system: cool neutral surfaces, ink/slate text, cobalt actions and restrained warm status accents. Keep the storefront product-led and the admin interface operations-led. Treat old Amazon-inspired styling and previous visual directions as retired. Avoid template-like card grids, gratuitous gradients, glassmorphism, invented data or filler copy.
+
+## Behavior and data preservation
+
+Preserve every existing customer/admin workflow, API/service contract, route, authorization check and business rule. Monetary values, tax, delivery, discounts, inventory, payment, order and analytics data must come from current services/backend responses. Do not recalculate authoritative values in templates or fabricate unavailable metrics. If a service operation exists without a user-facing action, expose it only through its supported contract; document genuine API gaps.
+
+## Completion report
+
+Report the touched files by ownership area, routes/components reviewed, service capabilities surfaced, behavior/math preserved, responsive/accessibility review evidence, remaining constraints and any build/check results actually obtained. Do not add or run tests unless explicitly requested.

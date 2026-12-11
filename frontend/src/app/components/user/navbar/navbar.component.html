@@ -2,7 +2,7 @@
 
 <header class="site-header">
   @if (!isAdminRoute()) {
-    <div class="announcement-bar">Free standard delivery on orders above ₹499 <span aria-hidden="true">·</span> Secure checkout</div>
+    <div class="announcement-bar">Free standard delivery on orders above ₹499</div>
   }
   <div class="nav-primary">
     <div class="container-app nav-primary-inner">
@@ -16,13 +16,13 @@
         <div class="search-wrap">
           <form class="search-bar" role="search" (ngSubmit)="onSearchSubmit()">
             <label for="nav-search-input" class="sr-only">Search products</label>
-            <input id="nav-search-input" type="search" class="search-input" placeholder="Search products, brands and more" [(ngModel)]="searchQuery" (ngModelChange)="onSearchInput($event)" (keydown.escape)="closeSuggestions()" name="q" autocomplete="off" [attr.aria-expanded]="suggestionsOpen() && suggestions().length > 0" aria-controls="nav-search-suggestions" aria-autocomplete="list" />
+            <input id="nav-search-input" type="search" class="search-input" placeholder="Search products, brands and more" [(ngModel)]="searchQuery" (ngModelChange)="onSearchInput($event)" (keydown)="onSearchKeydown($event)" name="q" autocomplete="off" [attr.aria-expanded]="suggestionsOpen() && suggestions().length > 0" [attr.aria-activedescendant]="activeSuggestionOptionId()" aria-controls="nav-search-suggestions" aria-autocomplete="list" />
             <button type="submit" class="search-submit" aria-label="Search products"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.2 4.2"></path></svg></button>
           </form>
           @if (suggestionsOpen() && suggestions().length) {
             <div class="search-suggestions" id="nav-search-suggestions" role="listbox" aria-label="Product suggestions">
-              @for (product of suggestions(); track product.id) {
-                <button type="button" class="suggestion-option" role="option" (click)="openSuggestedProduct(product.id)">
+              @for (product of suggestions(); track product.id; let index = $index) {
+                <button type="button" class="suggestion-option" role="option" [id]="'nav-search-option-' + product.id" [attr.aria-selected]="activeSuggestionIndex() === index" [class.is-active]="activeSuggestionIndex() === index" (click)="openSuggestedProduct(product.id)">
                   @if (product.imageUrl) { <img [src]="product.imageUrl" [alt]="''" loading="lazy" /> } @else { <span class="suggestion-fallback" aria-hidden="true">◇</span> }
                   <span class="suggestion-copy"><strong>{{ product.title }}</strong><small>{{ product.brand || product.categoryName || 'Shop product' }}</small></span>
                   <span class="suggestion-price">{{ product.price | currency:'INR':'symbol':'1.0-0' }}</span>
@@ -56,18 +56,6 @@
     </div>
   </div>
 
-  @if (!isAdminRoute() && categories().length) {
-    <nav class="category-nav" aria-label="Shop departments">
-      <div class="container-app category-nav-inner">
-        @for (cat of categories(); track cat.id) {
-          <div class="category-nav-item">
-            <a [routerLink]="['/']" [queryParams]="{ categoryId: cat.id }">{{ cat.name }}</a>
-            <div class="category-preview"><strong>{{ cat.name }}</strong><span>{{ cat.productCount }} {{ cat.productCount === 1 ? 'product' : 'products' }} available</span><a [routerLink]="['/']" [queryParams]="{ categoryId: cat.id }">Explore collection <span aria-hidden="true">→</span></a></div>
-          </div>
-        }
-      </div>
-    </nav>
-  }
 </header>
 
 @if (cartDrawerOpen()) {

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 /**
- * Amazon-inspired multi-column dark footer with back-to-top anchor and storefront links.
+ * Shared storefront footer with account, shopping and payment navigation.
  */
 @Component({
   selector: 'app-footer',

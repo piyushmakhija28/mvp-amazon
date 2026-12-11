@@ -113,7 +113,7 @@
 
         <button
           type="button"
-          class="btn btn-yellow btn-pill full-btn"
+          class="btn btn-primary full-btn"
           [disabled]="prod.availableStockQuantity <= 0 || addingToCart()"
           [attr.aria-busy]="addingToCart()"
           (click)="addToCart(false)">
@@ -122,7 +122,7 @@
 
         <button
           type="button"
-          class="btn btn-buy-now btn-pill full-btn"
+          class="btn btn-secondary full-btn"
           [disabled]="prod.availableStockQuantity <= 0 || addingToCart()"
           [attr.aria-busy]="addingToCart()"
           (click)="addToCart(true)">

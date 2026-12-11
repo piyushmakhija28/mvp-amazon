@@ -1,7 +1,16 @@
 <div class="container-app cart-page">
   <div class="cart-layout">
     <section class="card cart-items-panel" aria-label="Shopping cart items">
-      <h1>Shopping Cart</h1>
+      <header class="cart-heading">
+        <div>
+          <p class="cart-kicker">YOUR BAG</p>
+          <h1>Shopping cart</h1>
+          <p class="cart-intro">Review your picks and make any last changes.</p>
+        </div>
+        @if (cartService.cart(); as cart) {
+          <span class="cart-count">{{ cart.totalItems }} {{ cart.totalItems === 1 ? 'item' : 'items' }}</span>
+        }
+      </header>
 
       @if (cartService.cart(); as cart) {
         @if (cart.items.length === 0) {
@@ -15,7 +24,7 @@
             </span>
             <h2>Your cart is empty</h2>
             <p>Find something you love and it will be waiting here.</p>
-            <a routerLink="/" class="btn btn-yellow btn-pill">Continue shopping</a>
+            <a routerLink="/" class="btn btn-primary">Continue shopping</a>
           </div>
         } @else {
           <div class="cart-list">
@@ -121,7 +130,7 @@
 
         <button
           type="button"
-          class="btn btn-yellow btn-pill full-btn"
+          class="btn btn-primary full-btn"
           [disabled]="cart.items.length === 0 || cartHasUnavailableItems(cart.items) || cartService.cartLoading()"
           (click)="proceedToCheckout()">
           Proceed to Checkout
@@ -169,7 +178,7 @@
             <div class="w-actions">
               <button
                 type="button"
-                class="btn btn-yellow btn-pill"
+                class="btn btn-primary"
                 [disabled]="w.product.availableStockQuantity <= 0 || isWishlistItemBusy(w.product.id)"
                 (click)="moveToCart(w.product.id)">
                 {{ isWishlistItemBusy(w.product.id) ? 'Moving…' : 'Move to cart' }}

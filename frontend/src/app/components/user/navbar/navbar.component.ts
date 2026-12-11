@@ -39,6 +39,7 @@ export class NavbarComponent implements OnInit {
   protected readonly categories = signal<readonly CategoryDto[]>([]);
   protected readonly suggestions = signal<readonly ProductSummaryDto[]>([]);
   protected readonly suggestionsOpen = signal(false);
+  protected readonly activeSuggestionIndex = signal(-1);
   private readonly searchInput$ = new Subject<string>();
   protected readonly isAdminRoute = signal(this.router.url.startsWith('/admin'));
   protected readonly cartDrawerOpen = signal(false);
@@ -85,7 +86,10 @@ export class NavbarComponent implements OnInit {
       distinctUntilChanged(),
       switchMap((query) => query.length < 2 ? of([]) : this.productService.suggestProducts(query).pipe(catchError(() => of([])))),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe((matches) => this.suggestions.set(matches));
+    ).subscribe((matches) => {
+      this.suggestions.set(matches);
+      this.activeSuggestionIndex.set(-1);
+    });
 
     if (!this.isAdminRoute()) {
       this.productService.listCategories().subscribe({
@@ -104,6 +108,11 @@ export class NavbarComponent implements OnInit {
    * Navigates to the catalog view using the entered search keyword and selected category.
    */
   protected onSearchSubmit(): void {
+    const activeSuggestion = this.suggestions()[this.activeSuggestionIndex()];
+    if (this.suggestionsOpen() && activeSuggestion) {
+      this.openSuggestedProduct(activeSuggestion.id);
+      return;
+    }
     const queryParams: Record<string, string | number> = {};
     const trimmed = this.searchQuery.trim();
     if (trimmed) {
@@ -119,15 +128,48 @@ export class NavbarComponent implements OnInit {
   protected onSearchInput(value: string): void {
     this.searchQuery = value;
     this.suggestionsOpen.set(value.trim().length >= 2);
+    this.activeSuggestionIndex.set(-1);
     this.searchInput$.next(value.trim());
+  }
+
+  protected onSearchKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.closeSuggestions();
+      return;
+    }
+
+    const results = this.suggestions();
+    if (!this.suggestionsOpen() || results.length === 0) return;
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const current = this.activeSuggestionIndex();
+      const next = current < 0
+        ? (step > 0 ? 0 : results.length - 1)
+        : Math.max(0, Math.min(results.length - 1, current + step));
+      this.activeSuggestionIndex.set(next);
+    } else if (event.key === 'Enter' && this.activeSuggestionIndex() >= 0) {
+      event.preventDefault();
+      this.openSuggestedProduct(results[this.activeSuggestionIndex()].id);
+    }
+  }
+
+  protected activeSuggestionOptionId(): string | null {
+    const product = this.suggestions()[this.activeSuggestionIndex()];
+    return this.suggestionsOpen() && product ? `nav-search-option-${product.id}` : null;
   }
 
   protected openSuggestedProduct(productId: number): void {
     this.suggestionsOpen.set(false);
+    this.activeSuggestionIndex.set(-1);
     void this.router.navigate(['/products', productId]);
   }
 
-  protected closeSuggestions(): void { this.suggestionsOpen.set(false); }
+  protected closeSuggestions(): void {
+    this.suggestionsOpen.set(false);
+    this.activeSuggestionIndex.set(-1);
+  }
 
   protected openCartDrawer(): void {
     if (this.isAdminRoute()) return;

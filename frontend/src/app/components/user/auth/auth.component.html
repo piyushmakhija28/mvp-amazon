@@ -1,4 +1,14 @@
-<div class="auth-page container-app">
+<section class="auth-page container-app" aria-label="Account access">
+  <aside class="auth-aside" aria-label="Marketlane account benefits">
+    <p class="auth-aside-label">Marketlane account</p>
+    <h1>Your shopping, in one place.</h1>
+    <p>Keep orders, delivery details, and invoices together so the next step is always clear.</p>
+    <ul>
+      <li>See order progress and payment status</li>
+      <li>Keep delivery addresses ready for checkout</li>
+      <li>Find GST invoices when you need them</li>
+    </ul>
+  </aside>
   <div class="auth-card card">
     <div class="auth-tabs" role="tablist" aria-label="Account access">
       <button
@@ -31,7 +41,7 @@
 
     @if (mode() === 'login') {
       <form id="login-panel" role="tabpanel" tabindex="0" (ngSubmit)="submitLogin()" aria-labelledby="login-title">
-        <h1 id="login-title">Sign in to Marketlane</h1>
+        <h2 id="login-title">Sign in to Marketlane</h2>
 
         @if (showDemoAccounts) { <div class="demo-bar" aria-label="Development demo accounts">
           <span class="demo-label">Quick Demo Fill:</span>
@@ -74,13 +84,13 @@
           </button>
         </div>
 
-        <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
+        <button type="submit" class="btn btn-primary full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
           {{ loading() ? 'Signing in...' : 'Continue' }}
         </button>
       </form>
     } @else if (mode() === 'signup') {
       <form id="signup-panel" role="tabpanel" tabindex="0" (ngSubmit)="submitSignUp()" aria-labelledby="signup-title">
-        <h1 id="signup-title">Create your account</h1>
+        <h2 id="signup-title">Create your account</h2>
         @if (errorMessage() && !challenge()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
 
         <div class="form-field">
@@ -149,13 +159,13 @@
           </label>
         </div>
 
-        <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
+        <button type="submit" class="btn btn-primary full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
           {{ loading() ? 'Creating Account...' : 'Create your Marketlane account' }}
         </button>
       </form>
     } @else if (mode() === 'forgot') {
       <form id="forgot-panel" (ngSubmit)="submitForgotPassword()" aria-labelledby="forgot-title">
-        <h1 id="forgot-title">Reset your password</h1>
+        <h2 id="forgot-title">Reset your password</h2>
         <p class="auth-subcopy">Enter your account email and we will send a single-use reset token if the account is active.</p>
         @if (errorMessage()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
         @if (forgotSuccessMessage()) { <div class="alert-success" role="status">{{ forgotSuccessMessage() }}</div> }
@@ -173,7 +183,7 @@
             required />
         </div>
 
-        <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
+        <button type="submit" class="btn btn-primary full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
           {{ loading() ? 'Sending...' : 'Send reset instructions' }}
         </button>
 
@@ -188,7 +198,7 @@
       </form>
     } @else {
       <form id="reset-panel" (ngSubmit)="submitResetPassword()" aria-labelledby="reset-title">
-        <h1 id="reset-title">Choose a new password</h1>
+        <h2 id="reset-title">Choose a new password</h2>
         <p class="auth-subcopy">Paste the single-use reset token and enter a new password.</p>
         @if (errorMessage()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
 
@@ -231,7 +241,7 @@
             required />
         </div>
 
-        <button type="submit" class="btn btn-yellow btn-pill full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
+        <button type="submit" class="btn btn-primary full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
           {{ loading() ? 'Updating password...' : 'Update password' }}
         </button>
 
@@ -243,7 +253,7 @@
       </form>
     }
   </div>
-</div>
+</section>
 
 @if (challenge(); as activeChallenge) {
   <div class="modal-backdrop" role="presentation">

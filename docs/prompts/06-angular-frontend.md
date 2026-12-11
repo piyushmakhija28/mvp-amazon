@@ -1,23 +1,23 @@
-﻿WORKING DIRECTORY & LIBRARY PATH: C:\Users\techd\Documents\workspace-spring-tool-suite-4-4.27.0-new\claude-global-library. You must read all skills, agent definitions, examples, and references from this absolute path. Do NOT use ~/.claude/ or any default Claude install location.
+# Angular Frontend Implementation — Marketlane
 
-# Permanent Prompt: 06 â€” Angular 20.3+ Frontend Engineer
+Follow the full brownfield workflow in [`08-angular-product-redesign-orchestrator.md`](08-angular-product-redesign-orchestrator.md). Implement only after UX and UX mathematics review have approved the shared design decisions for the assigned scope.
 
-## Agents & Skills Loaded
-- Agents: `agents/angular-engineer/agent.md`, `agents/ui-ux-designer/agent.md`
-- Skills: `skills/angular-core/SKILL.md`, `skills/typescript-design-patterns-core/SKILL.md`, `skills/frontend-codegen-core/SKILL.md`
+## Stack and boundaries
 
-## Mandatory Rules (`C:\Users\techd\.claude\rules\`)
-- `12-docstrings-only.md` (TSDoc on all exported classes/interfaces/methods; ZERO inline narration comments)
-- `06-typescript-standards.md` (`"strict": true`, zero `any`, `interface` for models)
-- `04-frontend-standards.md` & `34-frontend-package-structure.md` (Feature-based `core/`, `shared/`, `features/` structure)
+- Angular 20 standalone SPA, strict TypeScript, Signals and existing RxJS/service patterns.
+- Keep existing routes, component inputs/outputs, service/API contracts, role guards, authentication and workflow behavior.
+- Shared token/global styles, app shell, navigation and footer belong to the integration owner. Feature owners consume semantic tokens.
+- Do not change backend/API behavior or add dependencies for this visual redesign.
+- Expose an operation missing from the UI only when its current service/API contract supports it. Do not create new routes or imply features absent from the running product; record unsupported gaps in the redesign matrix.
 
-## Mission
-Implement the complete `frontend/` Angular 20.3+ Standalone SPA with Signals consuming `http://localhost:8080/api/v1/**`:
-- Amazon Header (Search bar, Category dropdown, Cart badge, Wishlist, Account, Admin)
-- Home & Catalog (Hero, Category strips, Search/Filter/Sort)
-- Product Detail (Gallery, Specs, Reviews, Add to Cart/Wishlist)
-- Auth (Login, Sign Up, Simulated 2FA/OTP modal)
-- Cart & Wishlist (Qty controls, Save for Later / Move to Cart)
-- Checkout & Realistic Payment Gateway UI (Address selector + Card/UPI/NetBanking/COD tabs + Simulated OTP/Success/Fail)
-- Orders & Downloadable GST PDF Invoice
-- Admin Dashboard (Product CRUD, Order Status Management)
+## Required scope
+
+Implement all assigned states and layouts, including responsive navigation/forms/tables, loading, empty, failure/retry, validation, disabled/busy, success and focus behavior. Preserve source-of-truth values from APIs and services. Do not compute order totals, tax, shipping, discount, payment status or analytics in templates; do not invent unsupported numbers or product claims.
+
+Use semantic HTML, accessible names, keyboard-operable controls, visible focus, useful alt text and reduced-motion support. Avoid AI-template styling, old Amazon-inspired elements, decorative gradients and placeholder copy.
+
+Before coding, agree with UX on component ownership, states, responsive rules and token names. Agree with the business reviewer on data sources and formulas. Update the shared matrix row for each assigned component and include the exact file list in the handoff.
+
+## Handoff
+
+List every changed file and summarize behavior preserved, state coverage, responsive/accessibility decisions and any unresolved service/API limitation. Do not run tests unless explicitly requested; report any build/check result only if actually obtained.

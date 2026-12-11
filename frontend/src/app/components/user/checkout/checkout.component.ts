@@ -589,7 +589,7 @@ export class CheckoutComponent implements OnInit {
       key: checkout.keyId,
       amount: checkout.amount,
       currency: checkout.currency,
-      name: checkout.merchantName || 'Amazon MVP',
+      name: checkout.merchantName || 'Marketlane Retail',
       description: checkout.description,
       order_id: checkout.orderId,
       method: this.paymentMethod === 'CARD' ? 'card'

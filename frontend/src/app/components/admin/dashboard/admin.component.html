@@ -86,6 +86,30 @@
           <article class="kpi-card"><span class="kpi-label">{{ analytics() ? 'Active customers' : 'User accounts' }}</span><strong class="kpi-value tabular-nums">{{ analytics()?.activeCustomers?.current ?? kpi.totalUsers }}</strong>@if (analytics(); as data) { @if (data.activeCustomers.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.activeCustomers.changePercent < 0">{{ data.activeCustomers.changePercent > 0 ? '+' : '' }}{{ data.activeCustomers.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">No comparable baseline</span> } } @else { <span class="kpi-note">All user accounts</span> }</article>
         </section>
 
+        <section class="attention-panel" aria-labelledby="attention-title">
+          <div class="attention-heading"><div><h2 id="attention-title">Needs attention</h2><p>Review items from current store data.</p></div><span class="attention-source">Store-wide</span></div>
+          @if (kpi.lowStockProducts > 0 || kpi.pendingOrders > 0) {
+            <div class="attention-items">
+              @if (kpi.lowStockProducts > 0) {
+                <button type="button" class="attention-item" (click)="openSection('products')">
+                  <span class="attention-indicator attention-warning" aria-hidden="true"></span><span class="attention-copy"><strong>Low stock</strong><small>{{ kpi.lowStockProducts }} {{ kpi.lowStockProducts === 1 ? 'product needs' : 'products need' }} an inventory review.</small></span><span class="attention-link">Review inventory</span>
+                </button>
+              }
+              @if (kpi.pendingOrders > 0) {
+                <button type="button" class="attention-item" (click)="openSection('orders')">
+                  <span class="attention-indicator attention-info" aria-hidden="true"></span><span class="attention-copy"><strong>Pending orders</strong><small>{{ kpi.pendingOrders }} {{ kpi.pendingOrders === 1 ? 'order is' : 'orders are' }} still in progress.</small></span><span class="attention-link">Open orders</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="attention-clear">No low-stock products or pending orders are reported. Returns and support queues can be reviewed below; this overview does not have aggregate counts for those queues.</p>
+          }
+          <div class="attention-items">
+            <button type="button" class="attention-item" (click)="openReturnsTab()"><span class="attention-indicator attention-info" aria-hidden="true"></span><span class="attention-copy"><strong>Returns queue</strong><small>Review the current return and refund workload.</small></span><span class="attention-link">Open returns</span></button>
+            <button type="button" class="attention-item" (click)="openTicketsTab()"><span class="attention-indicator attention-info" aria-hidden="true"></span><span class="attention-copy"><strong>Support queue</strong><small>Review customer conversations and requests.</small></span><span class="attention-link">Open tickets</span></button>
+          </div>
+        </section>
+
         <div class="analytics-toolbar" aria-label="Analytics period">
           <label for="admin-analytics-range">Reporting period</label>
           <select id="admin-analytics-range" [ngModel]="analyticsRange()" (ngModelChange)="setAnalyticsRange($event)">
@@ -103,7 +127,7 @@
               @if (data.series.length > 0) {
                 <div class="series-chart" role="img" [attr.aria-label]="'Captured revenue series for ' + data.range + ', values scaled to period revenue'">
                   @for (point of data.series; track point.bucketStart) {
-                    <div class="series-column"><span class="series-bar" [style.height.%]="data.revenue.current > 0 ? point.capturedRevenue / data.revenue.current * 100 : 0"></span><span class="series-label">{{ point.label }}</span></div>
+                    <div class="series-column"><span class="series-bar" [style.height.%]="revenueBarHeight(point.capturedRevenue, data.revenue.current)"></span><span class="series-label">{{ point.label }}</span></div>
                   }
                 </div>
                 <table class="sr-only"><caption>Captured revenue by period</caption><thead><tr><th>Period</th><th>Captured revenue</th><th>Orders</th></tr></thead><tbody>@for (point of data.series; track point.bucketStart) { <tr><td>{{ point.label }}</td><td>{{ point.capturedRevenue | currency: 'INR' }}</td><td>{{ point.orders }}</td></tr> }</tbody></table>
@@ -524,7 +548,7 @@
         </div>
         @if (showCouponForm()) {
           <form class="product-form" (ngSubmit)="saveCoupon()">
-            <h3>Create Coupon</h3>
+            <h3>{{ editingCouponId() === null ? 'Create coupon' : 'Edit coupon' }}</h3>
             <div class="grid-3">
               <div class="form-field"><label for="cpn-code">Coupon Code</label><input id="cpn-code" name="cpnCode" [(ngModel)]="couponForm.code" required /></div>
               <div class="form-field"><label for="cpn-type">Discount Type</label><select id="cpn-type" name="cpnType" [(ngModel)]="couponForm.discountType"><option value="PERCENTAGE">PERCENTAGE</option><option value="FIXED">FIXED</option></select></div>
@@ -540,9 +564,12 @@
               <div class="form-field"><label for="cpn-from">Valid From</label><input id="cpn-from" name="cpnFrom" type="datetime-local" [(ngModel)]="couponForm.validFrom" required /></div>
               <div class="form-field"><label for="cpn-until">Valid Until</label><input id="cpn-until" name="cpnUntil" type="datetime-local" [(ngModel)]="couponForm.validUntil" required /></div>
             </div>
+            @if (editingCouponId() !== null) {
+              <label class="coupon-active-toggle"><input name="cpnActive" type="checkbox" [(ngModel)]="couponForm.active" /> Coupon is active</label>
+            }
             <div class="form-actions">
-              <button type="submit" class="btn btn-primary">Save coupon</button>
-              <button type="button" class="btn btn-secondary" (click)="showCouponForm.set(false)">Cancel</button>
+              <button type="submit" class="btn btn-primary">{{ editingCouponId() === null ? 'Create coupon' : 'Save changes' }}</button>
+              <button type="button" class="btn btn-secondary" (click)="cancelCouponForm()">Cancel</button>
             </div>
           </form>
         }
@@ -552,6 +579,10 @@
             <tbody>
               @if (couponsLoading()) {
                 <tr><td colspan="6" role="status">Loading coupons…</td></tr>
+              } @else if (couponsError()) {
+                <tr><td colspan="6"><div class="refresh-alert" role="alert"><span>{{ couponsError() }}</span><button type="button" class="btn btn-secondary" (click)="loadCoupons()">Retry</button></div></td></tr>
+              } @else if (coupons().length === 0) {
+                <tr><td colspan="6">No coupons found.</td></tr>
               } @else { @for (cpn of coupons(); track cpn.id) {
                 <tr>
                   <td><strong>{{ cpn.code }}</strong><br /><small class="muted-text">{{ cpn.description }}</small></td>
@@ -559,7 +590,8 @@
                   <td>{{ cpn.minOrderSubtotal | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
                   <td>{{ cpn.usedCount }} / {{ cpn.usageLimit ?? '∞' }}</td>
                   <td><span class="badge" [class.badge-info]="cpn.active">{{ cpn.active ? 'Active' : 'Inactive' }}</span></td>
-                  <td>
+                  <td class="actions-cell">
+                    <button type="button" class="btn btn-secondary" (click)="openEditCouponForm(cpn)">Edit</button>
                     @if (cpn.active) {
                       <button type="button" class="btn btn-danger" (click)="deactivateCoupon(cpn.id)">Deactivate</button>
                     }
@@ -569,6 +601,9 @@
             </tbody>
           </table>
         </div>
+        @if (!couponsLoading() && !couponsError() && couponTotalPages() > 0) {
+          <nav class="pagination" aria-label="Coupon pages"><span>Showing {{ couponPage() * pageSize + 1 }}–{{ couponPage() * pageSize + coupons().length }} of {{ couponTotalElements() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="couponPage() === 0" (click)="changeCouponPage(couponPage() - 1)">Previous</button><span>Page {{ couponPage() + 1 }} of {{ couponTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="couponPage() + 1 >= couponTotalPages()" (click)="changeCouponPage(couponPage() + 1)">Next</button></div></nav>
+        }
       }
     </section>
 
@@ -577,7 +612,7 @@
         <div class="panel-header">
           <div><p class="section-kicker">POST-DELIVERY</p><h2>Returns &amp; refunds</h2></div>
           <label class="inline-filter">Filter:
-            <select [(ngModel)]="returnStatusFilter" (ngModelChange)="loadReturns()">
+            <select [ngModel]="returnStatusFilter" (ngModelChange)="updateReturnFilter($event)">
               <option value="">All statuses</option>
               <option value="REQUESTED">REQUESTED</option>
               <option value="APPROVED">APPROVED</option>
@@ -595,6 +630,8 @@
             <tbody>
               @if (returnsLoading()) {
                 <tr><td colspan="7" role="status">Loading return requests…</td></tr>
+              } @else if (returnsError()) {
+                <tr><td colspan="7"><div class="refresh-alert" role="alert"><span>{{ returnsError() }}</span><button type="button" class="btn btn-secondary" (click)="loadReturns()">Retry</button></div></td></tr>
               } @else if (returns().length === 0) {
                 <tr><td colspan="7">No return requests found.</td></tr>
               } @else { @for (ret of returns(); track ret.id) {
@@ -624,6 +661,9 @@
             </tbody>
           </table>
         </div>
+        @if (!returnsLoading() && !returnsError() && returnTotalPages() > 0) {
+          <nav class="pagination" aria-label="Return request pages"><span>Showing {{ returnPage() * pageSize + 1 }}–{{ returnPage() * pageSize + returns().length }} of {{ returnTotalElements() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="returnPage() === 0" (click)="changeReturnPage(returnPage() - 1)">Previous</button><span>Page {{ returnPage() + 1 }} of {{ returnTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="returnPage() + 1 >= returnTotalPages()" (click)="changeReturnPage(returnPage() + 1)">Next</button></div></nav>
+        }
       }
     </section>
 
@@ -632,7 +672,7 @@
         <div class="panel-header">
           <div><p class="section-kicker">STOCK GOVERNANCE</p><h2>Inventory audit ledger</h2></div>
           <label class="inline-filter">Filter by product:
-            <select [(ngModel)]="inventoryProductFilter" (ngModelChange)="loadInventoryAdjustments()">
+            <select [ngModel]="inventoryProductFilter" (ngModelChange)="updateInventoryFilter($event)">
               <option value="">All products</option>
               @for (item of products(); track item.id) {
                 <option [value]="item.id">{{ item.sku }} — {{ item.title }}</option>
@@ -675,6 +715,8 @@
             <tbody>
               @if (inventoryAdjustmentsLoading()) {
                 <tr><td colspan="7" role="status">Loading inventory audit ledger…</td></tr>
+              } @else if (inventoryAdjustmentsError()) {
+                <tr><td colspan="7"><div class="refresh-alert" role="alert"><span>{{ inventoryAdjustmentsError() }}</span><button type="button" class="btn btn-secondary" (click)="loadInventoryAdjustments()">Retry</button></div></td></tr>
               } @else if (inventoryAdjustments().length === 0) {
                 <tr><td colspan="7">No inventory adjustments recorded yet.</td></tr>
               } @else { @for (entry of inventoryAdjustments(); track entry.id) {
@@ -691,6 +733,9 @@
             </tbody>
           </table>
         </div>
+        @if (!inventoryAdjustmentsLoading() && !inventoryAdjustmentsError() && inventoryTotalPages() > 0) {
+          <nav class="pagination" aria-label="Inventory audit pages"><span>Showing {{ inventoryPage() * pageSize + 1 }}–{{ inventoryPage() * pageSize + inventoryAdjustments().length }} of {{ inventoryTotalElements() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="inventoryPage() === 0" (click)="changeInventoryPage(inventoryPage() - 1)">Previous</button><span>Page {{ inventoryPage() + 1 }} of {{ inventoryTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="inventoryPage() + 1 >= inventoryTotalPages()" (click)="changeInventoryPage(inventoryPage() + 1)">Next</button></div></nav>
+        }
       }
     </section>
 
@@ -699,7 +744,7 @@
         <div class="panel-header">
           <div><p class="section-kicker">TRUST &amp; SAFETY</p><h2>Customer review moderation</h2></div>
           <label class="inline-filter">Visibility:
-            <select [(ngModel)]="reviewHiddenFilter" (ngModelChange)="loadAdminReviews()">
+            <select [ngModel]="reviewHiddenFilter" (ngModelChange)="updateReviewFilter($event)">
               <option value="all">All reviews</option>
               <option value="visible">Visible only</option>
               <option value="hidden">Hidden only</option>
@@ -712,6 +757,8 @@
             <tbody>
               @if (adminReviewsLoading()) {
                 <tr><td colspan="6" role="status">Loading customer reviews…</td></tr>
+              } @else if (adminReviewsError()) {
+                <tr><td colspan="6"><div class="refresh-alert" role="alert"><span>{{ adminReviewsError() }}</span><button type="button" class="btn btn-secondary" (click)="loadAdminReviews()">Retry</button></div></td></tr>
               } @else if (adminReviews().length === 0) {
                 <tr><td colspan="6">No customer reviews match the current filter.</td></tr>
               } @else { @for (rev of adminReviews(); track rev.id) {
@@ -743,6 +790,9 @@
             </tbody>
           </table>
         </div>
+        @if (!adminReviewsLoading() && !adminReviewsError() && reviewTotalPages() > 0) {
+          <nav class="pagination" aria-label="Customer review pages"><span>Showing {{ reviewPage() * pageSize + 1 }}–{{ reviewPage() * pageSize + adminReviews().length }} of {{ reviewTotalElements() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="reviewPage() === 0" (click)="changeReviewPage(reviewPage() - 1)">Previous</button><span>Page {{ reviewPage() + 1 }} of {{ reviewTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="reviewPage() + 1 >= reviewTotalPages()" (click)="changeReviewPage(reviewPage() + 1)">Next</button></div></nav>
+        }
       }
     </section>
 
@@ -752,7 +802,7 @@
           <div><p class="section-kicker">CUSTOMER CARE</p><h2>Support tickets</h2></div>
           <div class="workspace-header-actions">
             <label class="inline-filter">Status:
-              <select [(ngModel)]="ticketStatusFilter" (ngModelChange)="loadAdminTickets()">
+              <select [ngModel]="ticketStatusFilter" (ngModelChange)="updateTicketStatusFilter($event)">
                 <option value="">All</option>
                 <option value="OPEN">OPEN</option>
                 <option value="IN_PROGRESS">IN_PROGRESS</option>
@@ -762,7 +812,7 @@
               </select>
             </label>
             <label class="inline-filter">Priority:
-              <select [(ngModel)]="ticketPriorityFilter" (ngModelChange)="loadAdminTickets()">
+              <select [ngModel]="ticketPriorityFilter" (ngModelChange)="updateTicketPriorityFilter($event)">
                 <option value="">All</option>
                 <option value="LOW">LOW</option>
                 <option value="MEDIUM">MEDIUM</option>
@@ -779,6 +829,8 @@
             <tbody>
               @if (adminTicketsLoading()) {
                 <tr><td colspan="6" role="status">Loading support tickets…</td></tr>
+              } @else if (adminTicketsError()) {
+                <tr><td colspan="6"><div class="refresh-alert" role="alert"><span>{{ adminTicketsError() }}</span><button type="button" class="btn btn-secondary" (click)="loadAdminTickets()">Retry</button></div></td></tr>
               } @else if (adminTickets().length === 0) {
                 <tr><td colspan="6">No support tickets match the active filters.</td></tr>
               } @else { @for (tkt of adminTickets(); track tkt.id) {
@@ -795,6 +847,12 @@
           </table>
         </div>
 
+        @if (!adminTicketsLoading() && !adminTicketsError() && ticketTotalPages() > 0) {
+          <nav class="pagination" aria-label="Support ticket pages"><span>Showing {{ ticketPage() * pageSize + 1 }}–{{ ticketPage() * pageSize + adminTickets().length }} of {{ ticketTotalElements() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="ticketPage() === 0" (click)="changeTicketPage(ticketPage() - 1)">Previous</button><span>Page {{ ticketPage() + 1 }} of {{ ticketTotalPages() }}</span><button type="button" class="btn btn-secondary" [disabled]="ticketPage() + 1 >= ticketTotalPages()" (click)="changeTicketPage(ticketPage() + 1)">Next</button></div></nav>
+        }
+
+        @if (selectedAdminTicketLoading()) { <p class="refresh-status" role="status">Loading selected ticket…</p> }
+        @if (selectedAdminTicketError()) { <div class="refresh-alert" role="alert"><span>{{ selectedAdminTicketError() }}</span><button type="button" class="btn btn-secondary" (click)="retrySelectedAdminTicket()">Retry</button></div> }
         @if (selectedAdminTicket(); as activeTicket) {
           <div class="product-form" aria-label="Selected support ticket triage">
             <h3>{{ activeTicket.ticketNumber }} — {{ activeTicket.subject }}</h3>

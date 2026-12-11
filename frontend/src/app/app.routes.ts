@@ -3,7 +3,7 @@ import { adminGuard } from './guards/admin.guard';
 import { authGuard } from './guards/auth.guard';
 
 /**
- * Lazy-loaded application routes for the Amazon MVP storefront and admin portal.
+ * Lazy-loaded routes for the Marketlane storefront and operations workspace.
  */
 export const routes: Routes = [
   {

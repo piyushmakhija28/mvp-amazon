@@ -1,6 +1,6 @@
 <div class="container-app orders-page">
   <header class="orders-heading">
-    <div><p class="orders-eyebrow">YOUR ACCOUNT</p><h1>Your orders</h1><p>Track deliveries, review order details, and download invoices.</p></div>
+    <div><p class="orders-eyebrow">Your account</p><h1>Your orders</h1><p>Track deliveries, review order details, and download invoices.</p></div>
     @if (pageInfo(); as page) { <span class="orders-count">{{ page.totalElements }} {{ page.totalElements === 1 ? 'order' : 'orders' }}</span> }
   </header>
 
@@ -13,7 +13,7 @@
       <span class="empty-order-icon" aria-hidden="true">▤</span>
       <h2>Your orders will show up here</h2>
       <p>Once you place an order, you can track its progress and find its invoice here.</p>
-      <a routerLink="/" class="btn btn-yellow btn-pill">Start Shopping</a>
+      <a routerLink="/" class="btn btn-primary">Browse the collection</a>
     </section>
   } @else {
     <div class="orders-layout">
@@ -52,7 +52,7 @@
         <section class="card order-detail" aria-labelledby="order-detail-title" aria-live="polite">
           <div class="detail-head">
             <div>
-              <p class="detail-eyebrow">ORDER DETAILS</p><h2 id="order-detail-title">Order {{ order.orderNumber }}</h2>
+              <p class="detail-eyebrow">Order details</p><h2 id="order-detail-title">Order {{ order.orderNumber }}</h2>
               <span class="muted-text">Placed on {{ order.createdAt | date: 'medium' }}</span>
             </div>
 

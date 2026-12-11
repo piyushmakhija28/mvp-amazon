@@ -96,15 +96,28 @@ export class AdminComponent implements OnInit {
 
   protected readonly coupons = signal<readonly CouponDto[]>([]);
   protected readonly couponsLoading = signal(false);
+  protected readonly couponsError = signal<string | null>(null);
+  protected readonly couponPage = signal(0);
+  protected readonly couponTotalElements = signal(0);
+  protected readonly couponTotalPages = signal(0);
   protected readonly showCouponForm = signal(false);
+  protected readonly editingCouponId = signal<number | null>(null);
   protected couponForm: CouponForm = this.emptyCouponForm();
 
   protected readonly returns = signal<readonly ReturnRequestDto[]>([]);
   protected readonly returnsLoading = signal(false);
+  protected readonly returnsError = signal<string | null>(null);
+  protected readonly returnPage = signal(0);
+  protected readonly returnTotalElements = signal(0);
+  protected readonly returnTotalPages = signal(0);
   protected returnStatusFilter: ReturnStatus | '' = '';
 
   protected readonly inventoryAdjustments = signal<readonly InventoryAdjustmentDto[]>([]);
   protected readonly inventoryAdjustmentsLoading = signal(false);
+  protected readonly inventoryAdjustmentsError = signal<string | null>(null);
+  protected readonly inventoryPage = signal(0);
+  protected readonly inventoryTotalElements = signal(0);
+  protected readonly inventoryTotalPages = signal(0);
   protected inventoryProductFilter: number | '' = '';
   protected adjustmentProductId: number | null = null;
   protected adjustmentReasonCode: InventoryAdjustmentReason = 'RESTOCK';
@@ -120,11 +133,22 @@ export class AdminComponent implements OnInit {
 
   protected readonly adminReviews = signal<readonly AdminReviewDto[]>([]);
   protected readonly adminReviewsLoading = signal(false);
+  protected readonly adminReviewsError = signal<string | null>(null);
+  protected readonly reviewPage = signal(0);
+  protected readonly reviewTotalElements = signal(0);
+  protected readonly reviewTotalPages = signal(0);
   protected reviewHiddenFilter: 'all' | 'visible' | 'hidden' = 'all';
   protected readonly reviewModerationReasons = signal<Readonly<Record<number, string>>>({});
 
   protected readonly adminTickets = signal<readonly SupportTicketDto[]>([]);
   protected readonly adminTicketsLoading = signal(false);
+  protected readonly adminTicketsError = signal<string | null>(null);
+  protected readonly ticketPage = signal(0);
+  protected readonly ticketTotalElements = signal(0);
+  protected readonly ticketTotalPages = signal(0);
+  protected readonly selectedAdminTicketLoading = signal(false);
+  protected readonly selectedAdminTicketError = signal<string | null>(null);
+  protected readonly selectedAdminTicketId = signal<number | null>(null);
   protected readonly selectedAdminTicket = signal<SupportTicketDto | null>(null);
   protected ticketStatusFilter: SupportTicketStatus | '' = '';
   protected ticketPriorityFilter: SupportTicketPriority | '' = '';
@@ -247,17 +271,34 @@ export class AdminComponent implements OnInit {
 
   protected loadReturns(): void {
     this.returnsLoading.set(true);
+    this.returnsError.set(null);
     const status = this.returnStatusFilter || undefined;
-    this.adminService.listReturns(status, 0, 50).subscribe({
+    this.adminService.listReturns(status, this.returnPage(), this.pageSize).subscribe({
       next: (page) => {
         this.returns.set(page.content);
+        this.returnPage.set(page.pagination.page);
+        this.returnTotalElements.set(page.pagination.totalElements);
+        this.returnTotalPages.set(page.pagination.totalPages);
         this.returnsLoading.set(false);
       },
       error: (err: Error) => {
+        this.returnsError.set(err.message || 'Return requests could not be loaded.');
         this.returnsLoading.set(false);
         this.toastService.showError(err.message);
       }
     });
+  }
+
+  protected changeReturnPage(page: number): void {
+    if (page < 0 || page >= this.returnTotalPages()) return;
+    this.returnPage.set(page);
+    this.loadReturns();
+  }
+
+  protected updateReturnFilter(status: ReturnStatus | ''): void {
+    this.returnStatusFilter = status;
+    this.returnPage.set(0);
+    this.loadReturns();
   }
 
   protected processReturn(returnId: number, status: ReturnStatus, restock = false): void {
@@ -276,37 +317,78 @@ export class AdminComponent implements OnInit {
 
   protected loadCoupons(): void {
     this.couponsLoading.set(true);
-    this.adminService.listCoupons(0, 50).subscribe({
+    this.couponsError.set(null);
+    this.adminService.listCoupons(this.couponPage(), this.pageSize).subscribe({
       next: (page) => {
         this.coupons.set(page.content);
+        this.couponPage.set(page.pagination.page);
+        this.couponTotalElements.set(page.pagination.totalElements);
+        this.couponTotalPages.set(page.pagination.totalPages);
         this.couponsLoading.set(false);
       },
       error: (err: Error) => {
+        this.couponsError.set(err.message || 'Coupons could not be loaded.');
         this.couponsLoading.set(false);
         this.toastService.showError(err.message);
       }
     });
   }
 
+  protected changeCouponPage(page: number): void {
+    if (page < 0 || page >= this.couponTotalPages()) return;
+    this.couponPage.set(page);
+    this.loadCoupons();
+  }
+
   protected openNewCouponForm(): void {
+    this.editingCouponId.set(null);
     this.couponForm = this.emptyCouponForm();
     this.showCouponForm.set(true);
   }
 
+  /** Populates the coupon form with editable values from the selected coupon. */
+  protected openEditCouponForm(coupon: CouponDto): void {
+    this.editingCouponId.set(coupon.id);
+    this.couponForm = {
+      code: coupon.code,
+      description: coupon.description,
+      discountType: coupon.discountType,
+      discountValue: coupon.discountValue,
+      maxDiscountAmount: coupon.maxDiscountAmount,
+      minOrderSubtotal: coupon.minOrderSubtotal,
+      usageLimit: coupon.usageLimit,
+      validFrom: coupon.validFrom.slice(0, 16),
+      validUntil: coupon.validUntil.slice(0, 16),
+      active: coupon.active
+    };
+    this.showCouponForm.set(true);
+  }
+
   protected saveCoupon(): void {
+    const couponId = this.editingCouponId();
     const payload: CouponForm = {
       ...this.couponForm,
       validFrom: this.toIsoLocalDateTime(this.couponForm.validFrom),
       validUntil: this.toIsoLocalDateTime(this.couponForm.validUntil)
     };
-    this.adminService.createCoupon(payload).subscribe({
+    const saveRequest = couponId === null
+      ? this.adminService.createCoupon(payload)
+      : this.adminService.updateCoupon(couponId, payload);
+    saveRequest.subscribe({
       next: () => {
         this.showCouponForm.set(false);
+        this.editingCouponId.set(null);
         this.loadCoupons();
-        this.toastService.showSuccess('Coupon created.');
+        this.toastService.showSuccess(couponId === null ? 'Coupon created.' : 'Coupon updated.');
       },
       error: (err: Error) => this.toastService.showError(err.message)
     });
+  }
+
+  /** Closes the coupon form and clears its edit target. */
+  protected cancelCouponForm(): void {
+    this.showCouponForm.set(false);
+    this.editingCouponId.set(null);
   }
 
   protected deactivateCoupon(couponId: number): void {
@@ -330,14 +412,19 @@ export class AdminComponent implements OnInit {
       maxDiscountAmount: 500,
       minOrderSubtotal: 500,
       usageLimit: 100,
-      validFrom: now.toISOString().slice(0, 16),
-      validUntil: nextMonth.toISOString().slice(0, 16),
+      validFrom: this.toDateTimeLocalValue(now),
+      validUntil: this.toDateTimeLocalValue(nextMonth),
       active: true
     };
   }
 
   private toIsoLocalDateTime(value: string): string {
     return value.length === 16 ? `${value}:00` : value;
+  }
+
+  private toDateTimeLocalValue(date: Date): string {
+    const pad = (value: number): string => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
   /**
@@ -693,16 +780,33 @@ export class AdminComponent implements OnInit {
   protected loadInventoryAdjustments(): void {
     const productId = this.inventoryProductFilter === '' ? undefined : Number(this.inventoryProductFilter);
     this.inventoryAdjustmentsLoading.set(true);
-    this.adminService.listInventoryAdjustments(productId, 0, this.pageSize).subscribe({
+    this.inventoryAdjustmentsError.set(null);
+    this.adminService.listInventoryAdjustments(productId, this.inventoryPage(), this.pageSize).subscribe({
       next: (page) => {
         this.inventoryAdjustments.set(page.content);
+        this.inventoryPage.set(page.pagination.page);
+        this.inventoryTotalElements.set(page.pagination.totalElements);
+        this.inventoryTotalPages.set(page.pagination.totalPages);
         this.inventoryAdjustmentsLoading.set(false);
       },
       error: (err: Error) => {
+        this.inventoryAdjustmentsError.set(err.message || 'Inventory audit entries could not be loaded.');
         this.inventoryAdjustmentsLoading.set(false);
         this.toastService.showError(err.message);
       }
     });
+  }
+
+  protected changeInventoryPage(page: number): void {
+    if (page < 0 || page >= this.inventoryTotalPages()) return;
+    this.inventoryPage.set(page);
+    this.loadInventoryAdjustments();
+  }
+
+  protected updateInventoryFilter(productId: number | string): void {
+    this.inventoryProductFilter = productId === '' ? '' : Number(productId);
+    this.inventoryPage.set(0);
+    this.loadInventoryAdjustments();
   }
 
   /** Submits a reason-coded inventory stock adjustment for the selected product. */
@@ -745,16 +849,33 @@ export class AdminComponent implements OnInit {
   protected loadAdminReviews(): void {
     const hidden = this.reviewHiddenFilter === 'all' ? undefined : this.reviewHiddenFilter === 'hidden';
     this.adminReviewsLoading.set(true);
-    this.adminService.listAdminReviews(hidden, 0, this.pageSize).subscribe({
+    this.adminReviewsError.set(null);
+    this.adminService.listAdminReviews(hidden, this.reviewPage(), this.pageSize).subscribe({
       next: (page) => {
         this.adminReviews.set(page.content);
+        this.reviewPage.set(page.pagination.page);
+        this.reviewTotalElements.set(page.pagination.totalElements);
+        this.reviewTotalPages.set(page.pagination.totalPages);
         this.adminReviewsLoading.set(false);
       },
       error: (err: Error) => {
+        this.adminReviewsError.set(err.message || 'Customer reviews could not be loaded.');
         this.adminReviewsLoading.set(false);
         this.toastService.showError(err.message);
       }
     });
+  }
+
+  protected changeReviewPage(page: number): void {
+    if (page < 0 || page >= this.reviewTotalPages()) return;
+    this.reviewPage.set(page);
+    this.loadAdminReviews();
+  }
+
+  protected updateReviewFilter(filter: 'all' | 'visible' | 'hidden'): void {
+    this.reviewHiddenFilter = filter;
+    this.reviewPage.set(0);
+    this.loadAdminReviews();
   }
 
   /** Reads the draft moderation reason for a given review row. */
@@ -805,28 +926,68 @@ export class AdminComponent implements OnInit {
     const status = this.ticketStatusFilter === '' ? undefined : this.ticketStatusFilter;
     const priority = this.ticketPriorityFilter === '' ? undefined : this.ticketPriorityFilter;
     this.adminTicketsLoading.set(true);
-    this.adminService.listAdminTickets(status, priority, 0, this.pageSize).subscribe({
+    this.adminTicketsError.set(null);
+    this.adminService.listAdminTickets(status, priority, this.ticketPage(), this.pageSize).subscribe({
       next: (page) => {
         this.adminTickets.set(page.content);
+        this.ticketPage.set(page.pagination.page);
+        this.ticketTotalElements.set(page.pagination.totalElements);
+        this.ticketTotalPages.set(page.pagination.totalPages);
         this.adminTicketsLoading.set(false);
       },
       error: (err: Error) => {
+        this.adminTicketsError.set(err.message || 'Support tickets could not be loaded.');
         this.adminTicketsLoading.set(false);
         this.toastService.showError(err.message);
       }
     });
   }
 
+  protected changeTicketPage(page: number): void {
+    if (page < 0 || page >= this.ticketTotalPages()) return;
+    this.ticketPage.set(page);
+    this.loadAdminTickets();
+  }
+
+  protected updateTicketStatusFilter(status: SupportTicketStatus | ''): void {
+    this.ticketStatusFilter = status;
+    this.ticketPage.set(0);
+    this.loadAdminTickets();
+  }
+
+  protected updateTicketPriorityFilter(priority: SupportTicketPriority | ''): void {
+    this.ticketPriorityFilter = priority;
+    this.ticketPage.set(0);
+    this.loadAdminTickets();
+  }
+
   /** Loads a support ticket's full conversation thread for administrative review. */
   protected selectAdminTicket(ticketId: number): void {
+    this.selectedAdminTicketId.set(ticketId);
+    this.selectedAdminTicket.set(null);
+    this.selectedAdminTicketError.set(null);
+    this.selectedAdminTicketLoading.set(true);
+    this.adminTicketReply = '';
     this.adminService.getAdminTicket(ticketId).subscribe({
       next: (ticket) => {
+        if (this.selectedAdminTicketId() !== ticketId) return;
         this.selectedAdminTicket.set(ticket);
+        this.selectedAdminTicketLoading.set(false);
         this.adminTicketStatusDraft = ticket.status;
         this.adminTicketResolutionNote = ticket.resolutionNote ?? '';
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => {
+        if (this.selectedAdminTicketId() !== ticketId) return;
+        this.selectedAdminTicketError.set(err.message || 'Ticket details could not be loaded.');
+        this.selectedAdminTicketLoading.set(false);
+        this.toastService.showError(err.message);
+      }
     });
+  }
+
+  protected retrySelectedAdminTicket(): void {
+    const ticketId = this.selectedAdminTicketId();
+    if (ticketId !== null) this.selectAdminTicket(ticketId);
   }
 
   /** Posts an administrative reply on the selected support ticket. */
@@ -902,6 +1063,12 @@ export class AdminComponent implements OnInit {
     if (range === this.analyticsRange()) return;
     this.analyticsRange.set(range);
     this.loadAnalytics();
+  }
+
+  /** Returns a bounded visual height without changing source analytics values. */
+  protected revenueBarHeight(capturedRevenue: number, periodRevenue: number): number {
+    if (periodRevenue <= 0 || !Number.isFinite(capturedRevenue)) return 0;
+    return Math.min(100, Math.max(0, (capturedRevenue / periodRevenue) * 100));
   }
 
   private loadCategories(): void {
