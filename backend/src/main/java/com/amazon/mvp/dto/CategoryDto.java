@@ -23,5 +23,7 @@ public class CategoryDto implements Serializable {
     private String name;
     private String slug;
     private String description;
+    private boolean active;
+    private int displayOrder;
     private long productCount;
 }

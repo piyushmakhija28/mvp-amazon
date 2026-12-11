@@ -235,6 +235,8 @@ abstract class ProductServiceHelper {
                 .name(category.getName())
                 .slug(category.getSlug())
                 .description(category.getDescription())
+                .active(category.isActive())
+                .displayOrder(category.getDisplayOrder())
                 .productCount(productCount)
                 .build();
     }

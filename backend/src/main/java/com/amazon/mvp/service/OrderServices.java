@@ -3,12 +3,14 @@ package com.amazon.mvp.service;
 import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.OrderDto;
 import com.amazon.mvp.dto.OrderItemDto;
+import com.amazon.mvp.dto.OrderQuoteDto;
 import com.amazon.mvp.dto.OrderSummaryDto;
 import com.amazon.mvp.dto.PageResponseDto;
 import com.amazon.mvp.entity.Order;
 import com.amazon.mvp.entity.OrderItem;
 import com.amazon.mvp.entity.User;
 import com.amazon.mvp.form.OrderCreateForm;
+import com.amazon.mvp.form.OrderQuoteForm;
 import com.amazon.mvp.form.OrderStatusUpdateForm;
 import org.springframework.dao.DataAccessException;
 import org.springframework.transaction.annotation.Propagation;
@@ -28,6 +30,15 @@ public interface OrderServices {
      */
     @Transactional(rollbackFor = DataAccessException.class, propagation = Propagation.REQUIRES_NEW)
     ApiResponseDto<OrderDto> createOrder(OrderCreateForm form);
+
+    /**
+     * Computes a server-authoritative checkout quote including GST, shipping, and optional coupon discount.
+     *
+     * @param form quote request containing line items and optional coupon code
+     * @return API response containing OrderQuoteDto
+     */
+    @Transactional(propagation = Propagation.REQUIRED, readOnly = true)
+    ApiResponseDto<OrderQuoteDto> quoteOrder(OrderQuoteForm form);
 
     /**
      * Retrieves paginated order summaries for the currently authenticated customer.

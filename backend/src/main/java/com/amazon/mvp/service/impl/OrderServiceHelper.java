@@ -56,6 +56,8 @@ abstract class OrderServiceHelper {
                 .igstAmount(order.getIgstAmount())
                 .shippingFee(order.getShippingFee())
                 .grandTotal(order.getGrandTotal())
+                .couponCode(order.getCouponCode())
+                .discountAmount(order.getDiscountAmount())
                 .shippingFullName(order.getShippingFullName())
                 .shippingPhone(order.getShippingPhone())
                 .shippingLine1(order.getShippingLine1())

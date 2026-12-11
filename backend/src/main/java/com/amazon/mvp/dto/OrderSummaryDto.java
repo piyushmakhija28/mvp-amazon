@@ -30,6 +30,8 @@ public class OrderSummaryDto implements Serializable {
     private OrderStatus status;
     private int itemCount;
     private BigDecimal grandTotal;
+    private String couponCode;
+    private BigDecimal discountAmount;
     private LocalDateTime createdAt;
     private PaymentMethod paymentMethod;
     private PaymentStatus paymentStatus;

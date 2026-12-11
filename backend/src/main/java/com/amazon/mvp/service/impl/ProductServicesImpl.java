@@ -166,7 +166,7 @@ class ProductServicesImpl extends ProductServiceHelper implements ProductService
         Map<Long, Long> activeProductCounts = new HashMap<>();
         productRepository.countActiveProductsByCategory().forEach(row ->
                 activeProductCounts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue()));
-        List<CategoryDto> categories = categoryRepository.findAllByOrderByNameAsc().stream()
+        List<CategoryDto> categories = categoryRepository.findByActiveTrueOrderByDisplayOrderAscNameAsc().stream()
                 .map(category -> toCategoryDto(category, activeProductCounts.getOrDefault(category.getId(), 0L)))
                 .toList();
         return ApiResponseDto.ok(

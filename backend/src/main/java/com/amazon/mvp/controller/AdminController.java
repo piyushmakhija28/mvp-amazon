@@ -1,11 +1,16 @@
 package com.amazon.mvp.controller;
 
+import com.amazon.mvp.service.AdminCatalogCouponService;
 import com.amazon.mvp.service.AdminServices;
 import com.amazon.mvp.service.AdminDashboardAnalyticsService;
 
 import com.amazon.mvp.dto.AdminDashboardDto;
+import com.amazon.mvp.dto.CategoryDto;
 import com.amazon.mvp.dto.CodCollectionDto;
+import com.amazon.mvp.dto.CouponDto;
 import com.amazon.mvp.dto.ProductDto;
+import com.amazon.mvp.form.CategoryForm;
+import com.amazon.mvp.form.CouponForm;
 import com.amazon.mvp.form.ProductCreateForm;
 import com.amazon.mvp.form.ProductUpdateForm;
 import com.amazon.mvp.dto.ApiResponseDto;
@@ -21,6 +26,7 @@ import com.amazon.mvp.form.CodCollectionForm;
 import com.amazon.mvp.form.UserRoleUpdateForm;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +55,7 @@ public class AdminController {
 
     private final AdminServices AdminServices;
     private final AdminDashboardAnalyticsService dashboardAnalyticsService;
+    private final AdminCatalogCouponService adminCatalogCouponService;
 
     /**
      * Returns aggregate dashboard KPIs for store administrators.
@@ -199,6 +206,120 @@ public class AdminController {
             @PathVariable Long userId,
             @RequestBody @Validated(ValidationSequence.class) UserRoleUpdateForm form) {
         ApiResponseDto<UserDto> response = AdminServices.updateUserRole(userId, form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Lists all catalog categories (active and archived) for administrative management.
+     *
+     * @return wrapped list of CategoryDto
+     */
+    @GetMapping("/categories")
+    @Operation(summary = "List all catalog categories including archived")
+    public ResponseEntity<ApiResponseDto<List<CategoryDto>>> listCategories() {
+        ApiResponseDto<List<CategoryDto>> response = adminCatalogCouponService.listAllCategories();
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Creates a new catalog category.
+     *
+     * @param form validated category creation payload
+     * @return wrapped CategoryDto with HTTP 201
+     */
+    @PostMapping("/categories")
+    @Operation(summary = "Create a catalog category")
+    public ResponseEntity<ApiResponseDto<CategoryDto>> createCategory(
+            @RequestBody @Validated(ValidationSequence.class) CategoryForm form) {
+        ApiResponseDto<CategoryDto> response = adminCatalogCouponService.createCategory(form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Updates an existing catalog category.
+     *
+     * @param categoryId category identifier
+     * @param form       validated category update payload
+     * @return wrapped updated CategoryDto
+     */
+    @PutMapping("/categories/{categoryId}")
+    @Operation(summary = "Update a catalog category")
+    public ResponseEntity<ApiResponseDto<CategoryDto>> updateCategory(
+            @PathVariable Long categoryId,
+            @RequestBody @Validated(ValidationSequence.class) CategoryForm form) {
+        ApiResponseDto<CategoryDto> response = adminCatalogCouponService.updateCategory(categoryId, form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Archives a category with linked products or deletes an unused category.
+     *
+     * @param categoryId category identifier
+     * @return wrapped empty confirmation
+     */
+    @DeleteMapping("/categories/{categoryId}")
+    @Operation(summary = "Archive or delete a catalog category")
+    public ResponseEntity<ApiResponseDto<Void>> deleteCategory(@PathVariable Long categoryId) {
+        ApiResponseDto<Void> response = adminCatalogCouponService.deleteOrArchiveCategory(categoryId);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Lists paginated promotional coupons for administrative management.
+     *
+     * @param page zero-based page index
+     * @param size page size
+     * @return wrapped PageResponseDto of CouponDto
+     */
+    @GetMapping("/coupons")
+    @Operation(summary = "List promotional coupons")
+    public ResponseEntity<ApiResponseDto<PageResponseDto<CouponDto>>> listCoupons(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        ApiResponseDto<PageResponseDto<CouponDto>> response = adminCatalogCouponService.listCoupons(page, size);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Creates a new promotional coupon.
+     *
+     * @param form validated coupon creation payload
+     * @return wrapped CouponDto with HTTP 201
+     */
+    @PostMapping("/coupons")
+    @Operation(summary = "Create a promotional coupon")
+    public ResponseEntity<ApiResponseDto<CouponDto>> createCoupon(
+            @RequestBody @Validated(ValidationSequence.class) CouponForm form) {
+        ApiResponseDto<CouponDto> response = adminCatalogCouponService.createCoupon(form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Updates an existing promotional coupon.
+     *
+     * @param couponId coupon identifier
+     * @param form     validated coupon update payload
+     * @return wrapped updated CouponDto
+     */
+    @PutMapping("/coupons/{couponId}")
+    @Operation(summary = "Update a promotional coupon")
+    public ResponseEntity<ApiResponseDto<CouponDto>> updateCoupon(
+            @PathVariable Long couponId,
+            @RequestBody @Validated(ValidationSequence.class) CouponForm form) {
+        ApiResponseDto<CouponDto> response = adminCatalogCouponService.updateCoupon(couponId, form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Deactivates an existing promotional coupon.
+     *
+     * @param couponId coupon identifier
+     * @return wrapped empty confirmation
+     */
+    @DeleteMapping("/coupons/{couponId}")
+    @Operation(summary = "Deactivate a promotional coupon")
+    public ResponseEntity<ApiResponseDto<Void>> deactivateCoupon(@PathVariable Long couponId) {
+        ApiResponseDto<Void> response = adminCatalogCouponService.deactivateCoupon(couponId);
         return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
     }
 }

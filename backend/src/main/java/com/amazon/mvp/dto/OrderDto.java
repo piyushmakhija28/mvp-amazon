@@ -32,6 +32,8 @@ public class OrderDto implements Serializable {
     private BigDecimal igstAmount;
     private BigDecimal shippingFee;
     private BigDecimal grandTotal;
+    private String couponCode;
+    private BigDecimal discountAmount;
     private String shippingFullName;
     private String shippingPhone;
     private String shippingLine1;

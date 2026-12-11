@@ -68,6 +68,15 @@ public final class ServiceMessageConstants {
     public static final String ADMIN_DASHBOARD_FETCHED = "Admin dashboard metrics retrieved";
     public static final String ADMIN_USERS_FETCHED = "Users retrieved successfully";
     public static final String ADMIN_USER_UPDATED = "User updated successfully";
+    public static final String ADMIN_CATEGORIES_FETCHED = "Admin categories retrieved successfully";
+    public static final String CATEGORY_CREATED = "Category created successfully";
+    public static final String CATEGORY_UPDATED = "Category updated successfully";
+    public static final String CATEGORY_DELETED = "Category archived or deleted successfully";
+    public static final String COUPONS_FETCHED = "Coupons retrieved successfully";
+    public static final String COUPON_CREATED = "Coupon created successfully";
+    public static final String COUPON_UPDATED = "Coupon updated successfully";
+    public static final String COUPON_DEACTIVATED = "Coupon deactivated successfully";
+    public static final String ORDER_QUOTE_GENERATED = "Order quote calculated successfully";
 
     private ServiceMessageConstants() {
     }

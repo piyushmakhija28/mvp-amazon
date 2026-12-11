@@ -64,6 +64,9 @@ public class OrderCreateForm extends ValidationMessageConstants {
     @Size(max = 500, message = FIELD_TOO_LONG, groups = LengthGroup.class)
     private String deliveryNotes;
 
+    @Size(max = 40, message = FIELD_TOO_LONG, groups = LengthGroup.class)
+    private String couponCode;
+
     @NotNull(message = FIELD_REQUIRED, groups = NotNullGroup.class)
     @NotEmpty(message = FIELD_NOT_EMPTY, groups = NotEmptyGroup.class)
     @Size(max = 100, message = FIELD_TOO_LONG, groups = LengthGroup.class)

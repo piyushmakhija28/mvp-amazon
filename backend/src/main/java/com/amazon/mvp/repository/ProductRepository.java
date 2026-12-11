@@ -34,6 +34,14 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     List<Object[]> countActiveProductsByCategory();
 
     /**
+     * Checks whether any product references the specified category.
+     *
+     * @param categoryId category identifier
+     * @return true if at least one product belongs to the category
+     */
+    boolean existsByCategoryId(Long categoryId);
+
+    /**
      * Finds active products matching autocomplete text in title, brand, description, or category.
      *
      * @param query normalized search text

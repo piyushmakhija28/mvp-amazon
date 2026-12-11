@@ -43,4 +43,12 @@ public class Category extends BaseAuditEntity implements Serializable {
 
     @Column(name = "description", length = 500)
     private String description;
+
+    @Column(name = "active", nullable = false)
+    @Builder.Default
+    private boolean active = true;
+
+    @Column(name = "display_order", nullable = false)
+    @Builder.Default
+    private int displayOrder = 0;
 }

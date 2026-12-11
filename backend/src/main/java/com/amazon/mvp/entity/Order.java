@@ -80,6 +80,13 @@ public class Order extends BaseAuditEntity implements Serializable {
     @Column(name = "grand_total", nullable = false, precision = 16, scale = 2)
     private BigDecimal grandTotal;
 
+    @Column(name = "coupon_code", length = 40)
+    private String couponCode;
+
+    @Column(name = "discount_amount", nullable = false, precision = 16, scale = 2)
+    @Builder.Default
+    private BigDecimal discountAmount = BigDecimal.ZERO;
+
     @Column(name = "shipping_full_name", nullable = false, length = 100)
     private String shippingFullName;
 

@@ -24,4 +24,34 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
      * @return ordered list of categories
      */
     List<Category> findAllByOrderByNameAsc();
+
+    /**
+     * Lists all categories ordered by display order then name.
+     *
+     * @return ordered list of all categories
+     */
+    List<Category> findAllByOrderByDisplayOrderAscNameAsc();
+
+    /**
+     * Lists active storefront categories ordered by display order then name.
+     *
+     * @return ordered list of active categories
+     */
+    List<Category> findByActiveTrueOrderByDisplayOrderAscNameAsc();
+
+    /**
+     * Checks whether a category with the given name already exists.
+     *
+     * @param name category display name
+     * @return true if a matching category exists
+     */
+    boolean existsByNameIgnoreCase(String name);
+
+    /**
+     * Checks whether a category with the given slug already exists.
+     *
+     * @param slug category URL slug
+     * @return true if a matching category exists
+     */
+    boolean existsBySlugIgnoreCase(String slug);
 }

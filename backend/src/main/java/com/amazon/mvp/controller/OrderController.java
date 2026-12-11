@@ -6,8 +6,10 @@ import com.amazon.mvp.dto.ApiResponseDto;
 import com.amazon.mvp.dto.PageResponseDto;
 import com.amazon.mvp.validation.ValidationSequence;
 import com.amazon.mvp.dto.OrderDto;
+import com.amazon.mvp.dto.OrderQuoteDto;
 import com.amazon.mvp.dto.OrderSummaryDto;
 import com.amazon.mvp.form.OrderCreateForm;
+import com.amazon.mvp.form.OrderQuoteForm;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +62,20 @@ public class OrderController {
     public ResponseEntity<ApiResponseDto<OrderDto>> createOrder(
             @RequestBody @Validated(ValidationSequence.class) OrderCreateForm form) {
         ApiResponseDto<OrderDto> response = OrderServices.createOrder(form);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
+    /**
+     * Computes a server-authoritative checkout quote with optional promotional coupon discount.
+     *
+     * @param form validated quote request form
+     * @return wrapped OrderQuoteDto
+     */
+    @PostMapping("/quote")
+    @Operation(summary = "Calculate checkout quote with optional coupon")
+    public ResponseEntity<ApiResponseDto<OrderQuoteDto>> quoteOrder(
+            @RequestBody @Validated(ValidationSequence.class) OrderQuoteForm form) {
+        ApiResponseDto<OrderQuoteDto> response = OrderServices.quoteOrder(form);
         return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
     }
 

@@ -12,12 +12,22 @@ import com.amazon.mvp.entity.OrderItem;
 import com.amazon.mvp.entity.Product;
 import com.amazon.mvp.entity.User;
 import com.amazon.mvp.enums.OrderStatus;
+import com.amazon.mvp.dto.OrderDto;
+import com.amazon.mvp.dto.OrderQuoteDto;
+import com.amazon.mvp.dto.OrderSummaryDto;
+import com.amazon.mvp.dto.PageResponseDto;
+import com.amazon.mvp.entity.Coupon;
+import com.amazon.mvp.entity.CouponRedemption;
+import com.amazon.mvp.enums.DiscountType;
 import com.amazon.mvp.enums.Role;
 import com.amazon.mvp.exception.BadRequestException;
 import com.amazon.mvp.exception.BusinessConflictException;
 import com.amazon.mvp.exception.ResourceNotFoundException;
 import com.amazon.mvp.form.OrderCreateForm;
+import com.amazon.mvp.form.OrderQuoteForm;
 import com.amazon.mvp.form.OrderStatusUpdateForm;
+import com.amazon.mvp.repository.CouponRedemptionRepository;
+import com.amazon.mvp.repository.CouponRepository;
 import com.amazon.mvp.repository.OrderRepository;
 import com.amazon.mvp.repository.OrderTimelineRepository;
 import com.amazon.mvp.repository.AddressRepository;
@@ -35,7 +45,9 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.beans.factory.annotation.Value;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
@@ -58,6 +70,8 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
     private final int reservationDurationMinutes;
     private final InventoryReservationService inventoryReservationService;
     private final OrderNotificationService orderNotificationService;
+    private final CouponRepository couponRepository;
+    private final CouponRedemptionRepository couponRedemptionRepository;
     private final boolean razorpayEnabled;
 
     OrderServicesImpl(OrderRepository orderRepository, ProductRepository productRepository,
@@ -66,6 +80,8 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
             IndianGstCalculator gstCalculator,
             InventoryReservationService inventoryReservationService,
             OrderNotificationService orderNotificationService,
+            CouponRepository couponRepository,
+            CouponRedemptionRepository couponRedemptionRepository,
             @Value("${app.invoice.required-hsn-digits:0}") int requiredHsnDigits,
             @Value("${app.inventory.reservation-duration-minutes:15}") int reservationDurationMinutes,
             @Value("${app.payment.razorpay.enabled:false}") boolean razorpayEnabled) {
@@ -75,6 +91,8 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
         this.gstCalculator = gstCalculator;
         this.inventoryReservationService = inventoryReservationService;
         this.orderNotificationService = orderNotificationService;
+        this.couponRepository = couponRepository;
+        this.couponRedemptionRepository = couponRedemptionRepository;
         this.requiredHsnDigits = requiredHsnDigits;
         this.reservationDurationMinutes = reservationDurationMinutes;
         this.razorpayEnabled = razorpayEnabled;
@@ -166,17 +184,40 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
         BigDecimal shippingFee = subtotal.compareTo(FREE_SHIPPING_THRESHOLD) >= 0
                 ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
                 : STANDARD_SHIPPING_FEE;
-        BigDecimal grandTotal = subtotal.add(cgstAmount).add(sgstAmount).add(igstAmount).add(shippingFee)
+        BigDecimal preDiscountGrandTotal = subtotal.add(cgstAmount).add(sgstAmount).add(igstAmount).add(shippingFee)
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal roundedSubtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
+        Coupon appliedCoupon = null;
+        BigDecimal discountAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        if (form.getCouponCode() != null && !form.getCouponCode().isBlank()) {
+            String normalizedCode = form.getCouponCode().trim().toUpperCase(Locale.ROOT);
+            appliedCoupon = couponRepository.findByCodeIgnoreCaseForUpdate(normalizedCode)
+                    .orElseThrow(() -> new BadRequestException("Invalid coupon code: " + normalizedCode));
+            discountAmount = computeCouponDiscount(appliedCoupon, roundedSubtotal, LocalDateTime.now());
+            appliedCoupon.setUsedCount(appliedCoupon.getUsedCount() + 1);
+            couponRepository.save(appliedCoupon);
+        }
+        BigDecimal grandTotal = preDiscountGrandTotal.subtract(discountAmount).max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP);
 
-        order.setSubtotal(subtotal.setScale(2, RoundingMode.HALF_UP));
+        order.setSubtotal(roundedSubtotal);
         order.setCgstAmount(cgstAmount);
         order.setSgstAmount(sgstAmount);
         order.setIgstAmount(igstAmount);
         order.setShippingFee(shippingFee);
+        order.setCouponCode(appliedCoupon != null ? appliedCoupon.getCode() : null);
+        order.setDiscountAmount(discountAmount);
         order.setGrandTotal(grandTotal);
 
         Order saved = orderRepository.save(order);
+        if (appliedCoupon != null) {
+            couponRedemptionRepository.save(CouponRedemption.builder()
+                    .coupon(appliedCoupon)
+                    .order(saved)
+                    .user(currentUser)
+                    .discountAmount(discountAmount)
+                    .build());
+        }
         orderRepository.flush();
         inventoryReservationService.createReservations(
                 saved, java.time.LocalDateTime.now().plusMinutes(reservationDurationMinutes));
@@ -187,6 +228,97 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
                 "Order " + saved.getOrderNumber() + " placed",
                 "Your order " + saved.getOrderNumber() + " for Rs. " + saved.getGrandTotal() + " has been placed.");
         return ApiResponseDto.ok(toOrderDto(saved), ServiceMessageConstants.ORDER_CREATED, 201);
+    }
+
+    @Override
+    public ApiResponseDto<OrderQuoteDto> quoteOrder(OrderQuoteForm form) {
+        BigDecimal subtotal = BigDecimal.ZERO;
+        BigDecimal totalGst = BigDecimal.ZERO;
+        for (OrderCreateForm.OrderItemForm itemForm : form.getItems()) {
+            Product product = productRepository.findById(itemForm.getProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + itemForm.getProductId()));
+            if (!product.isActive()) {
+                throw new BusinessConflictException("Product is unavailable for purchase: " + product.getTitle());
+            }
+            if (product.getStockQuantity() < itemForm.getQuantity()) {
+                throw new BusinessConflictException("Insufficient stock for product: " + product.getTitle());
+            }
+            BigDecimal lineSubtotal = product.getPrice().multiply(BigDecimal.valueOf(itemForm.getQuantity()));
+            BigDecimal lineGst = lineSubtotal.multiply(new BigDecimal("0.18")).setScale(2, RoundingMode.HALF_UP);
+            subtotal = subtotal.add(lineSubtotal);
+            totalGst = totalGst.add(lineGst);
+        }
+
+        BigDecimal roundedSubtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal roundedGst = totalGst.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal shippingFee = roundedSubtotal.compareTo(FREE_SHIPPING_THRESHOLD) >= 0
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : STANDARD_SHIPPING_FEE;
+        BigDecimal discountAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        String appliedCode = null;
+        String couponDescription = null;
+        if (form.getCouponCode() != null && !form.getCouponCode().isBlank()) {
+            String normalizedCode = form.getCouponCode().trim().toUpperCase(Locale.ROOT);
+            Coupon coupon = couponRepository.findByCodeIgnoreCase(normalizedCode)
+                    .orElseThrow(() -> new BadRequestException("Invalid coupon code: " + normalizedCode));
+            discountAmount = computeCouponDiscount(coupon, roundedSubtotal, LocalDateTime.now());
+            appliedCode = coupon.getCode();
+            couponDescription = coupon.getDescription();
+        }
+        BigDecimal grandTotal = roundedSubtotal.add(roundedGst).add(shippingFee)
+                .subtract(discountAmount).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+
+        return ApiResponseDto.ok(
+                OrderQuoteDto.builder()
+                        .subtotal(roundedSubtotal)
+                        .gstAmount(roundedGst)
+                        .shippingFee(shippingFee)
+                        .couponCode(appliedCode)
+                        .couponDescription(couponDescription)
+                        .discountAmount(discountAmount)
+                        .grandTotal(grandTotal)
+                        .build(),
+                ServiceMessageConstants.ORDER_QUOTE_GENERATED,
+                200);
+    }
+
+    private BigDecimal computeCouponDiscount(Coupon coupon, BigDecimal subtotal, LocalDateTime now) {
+        if (!coupon.isActive()) {
+            throw new BadRequestException("Coupon is inactive: " + coupon.getCode());
+        }
+        if (now.isBefore(coupon.getValidFrom()) || now.isAfter(coupon.getValidUntil())) {
+            throw new BadRequestException("Coupon is expired or not yet active: " + coupon.getCode());
+        }
+        if (coupon.getUsageLimit() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
+            throw new BusinessConflictException("Coupon usage limit reached: " + coupon.getCode());
+        }
+        if (subtotal.compareTo(coupon.getMinOrderSubtotal()) < 0) {
+            throw new BadRequestException("Minimum order subtotal of Rs. " + coupon.getMinOrderSubtotal()
+                    + " required for coupon " + coupon.getCode());
+        }
+        BigDecimal rawDiscount;
+        if (coupon.getDiscountType() == DiscountType.PERCENTAGE) {
+            rawDiscount = subtotal.multiply(coupon.getDiscountValue())
+                    .divide(new BigDecimal("100.00"), 2, RoundingMode.HALF_UP);
+            if (coupon.getMaxDiscountAmount() != null && rawDiscount.compareTo(coupon.getMaxDiscountAmount()) > 0) {
+                rawDiscount = coupon.getMaxDiscountAmount();
+            }
+        } else {
+            rawDiscount = coupon.getDiscountValue();
+        }
+        return rawDiscount.min(subtotal).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private void releaseCouponRedemption(Order order) {
+        couponRedemptionRepository.findByOrderId(order.getId()).ifPresent(redemption -> {
+            Coupon coupon = couponRepository.findByCodeIgnoreCaseForUpdate(redemption.getCoupon().getCode())
+                    .orElse(redemption.getCoupon());
+            if (coupon.getUsedCount() > 0) {
+                coupon.setUsedCount(coupon.getUsedCount() - 1);
+                couponRepository.save(coupon);
+            }
+            couponRedemptionRepository.delete(redemption);
+        });
     }
 
     @Override
@@ -224,6 +356,7 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
         initiateRefunds(order);
 
         inventoryReservationService.releaseOrRestock(order, java.time.LocalDateTime.now());
+        releaseCouponRedemption(order);
 
         order.transitionTo(OrderStatus.CANCELLED, "Order cancelled by user");
         Order saved = orderRepository.save(order);
@@ -252,6 +385,7 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
         }
         if (form.getStatus() == OrderStatus.CANCELLED) {
             inventoryReservationService.releaseOrRestock(order, java.time.LocalDateTime.now());
+            releaseCouponRedemption(order);
         }
 
         if (form.getStatus() == OrderStatus.SHIPPED) {
@@ -423,6 +557,8 @@ class OrderServicesImpl extends OrderServiceHelper implements OrderServices {
                 .status(order.getStatus())
                 .itemCount(itemCount)
                 .grandTotal(order.getGrandTotal())
+                .couponCode(order.getCouponCode())
+                .discountAmount(order.getDiscountAmount())
                 .createdAt(order.getCreatedAt())
                 .paymentMethod(payment == null ? null : payment.getPaymentMethod())
                 .paymentStatus(payment == null ? null : payment.getPaymentStatus())

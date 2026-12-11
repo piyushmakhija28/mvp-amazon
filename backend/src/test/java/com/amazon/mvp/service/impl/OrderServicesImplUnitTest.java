@@ -19,6 +19,8 @@ import com.amazon.mvp.exception.BadRequestException;
 import com.amazon.mvp.exception.BusinessConflictException;
 import com.amazon.mvp.form.OrderCreateForm;
 import com.amazon.mvp.form.OrderStatusUpdateForm;
+import com.amazon.mvp.repository.CouponRedemptionRepository;
+import com.amazon.mvp.repository.CouponRepository;
 import com.amazon.mvp.repository.OrderRepository;
 import com.amazon.mvp.repository.AddressRepository;
 import com.amazon.mvp.repository.ProductRepository;
@@ -70,6 +72,12 @@ class OrderServicesImplUnitTest {
     @Mock
     private OrderNotificationService orderNotificationService;
 
+    @Mock
+    private CouponRepository couponRepository;
+
+    @Mock
+    private CouponRedemptionRepository couponRedemptionRepository;
+
     private OrderServicesImpl orderService;
     private User customer;
     private Product product;
@@ -81,7 +89,8 @@ class OrderServicesImplUnitTest {
     void setUp() {
         orderService = new OrderServicesImpl(orderRepository, productRepository, paymentTransactionRepository, addressRepository,
                 orderTimelineRepository,
-                new IndianGstCalculator("29AABCA1234F1Z5"), inventoryReservationService, orderNotificationService, 0, 15, false);
+                new IndianGstCalculator("29AABCA1234F1Z5"), inventoryReservationService, orderNotificationService,
+                couponRepository, couponRedemptionRepository, 0, 15, false);
         customer = User.builder().id(1L).fullName("Neha").email("neha@example.com").role(Role.CUSTOMER).enabled(true).build();
         product = Product.builder()
                 .id(10L)

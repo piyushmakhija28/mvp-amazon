@@ -183,7 +183,7 @@ class ProductServicesImplUnitTest {
     @Test
     @DisplayName("should list all categories ordered by name")
     void shouldListCategories() {
-        given(categoryRepository.findAllByOrderByNameAsc()).willReturn(List.of(category));
+        given(categoryRepository.findByActiveTrueOrderByDisplayOrderAscNameAsc()).willReturn(List.of(category));
         given(productRepository.countActiveProductsByCategory())
                 .willReturn(java.util.Collections.singletonList(new Object[] {10L, 3L}));
 
