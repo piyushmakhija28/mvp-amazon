@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function signInWithDemoOtp(page: import('@playwright/test').Page, role: 'buyer' | 'admin'): Promise<void> {
   await page.goto('/auth/login');
@@ -57,6 +57,18 @@ async function clearBuyerCart(page: import('@playwright/test').Page): Promise<vo
   await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
 }
 
+async function signOutFromHeader(page: import('@playwright/test').Page): Promise<void> {
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+}
+
+async function firstAvailableCard(page: Page): Promise<Locator> {
+  const card = page.locator('.product-card').filter({ hasText: 'In Stock' }).first();
+  await card.scrollIntoViewIfNeeded();
+  await card.hover();
+  return card;
+}
+
 test('buyer can sign in and persist profile settings through the backend API', async ({ page }) => {
   await signInWithDemoOtp(page, 'buyer');
   await page.goto('/account');
@@ -86,7 +98,7 @@ test('buyer can create, change default, edit, and delete a saved delivery addres
   await signInWithDemoOtp(page, 'buyer');
   await page.goto('/account');
   await expect(page.getByRole('heading', { name: 'Your saved addresses' })).toBeVisible();
-  await page.getByRole('button', { name: '+ Add address' }).click();
+  await page.getByRole('button', { name: 'Add address', exact: true }).click();
 
   const fullName = `PW Address ${Date.now()}`;
   await page.getByLabel('Full Name', { exact: true }).fill(fullName);
@@ -132,13 +144,18 @@ test('buyer can create, change default, edit, and delete a saved delivery addres
 test('administrator can open the dashboard and load user accounts from the backend', async ({ page }) => {
   await signInWithDemoOtp(page, 'admin');
 
-  await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Store analytics and operations' })).toBeVisible();
-  await page.getByRole('tab', { name: 'User accounts' }).click();
-  const signedInAdminRow = page.locator('tr').filter({ hasText: 'admin@amazonmvp.com' });
+  await page.goto('/admin/customers');
+  let signedInAdminRow = page.locator('tr').filter({ hasText: 'admin@amazonmvp.com' });
+  for (let pageIndex = 0; pageIndex < 20 && await signedInAdminRow.count() === 0; pageIndex += 1) {
+    const nextPage = page.getByRole('button', { name: 'Next' });
+    if (await nextPage.isDisabled()) break;
+    await nextPage.click();
+  }
   await expect(signedInAdminRow.getByText('Signed-in admin')).toBeVisible();
   await expect(signedInAdminRow.getByRole('button')).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Products & inventory' }).click();
+  await page.goto('/admin/products');
   const productRow = page.locator('.data-table tbody tr').filter({
     has: page.getByRole('button', { name: 'Archive' })
   }).first();
@@ -165,7 +182,7 @@ test('administrator can open the dashboard and load user accounts from the backe
   await hsnField.fill('12345');
   expect(await hsnField.evaluate((element) => (element as HTMLInputElement).validity.patternMismatch)).toBe(true);
   await page.getByRole('button', { name: 'Save Product' }).click();
-  await expect(page.getByRole('heading', { name: 'Edit Product' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Edit Product', exact: true })).toBeVisible();
 
   await hsnField.fill('1234');
   await page.getByLabel('GST rate (%)').fill('18');
@@ -194,9 +211,14 @@ test('administrator can open the dashboard and load user accounts from the backe
   expect(persistedProduct.ok).toBeTruthy();
   expect(persistedProduct.body.data.hsnCode == null).toBe(true);
 
-  await page.getByRole('tab', { name: 'User accounts' }).click();
+  await page.goto('/admin/customers');
   await expect(page.getByRole('heading', { name: /User accounts/i })).toBeVisible();
   const buyerRow = page.locator('.data-table tbody tr').filter({ hasText: 'buyer@amazonmvp.com' });
+  for (let pageIndex = 0; pageIndex < 20 && await buyerRow.count() === 0; pageIndex += 1) {
+    const nextPage = page.getByRole('button', { name: 'Next' });
+    if (await nextPage.isDisabled()) break;
+    await nextPage.click();
+  }
   await expect(buyerRow).toBeVisible();
   const disableResponse = page.waitForResponse((response) =>
     response.request().method() === 'PATCH' && /\/api\/v1\/admin\/users\/\d+\/role$/.test(response.url()));
@@ -222,7 +244,7 @@ test('administrator can open the dashboard and load user accounts from the backe
 test('administrator creates a catalog product that is readable from the storefront API', async ({ page }) => {
   await signInWithDemoOtp(page, 'admin');
   await page.goto('/admin');
-  await page.getByRole('tab', { name: 'Products & inventory' }).click();
+  await page.goto('/admin/products');
   await page.getByRole('button', { name: '+ Add New Product' }).click();
   await expect(page.getByRole('heading', { name: 'Create New Product' })).toBeVisible();
   const suffix = Date.now();
@@ -272,12 +294,12 @@ test('buyer can search the live catalog and manage cart quantity boundaries', as
   await expect(page.getByRole('heading', { name: 'No products match these filters.' })).toBeVisible();
   await page.getByRole('button', { name: 'Reset search and filters' }).click();
 
-  const availableProduct = page.locator('.product-card').filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const availableProduct = await firstAvailableCard(page);
   await expect(availableProduct).toBeVisible();
   const cartTitle = (await availableProduct.locator('.product-title').innerText()).trim();
   const addToCartResponse = page.waitForResponse((response) =>
     response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
-  await availableProduct.getByRole('button', { name: 'Add to Cart' }).click();
+  await availableProduct.getByRole('button', { name: 'Add to bag' }).click();
   expect((await addToCartResponse).ok()).toBeTruthy();
   await page.goto('/cart');
 
@@ -308,11 +330,10 @@ test('guest cart persists locally and merges exactly once after sign-in', async 
   await page.evaluate(() => localStorage.removeItem('amazon_mvp_guest_cart'));
   await page.reload();
 
-  const firstAvailableProduct = page.locator('.product-card')
-    .filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const firstAvailableProduct = await firstAvailableCard(page);
   const title = (await firstAvailableProduct.locator('.product-title').innerText()).trim();
-  await firstAvailableProduct.getByRole('button', { name: 'Add to Cart' }).click();
-  await expect(page.getByRole('button', { name: 'Open cart, 1 items' })).toBeVisible();
+  await firstAvailableProduct.getByRole('button', { name: 'Add to bag' }).click();
+  await expect(page.getByRole('button', { name: 'Open bag, 1 items' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('amazon_mvp_guest_cart')))
     .toContain('"quantity":1');
 
@@ -377,8 +398,8 @@ test('anonymous and customer sessions cannot enter admin operations, and signup 
 
   await page.goto('/admin');
   await expect(page).not.toHaveURL(/\/admin/);
-  await expect(page.getByRole('heading', { name: 'Operations overview' })).toBeHidden();
-  await page.getByRole('button', { name: /sign out/i }).click();
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeHidden();
+  await signOutFromHeader(page);
   await page.goto('/orders');
   await expect(page).toHaveURL(/\/auth\/login/);
 });
@@ -387,7 +408,7 @@ test('buyer can add and remove wishlist items, move them through cart, and submi
   await registerAndSignInCustomer(page);
   await clearBuyerCart(page);
   await page.goto('/');
-  const product = page.locator('.product-card').first();
+  const product = await firstAvailableCard(page);
   const title = (await product.locator('.product-title').innerText()).trim();
   const productUrl = await product.locator('.product-title').getAttribute('href');
   expect(productUrl).toBeTruthy();
@@ -455,14 +476,14 @@ test('buyer payment failure can be retried and the successful card payment keeps
   await signInWithDemoOtp(page, 'buyer');
   await clearBuyerCart(page);
   await page.goto('/');
-  const product = page.locator('.product-card').filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const product = await firstAvailableCard(page);
   const title = (await product.locator('.product-title').innerText()).trim();
   const addResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
-  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  await product.getByRole('button', { name: 'Add to bag' }).click();
   expect((await addResponse).ok()).toBeTruthy();
 
   await page.goto('/checkout');
-  await page.getByRole('button', { name: '+ Add New Address' }).click();
+  await page.getByRole('button', { name: /Add new address/i }).click();
   const recipient = `PW Recipient ${Date.now()}`;
   await page.getByLabel('Full Name', { exact: true }).fill(recipient);
   await page.getByLabel('Phone', { exact: true }).fill('+919876543212');
@@ -486,8 +507,9 @@ test('buyer payment failure can be retried and the successful card payment keeps
   const order = (await orderResponse.json()).data;
   const gateway = page.getByRole('dialog', { name: 'Demo Payment Gateway' });
   await expect(gateway).toBeVisible();
+  await page.getByText('Demo payment outcomes').click();
   const failedConfirm = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/confirm'));
-  await page.getByRole('button', { name: 'Simulate Payment Fail' }).click();
+  await page.getByRole('button', { name: 'Decline test payment' }).click();
   const failedPayment = await failedConfirm;
   expect(failedPayment.ok(), JSON.stringify({ request: failedPayment.request().postDataJSON(), response: await failedPayment.text() })).toBeTruthy();
   const failedPaymentBody = await failedPayment.json();
@@ -500,8 +522,9 @@ test('buyer payment failure can be retried and the successful card payment keeps
   expect(retryPaymentResponse.status()).toBe(201);
   const retryPayment = (await retryPaymentResponse.json()).data;
   expect(retryPayment.transactionId).not.toBe(failedPaymentBody.data.transactionId);
+  await page.getByText('Demo payment outcomes').click();
   const successConfirm = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/confirm'));
-  await page.getByRole('button', { name: 'Simulate Instant Success' }).click();
+  await page.getByRole('button', { name: 'Approve test payment' }).click();
   const successfulPayment = await successConfirm;
   const successfulPaymentBody = await successfulPayment.json();
   expect(successfulPayment.ok(), JSON.stringify(successfulPaymentBody)).toBeTruthy();
@@ -536,10 +559,10 @@ for (const method of ['UPI', 'NetBanking'] as const) {
     await signInWithDemoOtp(page, 'buyer');
     await clearBuyerCart(page);
     await page.goto('/');
-    const product = page.locator('.product-card').filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+    const product = await firstAvailableCard(page);
     const title = (await product.locator('.product-title').innerText()).trim();
     const addResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
-    await product.getByRole('button', { name: 'Add to Cart' }).click();
+    await product.getByRole('button', { name: 'Add to bag' }).click();
     expect((await addResponse).ok()).toBeTruthy();
     await page.goto('/checkout');
     await page.getByRole('radio', { name: method === 'UPI' ? 'UPI' : 'Net banking' }).check();
@@ -577,12 +600,12 @@ test('buyer completes a COD order, sees the saved order, and cancels it', async 
   await signInWithDemoOtp(page, 'buyer');
   await clearBuyerCart(page);
   await page.goto('/');
-  const product = page.locator('.product-card').filter({ has: page.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const product = await firstAvailableCard(page);
   await expect(product).toBeVisible();
   const title = (await product.locator('.product-title').innerText()).trim();
   const addToCartResponse = page.waitForResponse((response) =>
     response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
-  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  await product.getByRole('button', { name: 'Add to bag' }).click();
   expect((await addToCartResponse).ok()).toBeTruthy();
 
   await page.goto('/checkout');
@@ -628,10 +651,10 @@ test('administrator reconciles cash for a delivered COD order', async ({ browser
   await signInWithDemoOtp(buyerPage, 'buyer');
   await clearBuyerCart(buyerPage);
   await buyerPage.goto('/');
-  const product = buyerPage.locator('.product-card').filter({ has: buyerPage.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const product = await firstAvailableCard(buyerPage);
   await expect(product).toBeVisible();
   const addResponse = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
-  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  await product.getByRole('button', { name: 'Add to bag' }).click();
   expect((await addResponse).ok()).toBeTruthy();
   await buyerPage.goto('/checkout');
   await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
@@ -645,7 +668,7 @@ test('administrator reconciles cash for a delivered COD order', async ({ browser
   const adminPage = await adminContext.newPage();
   await signInWithDemoOtp(adminPage, 'admin');
   await adminPage.goto('/admin');
-  await adminPage.getByRole('tab', { name: 'Orders & Fulfillment' }).click();
+  await adminPage.goto('/admin/orders');
   const row = adminPage.locator('.data-table tbody tr').filter({ hasText: order.orderNumber });
   await expect(row).toBeVisible();
   await expect(row).toContainText('COD');
@@ -748,7 +771,7 @@ test('authenticated customer can change password on account page and sign in wit
   expect((await changePassResponse).status()).toBe(200);
   await expect(page.getByText('Password updated successfully.').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Sign Out' }).click();
+  await signOutFromHeader(page);
   await page.goto('/auth/login');
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password').fill(updatedPassword);
@@ -762,10 +785,10 @@ test('admin ships order with tracking details and customer sees tracking and not
   await signInWithDemoOtp(buyerPage, 'buyer');
   await clearBuyerCart(buyerPage);
   await buyerPage.goto('/');
-  const product = buyerPage.locator('.product-card').filter({ has: buyerPage.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const product = await firstAvailableCard(buyerPage);
   await expect(product).toBeVisible();
   const addResponse = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
-  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  await product.getByRole('button', { name: 'Add to bag' }).click();
   expect((await addResponse).ok()).toBeTruthy();
 
   await buyerPage.goto('/checkout');
@@ -780,7 +803,7 @@ test('admin ships order with tracking details and customer sees tracking and not
   const adminPage = await adminContext.newPage();
   await signInWithDemoOtp(adminPage, 'admin');
   await adminPage.goto('/admin');
-  await adminPage.getByRole('tab', { name: 'Orders & Fulfillment' }).click();
+  await adminPage.goto('/admin/orders');
   const row = adminPage.locator('.data-table tbody tr').filter({ hasText: order.orderNumber });
   await expect(row).toBeVisible();
 
@@ -817,7 +840,7 @@ test('admin creates coupon and buyer applies it on checkout for a discounted ord
   const adminPage = await adminContext.newPage();
   await signInWithDemoOtp(adminPage, 'admin');
   await adminPage.goto('/admin');
-  await adminPage.getByRole('tab', { name: 'Promotions & coupons' }).click();
+  await adminPage.goto('/admin/coupons');
   await adminPage.getByRole('button', { name: '+ Add coupon' }).click();
 
   await adminPage.getByLabel('Coupon Code').fill(couponCode);
@@ -829,7 +852,7 @@ test('admin creates coupon and buyer applies it on checkout for a discounted ord
   const createCouponRes = adminPage.waitForResponse(
     (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/admin/coupons')
   );
-  await adminPage.getByRole('button', { name: 'Save coupon' }).click();
+  await adminPage.getByRole('button', { name: /Create coupon|Save coupon/i }).click();
   expect((await createCouponRes).status()).toBe(201);
   await expect(adminPage.locator('.data-table').getByText(couponCode)).toBeVisible();
   await adminContext.close();
@@ -839,10 +862,10 @@ test('admin creates coupon and buyer applies it on checkout for a discounted ord
   await signInWithDemoOtp(buyerPage, 'buyer');
   await clearBuyerCart(buyerPage);
   await buyerPage.goto('/');
-  const product = buyerPage.locator('.product-card').filter({ has: buyerPage.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const product = await firstAvailableCard(buyerPage);
   await expect(product).toBeVisible();
   const addResponse = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
-  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  await product.getByRole('button', { name: 'Add to bag' }).click();
   expect((await addResponse).ok()).toBeTruthy();
 
   await buyerPage.goto('/checkout');
@@ -872,10 +895,10 @@ test('buyer requests return on delivered order and admin completes restock and r
   await signInWithDemoOtp(buyerPage, 'buyer');
   await clearBuyerCart(buyerPage);
   await buyerPage.goto('/');
-  const product = buyerPage.locator('.product-card').filter({ has: buyerPage.getByRole('button', { name: 'Add to Cart' }) }).first();
+  const product = await firstAvailableCard(buyerPage);
   await expect(product).toBeVisible();
   const addResponse = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/cart/items'));
-  await product.getByRole('button', { name: 'Add to Cart' }).click();
+  await product.getByRole('button', { name: 'Add to bag' }).click();
   expect((await addResponse).ok()).toBeTruthy();
 
   await buyerPage.goto('/checkout');
@@ -890,7 +913,7 @@ test('buyer requests return on delivered order and admin completes restock and r
   const adminPage = await adminContext.newPage();
   await signInWithDemoOtp(adminPage, 'admin');
   await adminPage.goto('/admin');
-  await adminPage.getByRole('tab', { name: 'Orders & fulfillment' }).click();
+  await adminPage.goto('/admin/orders');
   const orderRow = adminPage.locator('.data-table tbody tr').filter({ hasText: order.orderNumber });
   await expect(orderRow).toBeVisible();
   const shipRes = adminPage.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/api/v1/admin/orders/${order.id}/status`));
@@ -910,7 +933,7 @@ test('buyer requests return on delivered order and admin completes restock and r
   const ret = (await returnCreated.json()).data;
   await expect(buyerPage.getByText(ret.returnNumber)).toBeVisible();
 
-  await adminPage.getByRole('tab', { name: 'Returns & refunds' }).click();
+  await adminPage.goto('/admin/returns');
   const retRow = adminPage.locator('.data-table tbody tr').filter({ hasText: ret.returnNumber });
   await expect(retRow).toBeVisible();
   await retRow.getByRole('button', { name: 'Approve' }).click();
@@ -933,8 +956,10 @@ test('admin records inventory audit adjustment and moderates customer review vis
   await signInWithDemoOtp(adminPage, 'admin');
   await adminPage.goto('/admin');
 
-  await adminPage.getByRole('tab', { name: 'Inventory audit' }).click();
+  await adminPage.goto('/admin/inventory-ledger');
   const auditNote = `PW Audit Restock ${Date.now()}`;
+  await adminPage.getByRole('button', { name: 'Record adjustment' }).click();
+  await adminPage.getByRole('dialog', { name: 'Record stock adjustment' }).getByLabel('Product').selectOption({ index: 1 });
   await adminPage.getByLabel('Reason code').selectOption('RESTOCK');
   await adminPage.getByLabel('Quantity delta').fill('3');
   await adminPage.getByLabel('Audit note (optional)').fill(auditNote);
@@ -968,7 +993,7 @@ test('admin records inventory audit adjustment and moderates customer review vis
   expect((await reviewPostRes).status()).toBe(201);
   await expect(buyerPage.getByText(reviewHeadline)).toBeVisible();
 
-  await adminPage.getByRole('tab', { name: 'Review moderation' }).click();
+  await adminPage.goto('/admin/reviews');
   const reviewRow = adminPage.locator('#admin-panel-reviews .data-table tbody tr').filter({ hasText: reviewHeadline });
   await expect(reviewRow).toBeVisible();
   await reviewRow.getByPlaceholder('Moderation reason').fill('Playwright policy moderation');
@@ -1003,7 +1028,7 @@ test('customer opens support ticket and completes threaded triage and resolution
   await buyerPage.goto('/account');
 
   const ticketSubject = `PW Ticket ${Date.now()}`;
-  await buyerPage.getByRole('button', { name: '+ New support ticket' }).click();
+  await buyerPage.getByRole('button', { name: 'New support ticket', exact: true }).click();
   await buyerPage.getByLabel('Ticket category').selectOption('PAYMENT_ISSUE');
   await buyerPage.getByLabel('Ticket priority').selectOption('HIGH');
   await buyerPage.getByLabel('Ticket subject').fill(ticketSubject);
@@ -1015,13 +1040,13 @@ test('customer opens support ticket and completes threaded triage and resolution
   expect((await createTicketRes).status()).toBe(201);
   const ticketThread = buyerPage.getByLabel('Selected support ticket thread');
   await expect(ticketThread).toContainText(ticketSubject);
-  await expect(ticketThread).toContainText('OPEN');
+  await expect(ticketThread).toContainText('Open');
 
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();
   await signInWithDemoOtp(adminPage, 'admin');
   await adminPage.goto('/admin');
-  await adminPage.getByRole('tab', { name: 'Support tickets' }).click();
+  await adminPage.goto('/admin/support-tickets');
 
   const ticketRow = adminPage.locator('#admin-panel-tickets .data-table tbody tr').filter({ hasText: ticketSubject });
   await expect(ticketRow).toBeVisible();
@@ -1048,7 +1073,7 @@ test('customer opens support ticket and completes threaded triage and resolution
   );
   await ticketThread.getByRole('button', { name: 'Send reply' }).click();
   expect((await buyerReplyRes).status()).toBe(201);
-  await expect(ticketThread).toContainText('IN_PROGRESS');
+  await expect(ticketThread).toContainText('In progress');
 
   await adminTriage.getByLabel('Ticket status').selectOption('RESOLVED');
   await adminTriage.getByLabel('Resolution note').fill('Playwright resolved');
@@ -1064,7 +1089,7 @@ test('customer opens support ticket and completes threaded triage and resolution
   );
   await ticketThread.getByRole('button', { name: 'Close ticket' }).click();
   expect((await closeRes).status()).toBe(200);
-  await expect(ticketThread).toContainText('CLOSED');
+  await expect(ticketThread).toContainText('Closed');
 
   await buyerContext.close();
   await adminContext.close();
