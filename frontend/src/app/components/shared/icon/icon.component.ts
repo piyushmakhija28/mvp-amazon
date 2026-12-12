@@ -12,6 +12,7 @@ export type IconName =
   | 'user'
   | 'chevron-down'
   | 'chevron-right'
+  | 'chevron-left'
   | 'arrow-right'
   | 'check'
   | 'x'
@@ -80,6 +81,9 @@ export type IconName =
         }
         @case ('chevron-right') {
           <path d="m9 5 7 7-7 7" />
+        }
+        @case ('chevron-left') {
+          <path d="m15 5-7 7 7 7" />
         }
         @case ('arrow-right') {
           <path d="M4.75 12h14.5M13 5.75 19.25 12 13 18.25" />

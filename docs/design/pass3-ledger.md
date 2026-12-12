@@ -10,7 +10,7 @@
 - [x] T8 One vocabulary — Proof: Angular build passed; `ui:lint` passed; 56/56 unit tests passed; fixture E2E screenshot tests passed at 1440×900 and 390×844; opened `desktop/mobile-cart`, `desktop/mobile-checkout`, and `desktop/mobile-product-detail` screenshots in `docs/design/screenshots/after/`. Bag labels and Saved items empty state verified, loading content uses skeletons, no 390px horizontal overflow. Weakest: saved-items icon is visually small; empty-state CTA is low on a desktop page; checkbox/toggle aria names in older screens still need an audit.
 - [x] T9 One control style — Proof: Angular build passed; `ui:lint` passed (114 files); fixture screenshot E2E passed at 1440×900 and 390×844; opened `desktop/mobile-home.png`, `desktop/mobile-admin-products.png`, and `desktop-checkout.png` in `docs/design/screenshots/after/`. Sort, Show, payment selects and text controls share 40px height, 8px radius, focus styling, and custom chevron; mobile has no horizontal overflow. Weakest: Products Show filter occupies its own wide row; CTA toolbars need alignment work (T15/T16); textarea is intentionally compact.
 - [x] T10 Unique icons — Proof: Angular build passed; `ui:lint` passed; screenshot fixture E2E passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop/mobile-admin-overview.png` and `desktop/mobile-admin-categories.png`. Categories now has the layers glyph; Overview retains layout-dashboard; 390px view has no horizontal overflow. Weakest: overview still has a duplicated heading/group label (T11); rate chart contains an orphan delta (T12); category table actions need the T16 toolbar patterns.
-- [ ] T11 Kill the “Overview ×4”
+- [x] T11 Kill the “Overview ×4” — Proof: Angular build passed; `ui:lint` passed; fixture screenshot E2E passed at 1440×900 and 390×844; opened `desktop/mobile-admin-overview.png`. The Overview group label is gone; top-level breadcrumb is hidden; open collapse button shows chevron-left + Collapse. No mobile horizontal overflow. Weakest: overview still has a conversion tile (T12); mobile admin toolbar has crowded controls; nested breadcrumbs need a route-level detail view that current routes do not expose.
 - [ ] T12 Honest KPIs
 - [ ] T13 Status badges everywhere
 - [ ] T14 Overview layout
@@ -22,6 +22,7 @@
 - [ ] T20 Profile component
 - [ ] T21 Extend ui:lint
 - [ ] T22 Final screenshots + report
+
 
 
 

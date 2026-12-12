@@ -29,7 +29,6 @@
       aria-label="Admin sections"
       (click)="ui.mobileOpen.set(false)"
     >
-      <span class="nav-group-label">Overview</span>
       <a
         routerLink="/admin"
         [routerLinkActiveOptions]="{ exact: true }"
@@ -79,7 +78,12 @@
       [attr.aria-expanded]="!ui.collapsed()"
       aria-label="Toggle sidebar width"
     >
-      <app-icon name="chevron-right" /><span>Collapse sidebar</span>
+      @if (ui.collapsed()) {
+        <app-icon name="chevron-right" />
+      } @else {
+        <app-icon name="chevron-left" />
+      }
+      <span>{{ ui.collapsed() ? "Expand" : "Collapse" }}</span>
     </button>
   </aside>
 
@@ -94,12 +98,14 @@
       >
         <app-icon name="menu" />
       </button>
+      @if (isNestedRoute) {
       <div class="breadcrumb">
         <a class="breadcrumb-root" routerLink="/admin">Admin</a
         ><app-icon class="breadcrumb-separator" name="chevron-right" /><span>{{
           breadcrumbSection
         }}</span>
       </div>
+      }
       <div class="topbar-actions">
         <a class="storefront-link" routerLink="/"
           ><app-icon name="external-link" /><span>Open storefront</span></a

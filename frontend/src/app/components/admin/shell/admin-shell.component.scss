@@ -243,9 +243,6 @@
   justify-content: center;
   padding: 0;
 }
-.is-collapsed .collapse-toggle app-icon {
-  transform: rotate(180deg);
-}
 .admin-shell :is(a, button):focus-visible {
   outline: 2px solid var(--brand-accent);
   outline-offset: 2px;

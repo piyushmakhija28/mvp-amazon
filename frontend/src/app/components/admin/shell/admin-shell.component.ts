@@ -38,6 +38,10 @@ export class AdminShellComponent {
     return segment.replaceAll('-', ' ');
   }
 
+  protected get isNestedRoute(): boolean {
+    return this.router.url.split('?')[0].split('/').filter(Boolean).length > 2;
+  }
+
   protected signOut(): void {
     this.auth.logout();
     void this.router.navigate(['/auth/login']);
