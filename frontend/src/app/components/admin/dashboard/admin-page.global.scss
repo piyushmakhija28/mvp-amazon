@@ -424,9 +424,9 @@
 .admin-page .kpi-card {
   min-width: 0;
   padding: 18px 20px;
-  border: 0;
+  border: 1px solid var(--color-line);
   border-radius: 12px;
-  background: transparent;
+  background: var(--color-surface);
 }
 .admin-page .kpi-card.revenue-kpi {
   background: var(--color-accent);
