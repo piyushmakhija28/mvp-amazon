@@ -9,6 +9,7 @@
       <label class="inline-filter"
         >Filter:
         <select
+          class="shared-control"
           [ngModel]="context['returnStatusFilter']"
           (ngModelChange)="context['updateReturnFilter']($event)"
         >

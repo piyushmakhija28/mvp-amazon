@@ -89,7 +89,7 @@
 
     <div class="analytics-toolbar">
       <label for="admin-analytics-range">Reporting period</label>
-      <select id="admin-analytics-range" [ngModel]="context['analyticsRange']()" (ngModelChange)="context['setAnalyticsRange']($event)">
+      <select class="shared-control" id="admin-analytics-range" [ngModel]="context['analyticsRange']()" (ngModelChange)="context['setAnalyticsRange']($event)">
         <option value="7d">Last 7 days</option>
         <option value="30d">Last 30 days</option>
         <option value="12m">Last 12 months</option>

@@ -9,6 +9,7 @@
       <label class="inline-filter"
         >Visibility:
         <select
+          class="shared-control"
           [ngModel]="context['reviewHiddenFilter']"
           (ngModelChange)="context['updateReviewFilter']($event)"
         >

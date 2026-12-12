@@ -11,6 +11,7 @@
       <div class="filter-inline">
         <label for="admin-order-filter">Filter:</label>
         <select
+          class="shared-control"
           id="admin-order-filter"
           [ngModel]="context['orderStatusFilter']"
           (ngModelChange)="context['updateOrderFilter']($event)"
@@ -182,6 +183,7 @@
             <label
               >Order status
               <select
+                class="shared-control"
                 [attr.aria-label]="
                   'Update status for order ' + selectedOrder.orderNumber
                 "

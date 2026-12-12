@@ -11,6 +11,7 @@
       <div class="filter-inline">
         <label for="admin-product-filter">Show:</label>
         <select
+          class="shared-control"
           id="admin-product-filter"
           [ngModel]="context['productActiveFilter']"
           (ngModelChange)="context['updateProductFilter']($event)"
@@ -117,6 +118,7 @@
               <div class="form-field">
                 <label for="p-cat">Category</label>
                 <select
+                  class="shared-control"
                   id="p-cat"
                   [(ngModel)]="context['productForm'].categoryId"
                   name="categoryId"

@@ -16,6 +16,7 @@
       <label class="inline-filter"
         >Filter by product:
         <select
+          class="shared-control"
           [ngModel]="context['inventoryProductFilter']"
           (ngModelChange)="context['updateInventoryFilter']($event)"
         >
@@ -62,6 +63,7 @@
               <label
                 >Product
                 <select
+                  class="shared-control"
                   name="adjustmentProductId"
                   [(ngModel)]="context['adjustmentProductId']"
                   required
@@ -77,6 +79,7 @@
               <label
                 >Reason code
                 <select
+                  class="shared-control"
                   name="adjustmentReasonCode"
                   [(ngModel)]="context['adjustmentReasonCode']"
                   required

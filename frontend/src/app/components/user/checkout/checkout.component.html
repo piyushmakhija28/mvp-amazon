@@ -205,7 +205,7 @@
             maxlength="500"
             [(ngModel)]="deliveryNotes"
             name="deliveryNotes"
-            placeholder="Gate code, landmark, or preferred drop-off instructions"
+            placeholder="Gate code or delivery note"
           ></textarea>
           <small class="muted-text">{{ deliveryNotes.length }}/500</small>
         </div>
@@ -326,6 +326,7 @@
             <div class="form-field">
               <label for="card-net">Card network</label>
               <select
+                class="shared-control"
                 id="card-net"
                 [(ngModel)]="cardNetwork"
                 name="cardNetwork"
@@ -360,6 +361,7 @@
             <div class="form-field">
               <label for="bank-select">Bank</label>
               <select
+                class="shared-control"
                 id="bank-select"
                 [(ngModel)]="bankCode"
                 name="bankCode"

@@ -24,7 +24,7 @@
         </button>
         <label class="sort-control">
           <span>Sort</span>
-          <select [(ngModel)]="sortBy" (change)="currentPage = 0; loadProducts()">
+          <select class="shared-control" [(ngModel)]="sortBy" (change)="currentPage = 0; loadProducts()">
             <option value="relevance">Recommended</option>
             <option value="price_asc">Price: low to high</option>
             <option value="price_desc">Price: high to low</option>

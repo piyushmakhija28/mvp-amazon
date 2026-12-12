@@ -8,7 +8,7 @@
 - [x] T6 Even cards — Proof: Angular build passed; `ui:lint` passed; fixture screenshot tests passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-home.png`, `mobile-home.png`. Rating rows show “New” for unreviewed items, status space is reserved, and Add controls align. No mobile horizontal overflow. Weakest: second row continues below viewport; unavailable Add stays visible but disabled; heart controls are still wishlist vocabulary (T8).
 - [x] T7 PDP spacing — Proof: Angular build passed; `ui:lint` passed; fixture screenshot tests passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-product-detail.png`, `mobile-product-detail.png`. 24px top spacing and 48px column gap visible; duplicate image values remain deduplicated and thumbnail row appears for 2 images. No mobile horizontal overflow. Weakest: breadcrumb text wraps if category names grow; mobile thumbnails sit below image; gallery thumbnails are small.
 - [x] T8 One vocabulary — Proof: Angular build passed; `ui:lint` passed; 56/56 unit tests passed; fixture E2E screenshot tests passed at 1440×900 and 390×844; opened `desktop/mobile-cart`, `desktop/mobile-checkout`, and `desktop/mobile-product-detail` screenshots in `docs/design/screenshots/after/`. Bag labels and Saved items empty state verified, loading content uses skeletons, no 390px horizontal overflow. Weakest: saved-items icon is visually small; empty-state CTA is low on a desktop page; checkbox/toggle aria names in older screens still need an audit.
-- [ ] T9 One control style
+- [x] T9 One control style — Proof: Angular build passed; `ui:lint` passed (114 files); fixture screenshot E2E passed at 1440×900 and 390×844; opened `desktop/mobile-home.png`, `desktop/mobile-admin-products.png`, and `desktop-checkout.png` in `docs/design/screenshots/after/`. Sort, Show, payment selects and text controls share 40px height, 8px radius, focus styling, and custom chevron; mobile has no horizontal overflow. Weakest: Products Show filter occupies its own wide row; CTA toolbars need alignment work (T15/T16); textarea is intentionally compact.
 - [ ] T10 Unique icons
 - [ ] T11 Kill the “Overview ×4”
 - [ ] T12 Honest KPIs
@@ -22,6 +22,7 @@
 - [ ] T20 Profile component
 - [ ] T21 Extend ui:lint
 - [ ] T22 Final screenshots + report
+
 
 
 

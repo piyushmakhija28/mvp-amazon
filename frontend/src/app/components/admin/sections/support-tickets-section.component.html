@@ -9,6 +9,7 @@
         <label class="inline-filter"
           >Status:
           <select
+            class="shared-control"
             [ngModel]="context['ticketStatusFilter']"
             (ngModelChange)="context['updateTicketStatusFilter']($event)"
           >
@@ -23,6 +24,7 @@
         <label class="inline-filter"
           >Priority:
           <select
+            class="shared-control"
             [ngModel]="context['ticketPriorityFilter']"
             (ngModelChange)="context['updateTicketPriorityFilter']($event)"
           >
@@ -270,6 +272,7 @@
               <label
                 >Ticket status
                 <select
+                  class="shared-control"
                   name="adminTicketStatusDraft"
                   [(ngModel)]="context['adminTicketStatusDraft']"
                 >
