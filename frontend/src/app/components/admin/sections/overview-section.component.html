@@ -56,57 +56,20 @@
       </article>
     </section>
 
-    <section class="attention-panel" aria-labelledby="attention-title">
-      <h2 id="attention-title">Needs attention</h2>
-      <div class="attention-items">
-        @if (kpi.lowStockProducts > 0) {
-          <a class="attention-item" routerLink="/admin/products">
-            <span class="attention-indicator attention-warning" aria-hidden="true"></span>
-            <strong>Low stock</strong>
-            <span class="count-pill">{{ kpi.lowStockProducts }}</span>
-            <span class="attention-link">Review inventory</span>
-          </a>
-        }
-        @if (kpi.pendingOrders > 0) {
-          <a class="attention-item" routerLink="/admin/orders">
-            <span class="attention-indicator" aria-hidden="true"></span>
-            <strong>Pending orders</strong>
-            <span class="count-pill">{{ kpi.pendingOrders }}</span>
-            <span class="attention-link">Open orders</span>
-          </a>
-        }
-        @if (kpi.lowStockProducts === 0 && kpi.pendingOrders === 0) {
-          <span class="attention-clear">&mdash;</span>
-        }
-      </div>
-    </section>
-
-    <div class="analytics-toolbar">
-      <label for="admin-analytics-range">Reporting period</label>
-      <select class="shared-control" id="admin-analytics-range" [ngModel]="context['analyticsRange']()" (ngModelChange)="context['setAnalyticsRange']($event)">
-        <option value="7d">Last 7 days</option>
-        <option value="30d">Last 30 days</option>
-        <option value="12m">Last 12 months</option>
-      </select>
-      @if (context['analytics'](); as data) {
-        <span class="period-note">
-          {{ data.periodStart | date: 'mediumDate' }} – {{ context['inclusivePeriodEnd'](data.periodEndExclusive) | date: 'mediumDate' }}
-        </span>
-      }
-    </div>
-
     <section class="dashboard-grid" aria-label="Store analytics">
       @if (context['analytics'](); as data) {
         <article class="workspace-card span-8" aria-labelledby="revenue-title">
-          <div class="section-heading">
+          <div class="section-heading revenue-heading">
             <h2 id="revenue-title">Captured revenue</h2>
-            <strong class="chart-total">{{ data.revenue.current | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
-            @if (data.revenue.changePercent !== null) {
-              <span class="change-note">
-                {{ data.revenue.changePercent > 0 ? '+' : '' }}{{ data.revenue.changePercent }}%
-                vs previous {{ data.range === '12m' ? '12 months' : data.range === '7d' ? '7 days' : '30 days' }}
-              </span>
-            }
+            <div class="revenue-summary">
+              <strong class="chart-total">{{ data.revenue.current | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+              @if (data.revenue.changePercent !== null) {
+                <span class="change-note">
+                  {{ data.revenue.changePercent > 0 ? '+' : '' }}{{ data.revenue.changePercent }}%
+                  vs previous {{ data.range === '12m' ? '12 months' : data.range === '7d' ? '7 days' : '30 days' }}
+                </span>
+              }
+            </div>
           </div>
           @if (data.series.length > 0) {
             <svg class="revenue-chart" viewBox="0 0 1000 240" role="img"
@@ -167,6 +130,53 @@
           }
         </article>
 
+        <article class="workspace-card span-4 attention-panel" aria-labelledby="attention-title">
+          <div class="section-heading"><h2 id="attention-title">Needs attention</h2></div>
+          <div class="attention-items">
+            @if (kpi.lowStockProducts > 0) {
+              <a class="attention-item" routerLink="/admin/products">
+                <span class="attention-indicator attention-warning" aria-hidden="true"></span>
+                <strong>Low stock</strong>
+                <span class="count-pill">{{ kpi.lowStockProducts }}</span>
+                <span class="attention-link">Review inventory</span>
+              </a>
+            }
+            @if (kpi.pendingOrders > 0) {
+              <a class="attention-item" routerLink="/admin/orders">
+                <span class="attention-indicator" aria-hidden="true"></span>
+                <strong>Pending orders</strong>
+                <span class="count-pill">{{ kpi.pendingOrders }}</span>
+                <span class="attention-link">Open orders</span>
+              </a>
+            }
+            @if (kpi.lowStockProducts === 0 && kpi.pendingOrders === 0) {
+              <span class="attention-clear">&mdash;</span>
+            }
+          </div>
+        </article>
+
+        <article class="workspace-card span-4" aria-labelledby="top-products-title">
+          <div class="section-heading"><h2 id="top-products-title">Top products</h2></div>
+          @if (data.topProducts.length > 0) {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Product</th><th>Units</th><th>Revenue</th></tr></thead>
+                <tbody>
+                  @for (product of data.topProducts.slice(0, 5); track product.productId) {
+                    <tr>
+                      <td>{{ product.title }}</td>
+                      <td>{{ product.unitsSold }}</td>
+                      <td>{{ product.revenue | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <span class="panel-empty">&mdash;</span>
+          }
+        </article>
+
         <article class="workspace-card span-4" aria-labelledby="stock-title">
           <div class="section-heading">
             <h2 id="stock-title">Low stock <span class="count-pill">{{ kpi.lowStockProducts }}</span></h2>
@@ -191,28 +201,6 @@
             <span class="panel-empty">&mdash;</span>
           }
         </article>
-
-        <article class="workspace-card span-4" aria-labelledby="top-products-title">
-          <div class="section-heading"><h2 id="top-products-title">Top products</h2></div>
-          @if (data.topProducts.length > 0) {
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Product</th><th>Units</th><th>Revenue</th></tr></thead>
-                <tbody>
-                  @for (product of data.topProducts.slice(0, 5); track product.productId) {
-                    <tr>
-                      <td>{{ product.title }}</td>
-                      <td>{{ product.unitsSold }}</td>
-                      <td>{{ product.revenue | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <span class="panel-empty">&mdash;</span>
-          }
-        </article>
       } @else if (context['analyticsLoading']()) {
         <div class="skeleton skeleton-chart" role="status" aria-label="Loading"></div>
       } @else {
@@ -222,7 +210,10 @@
         </div>
       }
 
-      <article class="workspace-card span-12 recent-orders-panel">
+
+    </section>
+
+      <article class="recent-orders-panel">
         <div class="section-heading">
           <h2>Recent orders</h2>
           <a class="text-action" routerLink="/admin/orders">View orders</a>
@@ -256,10 +247,9 @@
           </div>
         }
       </article>
-    </section>
   } @else if (context['dashboardLoading']()) {
     <section class="kpi-grid" role="status" aria-label="Loading">
-      @for (tile of [1, 2, 3, 4]; track tile) { <span class="skeleton skeleton-kpi"></span> }
+      @for (tile of [1, 2, 3]; track tile) { <span class="skeleton skeleton-kpi"></span> }
     </section>
   } @else {
     <div class="refresh-alert" role="alert">
