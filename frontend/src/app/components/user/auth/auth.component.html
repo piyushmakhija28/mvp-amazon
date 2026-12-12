@@ -11,7 +11,8 @@
         [attr.tabindex]="mode() === 'login' ? 0 : -1"
         aria-controls="login-panel"
         (keydown)="onTabKeydown($event, 'login')"
-        (click)="mode.set('login'); errorMessage.set(null)">
+        (click)="mode.set('login'); errorMessage.set(null)"
+      >
         Sign In
       </button>
       <button
@@ -24,25 +25,44 @@
         [attr.tabindex]="mode() === 'signup' ? 0 : -1"
         aria-controls="signup-panel"
         (keydown)="onTabKeydown($event, 'signup')"
-        (click)="mode.set('signup'); errorMessage.set(null)">
+        (click)="mode.set('signup'); errorMessage.set(null)"
+      >
         Create Account
       </button>
     </div>
 
-    @if (mode() === 'login') {
-      <form id="login-panel" role="tabpanel" tabindex="0" (ngSubmit)="submitLogin()" aria-labelledby="login-title">
+    @if (mode() === "login") {
+      <form
+        id="login-panel"
+        role="tabpanel"
+        tabindex="0"
+        (ngSubmit)="submitLogin()"
+        aria-labelledby="login-title"
+      >
         <h2 id="login-title">Sign in to Marketlane</h2>
 
-        @if (showDemoAccounts) { <div class="demo-bar" aria-label="Development demo accounts">
-          <span class="demo-label">Quick Demo Fill:</span>
-          <button type="button" class="btn btn-secondary" (click)="fillDemoCredentials('buyer')">
-            Demo Buyer
-          </button>
-          <button type="button" class="btn btn-secondary" (click)="fillDemoCredentials('admin')">
-            Demo Admin
-          </button>
-        </div> }
-        @if (errorMessage() && !challenge()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+        @if (showDemoAccounts) {
+          <div class="demo-bar" aria-label="Development demo accounts">
+            <span class="demo-label">Quick Demo Fill:</span>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="fillDemoCredentials('buyer')"
+            >
+              Demo Buyer
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="fillDemoCredentials('admin')"
+            >
+              Demo Admin
+            </button>
+          </div>
+        }
+        @if (errorMessage() && !challenge()) {
+          <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+        }
 
         <div class="form-field">
           <label for="login-email">Email</label>
@@ -54,7 +74,8 @@
             autocomplete="username"
             autocapitalize="none"
             spellcheck="false"
-            required />
+            required
+          />
         </div>
 
         <div class="form-field">
@@ -65,23 +86,41 @@
             [(ngModel)]="loginPassword"
             name="loginPassword"
             autocomplete="current-password"
-            required />
+            required
+          />
         </div>
 
         <div class="auth-helper-row">
-          <button type="button" class="auth-link-btn" (click)="switchMode('forgot')">
+          <button
+            type="button"
+            class="auth-link-btn"
+            (click)="switchMode('forgot')"
+          >
             Forgot password?
           </button>
         </div>
 
-        <button type="submit" class="btn btn-primary full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
-          {{ loading() ? 'Signing in...' : 'Continue' }}
+        <button
+          type="submit"
+          class="btn btn-primary full-btn"
+          [disabled]="loading()"
+          [attr.aria-busy]="loading()"
+        >
+          {{ loading() ? "Signing in..." : "Continue" }}
         </button>
       </form>
-    } @else if (mode() === 'signup') {
-      <form id="signup-panel" role="tabpanel" tabindex="0" (ngSubmit)="submitSignUp()" aria-labelledby="signup-title">
+    } @else if (mode() === "signup") {
+      <form
+        id="signup-panel"
+        role="tabpanel"
+        tabindex="0"
+        (ngSubmit)="submitSignUp()"
+        aria-labelledby="signup-title"
+      >
         <h2 id="signup-title">Create your account</h2>
-        @if (errorMessage() && !challenge()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+        @if (errorMessage() && !challenge()) {
+          <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+        }
 
         <div class="form-field">
           <label for="signup-name">Full Name</label>
@@ -93,7 +132,8 @@
             autocomplete="name"
             minlength="2"
             maxlength="100"
-            required />
+            required
+          />
         </div>
 
         <div class="form-field">
@@ -106,22 +146,26 @@
             autocomplete="email"
             autocapitalize="none"
             spellcheck="false"
-            required />
+            required
+          />
         </div>
 
         <div class="form-field">
           <label for="signup-phone">Phone (Optional)</label>
-            <input
+          <input
             id="signup-phone"
             type="tel"
             [(ngModel)]="signUpPhone"
-              name="signUpPhone"
-              autocomplete="tel"
-              inputmode="tel"
-              maxlength="20"
-              pattern="^\\+?[0-9]{7,15}$"
-              aria-describedby="signup-phone-help" />
-            <small id="signup-phone-help" class="field-hint">Optional. Enter 7–15 digits, with an optional leading +.</small>
+            name="signUpPhone"
+            autocomplete="tel"
+            inputmode="tel"
+            maxlength="20"
+            pattern="^\\+?[0-9]{7,15}$"
+            aria-describedby="signup-phone-help"
+          />
+          <small id="signup-phone-help" class="field-hint"
+            >Optional. Enter 7–15 digits, with an optional leading +.</small
+          >
         </div>
 
         <div class="form-field">
@@ -134,7 +178,8 @@
             autocomplete="new-password"
             minlength="8"
             maxlength="72"
-            required />
+            required
+          />
         </div>
 
         <div class="form-field consent-field">
@@ -144,21 +189,43 @@
               type="checkbox"
               [(ngModel)]="acceptPrivacyPolicy"
               name="acceptPrivacyPolicy"
-              required />
-            I have read and agree to the privacy notice and data processing terms.
+              required
+            />
+            I have read and agree to the privacy notice and data processing
+            terms.
           </label>
         </div>
 
-        <button type="submit" class="btn btn-primary full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
-          {{ loading() ? 'Creating Account...' : 'Create your Marketlane account' }}
+        <button
+          type="submit"
+          class="btn btn-primary full-btn"
+          [disabled]="loading()"
+          [attr.aria-busy]="loading()"
+        >
+          {{
+            loading() ? "Creating Account..." : "Create your Marketlane account"
+          }}
         </button>
       </form>
-    } @else if (mode() === 'forgot') {
-      <form id="forgot-panel" (ngSubmit)="submitForgotPassword()" aria-labelledby="forgot-title">
+    } @else if (mode() === "forgot") {
+      <form
+        id="forgot-panel"
+        (ngSubmit)="submitForgotPassword()"
+        aria-labelledby="forgot-title"
+      >
         <h2 id="forgot-title">Reset your password</h2>
-        <p class="auth-subcopy">Enter your account email and we will send a single-use reset token if the account is active.</p>
-        @if (errorMessage()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
-        @if (forgotSuccessMessage()) { <div class="alert-success" role="status">{{ forgotSuccessMessage() }}</div> }
+        <p class="auth-subcopy">
+          Enter your account email and we will send a single-use reset token if
+          the account is active.
+        </p>
+        @if (errorMessage()) {
+          <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+        }
+        @if (forgotSuccessMessage()) {
+          <div class="alert-success" role="status">
+            {{ forgotSuccessMessage() }}
+          </div>
+        }
 
         <div class="form-field">
           <label for="forgot-email">Account Email</label>
@@ -170,27 +237,49 @@
             autocomplete="email"
             autocapitalize="none"
             spellcheck="false"
-            required />
+            required
+          />
         </div>
 
-        <button type="submit" class="btn btn-primary full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
-          {{ loading() ? 'Sending...' : 'Send reset instructions' }}
+        <button
+          type="submit"
+          class="btn btn-primary full-btn"
+          [disabled]="loading()"
+          [attr.aria-busy]="loading()"
+        >
+          {{ loading() ? "Sending..." : "Send reset instructions" }}
         </button>
 
         <div class="auth-secondary-actions">
-          <button type="button" class="auth-link-btn" (click)="switchMode('reset')">
+          <button
+            type="button"
+            class="auth-link-btn"
+            (click)="switchMode('reset')"
+          >
             Have a reset token?
           </button>
-          <button type="button" class="auth-link-btn" (click)="switchMode('login')">
+          <button
+            type="button"
+            class="auth-link-btn"
+            (click)="switchMode('login')"
+          >
             Back to sign in
           </button>
         </div>
       </form>
     } @else {
-      <form id="reset-panel" (ngSubmit)="submitResetPassword()" aria-labelledby="reset-title">
+      <form
+        id="reset-panel"
+        (ngSubmit)="submitResetPassword()"
+        aria-labelledby="reset-title"
+      >
         <h2 id="reset-title">Choose a new password</h2>
-        <p class="auth-subcopy">Paste the single-use reset token and enter a new password.</p>
-        @if (errorMessage()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+        <p class="auth-subcopy">
+          Paste the single-use reset token and enter a new password.
+        </p>
+        @if (errorMessage()) {
+          <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+        }
 
         <div class="form-field">
           <label for="reset-token">Reset Token</label>
@@ -202,11 +291,14 @@
             autocomplete="one-time-code"
             minlength="16"
             maxlength="256"
-            required />
+            required
+          />
         </div>
 
         <div class="form-field">
-          <label for="reset-new-password">New Password (min 8 characters)</label>
+          <label for="reset-new-password"
+            >New Password (min 8 characters)</label
+          >
           <input
             id="reset-new-password"
             type="password"
@@ -215,7 +307,8 @@
             autocomplete="new-password"
             minlength="8"
             maxlength="72"
-            required />
+            required
+          />
         </div>
 
         <div class="form-field">
@@ -228,15 +321,25 @@
             autocomplete="new-password"
             minlength="8"
             maxlength="72"
-            required />
+            required
+          />
         </div>
 
-        <button type="submit" class="btn btn-primary full-btn" [disabled]="loading()" [attr.aria-busy]="loading()">
-          {{ loading() ? 'Updating password...' : 'Update password' }}
+        <button
+          type="submit"
+          class="btn btn-primary full-btn"
+          [disabled]="loading()"
+          [attr.aria-busy]="loading()"
+        >
+          {{ loading() ? "Updating password..." : "Update password" }}
         </button>
 
         <div class="auth-secondary-actions">
-          <button type="button" class="auth-link-btn" (click)="switchMode('login')">
+          <button
+            type="button"
+            class="auth-link-btn"
+            (click)="switchMode('login')"
+          >
             Back to sign in
           </button>
         </div>
@@ -247,23 +350,53 @@
 
 @if (challenge(); as activeChallenge) {
   <div class="modal-backdrop" role="presentation">
-    <div #otpDialog class="modal-dialog" data-otp-dialog tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="otp-modal-title" aria-describedby="otp-modal-description">
+    <div
+      #otpDialog
+      class="modal-dialog"
+      data-otp-dialog
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="otp-modal-title"
+      aria-describedby="otp-modal-description"
+    >
       <div class="otp-header">
         <h2 id="otp-modal-title">Two-Step Verification (2FA)</h2>
-        <button type="button" class="close-btn" aria-label="Close" (click)="cancelChallenge()"><app-icon name="close" [size]="18" /></button>
+        <button
+          type="button"
+          class="close-btn"
+          aria-label="Close"
+          (click)="cancelChallenge()"
+        >
+          <app-icon name="close" [size]="18" />
+        </button>
       </div>
 
       <div class="otp-body">
         <p id="otp-modal-description">
           Enter the 6-digit verification code sent to
-          <strong>{{ activeChallenge.maskedDestination || 'your registered device' }}</strong>.
+          <strong>{{
+            activeChallenge.maskedDestination || "your registered device"
+          }}</strong
+          >.
         </p>
-        @if (errorMessage()) { <div class="alert-error" role="alert">{{ errorMessage() }}</div> }
+        @if (errorMessage()) {
+          <div class="alert-error" role="alert">{{ errorMessage() }}</div>
+        }
 
         @if (activeChallenge.devOtpHint) {
           <div class="demo-otp-box">
-            <span>Simulated Demo OTP: <strong class="tabular-nums">{{ activeChallenge.devOtpHint }}</strong></span>
-            <button type="button" class="btn btn-secondary" (click)="fillDemoOtp()">
+            <span
+              >Simulated Demo OTP:
+              <strong class="tabular-nums">{{
+                activeChallenge.devOtpHint
+              }}</strong></span
+            >
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="fillDemoOtp()"
+            >
               Use Demo OTP
             </button>
           </div>
@@ -283,16 +416,30 @@
               pattern="[0-9]{6}"
               aria-describedby="otp-format-help"
               placeholder="123456"
-              required />
-            <small id="otp-format-help" class="field-hint">Use the 6-digit code sent to you.</small>
+              required
+            />
+            <small id="otp-format-help" class="field-hint"
+              >Use the 6-digit code sent to you.</small
+            >
           </div>
 
           <div class="otp-actions">
-            <button type="submit" class="btn btn-primary" [disabled]="loading() || resendLoading()" [attr.aria-busy]="loading()">
-              {{ loading() ? 'Verifying...' : 'Verify & Sign In' }}
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="loading() || resendLoading()"
+              [attr.aria-busy]="loading()"
+            >
+              {{ loading() ? "Verifying..." : "Verify & Sign In" }}
             </button>
-            <button type="button" class="btn btn-secondary" [disabled]="loading() || resendLoading()" [attr.aria-busy]="resendLoading()" (click)="resendOtp()">
-              {{ resendLoading() ? 'Sending OTP…' : 'Resend OTP' }}
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="loading() || resendLoading()"
+              [attr.aria-busy]="resendLoading()"
+              (click)="resendOtp()"
+            >
+              {{ resendLoading() ? "Sending OTP…" : "Resend OTP" }}
             </button>
           </div>
         </form>

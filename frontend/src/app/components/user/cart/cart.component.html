@@ -3,12 +3,14 @@
     <section class="card cart-items-panel" aria-label="Shopping cart items">
       <header class="cart-heading">
         <div>
-          
           <h1>Shopping cart</h1>
           <p class="cart-intro"></p>
         </div>
         @if (cartService.cart(); as cart) {
-          <span class="cart-count">{{ cart.totalItems }} {{ cart.totalItems === 1 ? 'item' : 'items' }}</span>
+          <span class="cart-count"
+            >{{ cart.totalItems }}
+            {{ cart.totalItems === 1 ? "item" : "items" }}</span
+          >
         }
       </header>
 
@@ -25,57 +27,106 @@
         } @else {
           <div class="cart-list">
             @for (item of cart.items; track item.id) {
-              <article class="cart-row" [attr.aria-busy]="isCartItemBusy(item.id)">
-              <a [routerLink]="['/products', item.productId]" class="item-thumb">
-                @if (item.imageUrl) { <img [src]="item.imageUrl" [alt]="item.title" loading="lazy" /> }
-                @else { <span class="image-placeholder" aria-hidden="true"><app-icon name="image" /></span> }
-              </a>
-
-              <div class="item-details">
-                <a [routerLink]="['/products', item.productId]" class="item-title">
-                  {{ item.title }}
+              <article
+                class="cart-row"
+                [attr.aria-busy]="isCartItemBusy(item.id)"
+              >
+                <a
+                  [routerLink]="['/products', item.productId]"
+                  class="item-thumb"
+                >
+                  @if (item.imageUrl) {
+                    <img
+                      [src]="item.imageUrl"
+                      [alt]="item.title"
+                      loading="lazy"
+                    />
+                  } @else {
+                    <span class="image-placeholder" aria-hidden="true"
+                      ><app-icon name="image"
+                    /></span>
+                  }
                 </a>
-                @if (item.inStock) {
-                  <span class="badge badge-success">In stock</span>
-                } @else if (item.availableStockQuantity > 0) {
-                  <span class="badge badge-warning">Only {{ item.availableStockQuantity }} available</span>
-                  <p class="stock-warning" role="status">Your quantity is higher than the available stock. Reduce it or remove this item to continue.</p>
-                } @else {
-                  <span class="badge badge-error">Currently unavailable</span>
-                  <p class="stock-warning" role="status">This item is out of stock. Remove it to continue checkout.</p>
-                }
 
-                <div class="item-controls">
-                  <div class="qty-stepper" role="group" [attr.aria-label]="'Quantity for ' + item.title">
+                <div class="item-details">
+                  <a
+                    [routerLink]="['/products', item.productId]"
+                    class="item-title"
+                  >
+                    {{ item.title }}
+                  </a>
+                  @if (item.inStock) {
+                    <span class="badge badge-success">In stock</span>
+                  } @else if (item.availableStockQuantity > 0) {
+                    <span class="badge badge-warning"
+                      >Only {{ item.availableStockQuantity }} available</span
+                    >
+                    <p class="stock-warning" role="status">
+                      Your quantity is higher than the available stock. Reduce
+                      it or remove this item to continue.
+                    </p>
+                  } @else {
+                    <span class="badge badge-error">Currently unavailable</span>
+                    <p class="stock-warning" role="status">
+                      This item is out of stock. Remove it to continue checkout.
+                    </p>
+                  }
+
+                  <div class="item-controls">
+                    <div
+                      class="qty-stepper"
+                      role="group"
+                      [attr.aria-label]="'Quantity for ' + item.title"
+                    >
+                      <button
+                        type="button"
+                        class="qty-btn"
+                        [attr.aria-label]="'Decrease quantity of ' + item.title"
+                        [disabled]="
+                          item.quantity <= 1 || isCartItemBusy(item.id)
+                        "
+                        (click)="changeQuantity(item, -1)"
+                      >
+                        <app-icon name="minus" aria-hidden="true" />
+                      </button>
+                      <span class="qty-value tabular-nums" aria-live="polite">{{
+                        item.quantity
+                      }}</span>
+                      <button
+                        type="button"
+                        class="qty-btn"
+                        [attr.aria-label]="'Increase quantity of ' + item.title"
+                        [disabled]="
+                          !canIncrease(item) || isCartItemBusy(item.id)
+                        "
+                        (click)="changeQuantity(item, 1)"
+                      >
+                        <app-icon name="plus" aria-hidden="true" />
+                      </button>
+                    </div>
+
                     <button
                       type="button"
-                      class="qty-btn"
-                      [attr.aria-label]="'Decrease quantity of ' + item.title"
-                      [disabled]="item.quantity <= 1 || isCartItemBusy(item.id)"
-                      (click)="changeQuantity(item, -1)">
-                      <app-icon name="minus" aria-hidden="true" />
+                      class="link-btn"
+                      [disabled]="isCartItemBusy(item.id)"
+                      (click)="removeItem(item.id)"
+                    >
+                      Remove
                     </button>
-                    <span class="qty-value tabular-nums" aria-live="polite">{{ item.quantity }}</span>
                     <button
                       type="button"
-                      class="qty-btn"
-                      [attr.aria-label]="'Increase quantity of ' + item.title"
-                      [disabled]="!canIncrease(item) || isCartItemBusy(item.id)"
-                      (click)="changeQuantity(item, 1)">
-                      <app-icon name="plus" aria-hidden="true" />
+                      class="link-btn"
+                      [disabled]="isCartItemBusy(item.id)"
+                      (click)="saveForLater(item)"
+                    >
+                      Save for later
                     </button>
                   </div>
-
-                  <button type="button" class="link-btn" [disabled]="isCartItemBusy(item.id)" (click)="removeItem(item.id)">Remove</button>
-                  <button type="button" class="link-btn" [disabled]="isCartItemBusy(item.id)" (click)="saveForLater(item)">
-                    Save for later
-                  </button>
                 </div>
-              </div>
 
-              <div class="item-price tabular-nums">
-                {{ item.lineTotal | currency: 'INR' : 'symbol' : '1.2-2' }}
-              </div>
+                <div class="item-price tabular-nums">
+                  {{ item.lineTotal | currency: "INR" : "symbol" : "1.2-2" }}
+                </div>
               </article>
             }
           </div>
@@ -84,7 +135,13 @@
         <div class="cart-load-error" role="alert">
           <h2>We couldn't load your cart</h2>
           <p>Your items are safe. Check your connection, then try again.</p>
-          <button type="button" class="btn btn-primary" (click)="retryCartLoad()">Try again</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="retryCartLoad()"
+          >
+            Try again
+          </button>
         </div>
       } @else {
         <div class="cart-loading" role="status" aria-busy="true">
@@ -101,39 +158,67 @@
         <h2>Order summary</h2>
         <div class="summary-line tabular-nums">
           <span>Items ({{ cart.totalItems }}):</span>
-          <span>{{ cart.subtotal | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          <span>{{
+            cart.subtotal | currency: "INR" : "symbol" : "1.2-2"
+          }}</span>
         </div>
         <div class="summary-line tabular-nums">
           <span>Estimated GST:</span>
-          <span>{{ cart.estimatedGst | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          <span>{{
+            cart.estimatedGst | currency: "INR" : "symbol" : "1.2-2"
+          }}</span>
         </div>
         <div class="summary-line tabular-nums">
           <span>Delivery</span>
-          <span>{{ cart.deliveryFee === 0 ? 'FREE' : (cart.deliveryFee | currency: 'INR' : 'symbol' : '1.2-2') }}</span>
+          <span>{{
+            cart.deliveryFee === 0
+              ? "FREE"
+              : (cart.deliveryFee | currency: "INR" : "symbol" : "1.2-2")
+          }}</span>
         </div>
         @if (cart.deliveryFee > 0) {
-          <p class="delivery-hint">Add {{ freeDeliveryRemaining(cart.subtotal) | currency: 'INR' : 'symbol' : '1.0-0' }} more for free delivery.</p>
+          <p class="delivery-hint">
+            Add
+            {{
+              freeDeliveryRemaining(cart.subtotal)
+                | currency: "INR" : "symbol" : "1.0-0"
+            }}
+            more for free delivery.
+          </p>
         } @else if (cart.items.length > 0) {
-          <p class="delivery-hint delivery-hint-success">Free delivery applied.</p>
+          <p class="delivery-hint delivery-hint-success">
+            Free delivery applied.
+          </p>
         }
         <hr class="divider" />
         <div class="summary-total tabular-nums">
           <span>Order Total:</span>
-          <span>{{ cart.grandTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          <span>{{
+            cart.grandTotal | currency: "INR" : "symbol" : "1.2-2"
+          }}</span>
         </div>
 
         <button
           type="button"
           class="btn btn-primary full-btn"
-          [disabled]="cart.items.length === 0 || cartHasUnavailableItems(cart.items) || cartService.cartLoading()"
-          (click)="proceedToCheckout()">
+          [disabled]="
+            cart.items.length === 0 ||
+            cartHasUnavailableItems(cart.items) ||
+            cartService.cartLoading()
+          "
+          (click)="proceedToCheckout()"
+        >
           Continue to checkout
         </button>
         @if (cartHasUnavailableItems(cart.items)) {
-          <p class="checkout-blocked" role="status">Update unavailable items before checkout.</p>
+          <p class="checkout-blocked" role="status">
+            Update unavailable items before checkout.
+          </p>
         }
       } @else if (cartService.cartLoadError()) {
-        <p class="summary-unavailable">Order totals will appear when your cart loads.</p>
+        <p class="summary-unavailable">
+          Order totals will appear when your cart loads.
+        </p>
       } @else {
         <div class="summary-skeleton" aria-hidden="true">
           <div class="skeleton"></div>
@@ -144,14 +229,31 @@
     </aside>
   </div>
 
-  <section id="saved-items" class="card wishlist-panel" aria-label="Saved for later and wishlist">
+  <section
+    id="saved-items"
+    class="card wishlist-panel"
+    aria-label="Saved for later and wishlist"
+  >
     <h2>Saved for Later / Wishlist ({{ wishlistService.wishlistCount() }})</h2>
     @if (wishlistService.loading() && wishlistService.items().length === 0) {
-      <div class="wishlist-loading" role="status" aria-busy="true"><span class="sr-only">Loading saved items</span><div class="skeleton"></div><div class="skeleton"></div></div>
-    } @else if (wishlistService.loadError() && wishlistService.items().length === 0) {
+      <div class="wishlist-loading" role="status" aria-busy="true">
+        <span class="sr-only">Loading saved items</span>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </div>
+    } @else if (
+      wishlistService.loadError() && wishlistService.items().length === 0
+    ) {
       <div class="wishlist-load-error" role="alert">
         <p>Saved items couldn't be loaded.</p>
-        <button type="button" class="btn btn-secondary" [disabled]="wishlistService.loading()" (click)="retryWishlistLoad()">Try again</button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="wishlistService.loading()"
+          (click)="retryWishlistLoad()"
+        >
+          Try again
+        </button>
       </div>
     } @else if (wishlistService.items().length === 0) {
       <p class="muted-text">No items saved in your wishlist yet.</p>
@@ -160,27 +262,45 @@
         @for (w of wishlistService.items(); track w.id) {
           <article class="wishlist-card">
             <a [routerLink]="['/products', w.product.id]" class="w-thumb">
-              @if (w.product.imageUrl) { <img [src]="w.product.imageUrl" [alt]="w.product.title" loading="lazy" /> }
-              @else { <span class="image-placeholder" aria-hidden="true"><app-icon name="image" /></span> }
+              @if (w.product.imageUrl) {
+                <img
+                  [src]="w.product.imageUrl"
+                  [alt]="w.product.title"
+                  loading="lazy"
+                />
+              } @else {
+                <span class="image-placeholder" aria-hidden="true"
+                  ><app-icon name="image"
+                /></span>
+              }
             </a>
-            <a [routerLink]="['/products', w.product.id]" class="w-title">{{ w.product.title }}</a>
+            <a [routerLink]="['/products', w.product.id]" class="w-title">{{
+              w.product.title
+            }}</a>
             <div class="w-price tabular-nums">
-              {{ w.product.price | currency: 'INR' : 'symbol' : '1.0-0' }}
+              {{ w.product.price | currency: "INR" : "symbol" : "1.0-0" }}
             </div>
             <div class="w-actions">
               <button
                 type="button"
                 class="btn btn-primary"
-                [disabled]="w.product.availableStockQuantity <= 0 || isWishlistItemBusy(w.product.id)"
-                (click)="moveToCart(w.product.id)">
-                {{ isWishlistItemBusy(w.product.id) ? 'Moving…' : 'Move to cart' }}
+                [disabled]="
+                  w.product.availableStockQuantity <= 0 ||
+                  isWishlistItemBusy(w.product.id)
+                "
+                (click)="moveToCart(w.product.id)"
+              >
+                {{
+                  isWishlistItemBusy(w.product.id) ? "Moving…" : "Move to cart"
+                }}
               </button>
               <button
                 type="button"
                 class="btn btn-secondary"
                 [disabled]="isWishlistItemBusy(w.product.id)"
-                (click)="removeFromWishlist(w.product.id)">
-                {{ isWishlistItemBusy(w.product.id) ? 'Updating…' : 'Remove' }}
+                (click)="removeFromWishlist(w.product.id)"
+              >
+                {{ isWishlistItemBusy(w.product.id) ? "Updating…" : "Remove" }}
               </button>
             </div>
           </article>

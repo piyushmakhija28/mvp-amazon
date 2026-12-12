@@ -1,11 +1,17 @@
 <div class="container-app checkout-page">
   <div class="checkout-header">
     <div>
-      
-      <h1>Checkout <span>({{ cartService.itemCount() }} {{ cartService.itemCount() === 1 ? 'item' : 'items' }})</span></h1>
-      <p class="checkout-intro">Confirm delivery, choose how to pay, and review the final total.</p>
+      <h1>
+        Checkout
+        <span
+          >({{ cartService.itemCount() }}
+          {{ cartService.itemCount() === 1 ? "item" : "items" }})</span
+        >
+      </h1>
+      <p class="checkout-intro">
+        Confirm delivery, choose how to pay, and review the final total.
+      </p>
     </div>
-
   </div>
 
   <ol class="checkout-progress" aria-label="Checkout steps">
@@ -24,41 +30,71 @@
             type="button"
             class="btn btn-secondary"
             [disabled]="savingAddress()"
-            (click)="showAddressForm.set(!showAddressForm())">
-            {{ showAddressForm() ? 'Cancel' : 'Add new address' }}
+            (click)="showAddressForm.set(!showAddressForm())"
+          >
+            {{ showAddressForm() ? "Cancel" : "Add new address" }}
           </button>
         </div>
 
         @if (addressesLoading()) {
-          <div class="checkout-inline-state" role="status" aria-busy="true">Loading your saved addresses…</div>
+          <div class="checkout-inline-state" role="status" aria-busy="true">
+            Loading your saved addresses…
+          </div>
         } @else if (addressesLoadError()) {
           <div class="checkout-inline-error" role="alert">
-            <p>We couldn't load your saved addresses. Your checkout is safe to retry.</p>
-            <button type="button" class="btn btn-secondary" (click)="retryAddresses()">Try again</button>
+            <p>
+              We couldn't load your saved addresses. Your checkout is safe to
+              retry.
+            </p>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="retryAddresses()"
+            >
+              Try again
+            </button>
           </div>
         } @else if (addresses().length > 0) {
-          <div class="address-list" role="radiogroup" aria-label="Choose a delivery address">
+          <div
+            class="address-list"
+            role="radiogroup"
+            aria-label="Choose a delivery address"
+          >
             @for (addr of addresses(); track addr.id) {
-              <label class="address-option" [class.selected]="selectedAddressId() === addr.id">
+              <label
+                class="address-option"
+                [class.selected]="selectedAddressId() === addr.id"
+              >
                 <input
                   type="radio"
                   name="selectedAddress"
                   [checked]="selectedAddressId() === addr.id"
-                  (change)="selectedAddressId.set(addr.id)" />
+                  (change)="selectedAddressId.set(addr.id)"
+                />
                 <div>
                   <strong>{{ addr.fullName }}</strong>
                   @if (addr.isDefault) {
                     <span class="badge badge-info">Default</span>
                   }
-                  <p>{{ addr.line1 }}@if (addr.line2) {, {{ addr.line2 }}}</p>
-                  <p>{{ addr.city }}, {{ addr.state }} {{ addr.postalCode }}, {{ addr.country }}</p>
+                  <p>
+                    {{ addr.line1 }}
+                    @if (addr.line2) {
+                      , {{ addr.line2 }}
+                    }
+                  </p>
+                  <p>
+                    {{ addr.city }}, {{ addr.state }} {{ addr.postalCode }},
+                    {{ addr.country }}
+                  </p>
                   <p>Phone: {{ addr.phone }}</p>
                 </div>
               </label>
             }
           </div>
         } @else {
-          <p class="checkout-inline-state">Add a delivery address to continue to payment.</p>
+          <p class="checkout-inline-state">
+            Add a delivery address to continue to payment.
+          </p>
         }
 
         @if (showAddressForm()) {
@@ -66,48 +102,105 @@
             <div class="grid-2">
               <div class="form-field">
                 <label for="addr-name">Full Name</label>
-                <input id="addr-name" type="text" [(ngModel)]="newAddress.fullName" name="fullName" required />
+                <input
+                  id="addr-name"
+                  type="text"
+                  [(ngModel)]="newAddress.fullName"
+                  name="fullName"
+                  required
+                />
               </div>
               <div class="form-field">
                 <label for="addr-phone">Phone</label>
-                <input id="addr-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"
-                  pattern="^\\+?[0-9]{7,15}$" [(ngModel)]="newAddress.phone" name="phone" required />
+                <input
+                  id="addr-phone"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  maxlength="16"
+                  pattern="^\\+?[0-9]{7,15}$"
+                  [(ngModel)]="newAddress.phone"
+                  name="phone"
+                  required
+                />
               </div>
             </div>
 
             <div class="form-field">
               <label for="addr-line1">Address Line 1</label>
-              <input id="addr-line1" type="text" [(ngModel)]="newAddress.line1" name="line1" required />
+              <input
+                id="addr-line1"
+                type="text"
+                [(ngModel)]="newAddress.line1"
+                name="line1"
+                required
+              />
             </div>
 
             <div class="grid-3">
               <div class="form-field">
                 <label for="addr-city">City</label>
-                <input id="addr-city" type="text" [(ngModel)]="newAddress.city" name="city" required />
+                <input
+                  id="addr-city"
+                  type="text"
+                  [(ngModel)]="newAddress.city"
+                  name="city"
+                  required
+                />
               </div>
               <div class="form-field">
                 <label for="addr-state">State</label>
-                <input id="addr-state" type="text" [(ngModel)]="newAddress.state" name="state" required />
+                <input
+                  id="addr-state"
+                  type="text"
+                  [(ngModel)]="newAddress.state"
+                  name="state"
+                  required
+                />
               </div>
               <div class="form-field">
                 <label for="addr-pin">Postal Code</label>
-                <input id="addr-pin" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6"
-                  pattern="^[1-9][0-9]{5}$" aria-describedby="addr-pin-hint"
-                  [(ngModel)]="newAddress.postalCode" name="postalCode" required />
-                <small id="addr-pin-hint" class="muted-text">Enter a six-digit Indian PIN code.</small>
+                <input
+                  id="addr-pin"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  maxlength="6"
+                  pattern="^[1-9][0-9]{5}$"
+                  aria-describedby="addr-pin-hint"
+                  [(ngModel)]="newAddress.postalCode"
+                  name="postalCode"
+                  required
+                />
+                <small id="addr-pin-hint" class="muted-text"
+                  >Enter a six-digit Indian PIN code.</small
+                >
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" [disabled]="savingAddress()">
-              {{ savingAddress() ? 'Saving address…' : 'Use this address' }}
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="savingAddress()"
+            >
+              {{ savingAddress() ? "Saving address…" : "Use this address" }}
             </button>
           </form>
         }
 
         <div class="form-field delivery-notes-field">
-          <label for="delivery-notes">Delivery instructions <span class="muted-text">(optional)</span></label>
-          <textarea id="delivery-notes" rows="2" maxlength="500" [(ngModel)]="deliveryNotes" name="deliveryNotes"
-            placeholder="Gate code, landmark, or preferred drop-off instructions"></textarea>
+          <label for="delivery-notes"
+            >Delivery instructions
+            <span class="muted-text">(optional)</span></label
+          >
+          <textarea
+            id="delivery-notes"
+            rows="2"
+            maxlength="500"
+            [(ngModel)]="deliveryNotes"
+            name="deliveryNotes"
+            placeholder="Gate code, landmark, or preferred drop-off instructions"
+          ></textarea>
           <small class="muted-text">{{ deliveryNotes.length }}/500</small>
         </div>
       </section>
@@ -115,14 +208,41 @@
       <section class="card" aria-label="Payment method">
         <h2>2. Payment method</h2>
 
-        <div class="payment-tabs" role="radiogroup" aria-label="Choose a payment method">
+        <div
+          class="payment-tabs"
+          role="radiogroup"
+          aria-label="Choose a payment method"
+        >
           @for (method of paymentMethods; track method) {
-            <label class="pay-tab" [class.active]="paymentMethod === method" [class.unavailable]="method === 'COD' && (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal">
-              <input type="radio" name="paymentMethod" [value]="method" [(ngModel)]="paymentMethod"
-                [disabled]="method === 'COD' && (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal"
-                (ngModelChange)="paymentDetailsError.set(null)" />
+            <label
+              class="pay-tab"
+              [class.active]="paymentMethod === method"
+              [class.unavailable]="
+                method === 'COD' &&
+                (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal
+              "
+            >
+              <input
+                type="radio"
+                name="paymentMethod"
+                [value]="method"
+                [(ngModel)]="paymentMethod"
+                [disabled]="
+                  method === 'COD' &&
+                  (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal
+                "
+                (ngModelChange)="paymentDetailsError.set(null)"
+              />
               <span>
-              {{ method === 'CARD' ? 'Card' : method === 'UPI' ? 'UPI' : method === 'NET_BANKING' ? 'Net banking' : 'Cash on delivery' }}
+                {{
+                  method === "CARD"
+                    ? "Card"
+                    : method === "UPI"
+                      ? "UPI"
+                      : method === "NET_BANKING"
+                        ? "Net banking"
+                        : "Cash on delivery"
+                }}
               </span>
             </label>
           }
@@ -130,45 +250,101 @@
 
         <div class="payment-panel">
           @if (paymentConfigurationLoading()) {
-            <p class="checkout-inline-state" role="status" aria-busy="true">Loading secure payment options…</p>
+            <p class="checkout-inline-state" role="status" aria-busy="true">
+              Loading secure payment options…
+            </p>
           } @else if (paymentConfigurationError()) {
             <div class="checkout-inline-error" role="alert">
-              <p>Payment options couldn't be loaded, so we haven't placed your order.</p>
-              <button type="button" class="btn btn-secondary" (click)="retryPaymentConfiguration()">Try again</button>
+              <p>
+                Payment options couldn't be loaded, so we haven't placed your
+                order.
+              </p>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="retryPaymentConfiguration()"
+              >
+                Try again
+              </button>
             </div>
           } @else if (razorpayEnabled) {
-            @if (paymentMethod === 'COD') {
-              <p class="cod-note">Pay when your order arrives. The order will be confirmed immediately.</p>
+            @if (paymentMethod === "COD") {
+              <p class="cod-note">
+                Pay when your order arrives. The order will be confirmed
+                immediately.
+              </p>
             } @else {
-              <p class="hosted-payment-note">Continue to Razorpay's secure checkout to enter your payment details. Card numbers, CVV and UPI PINs are never entered on this page.</p>
+              <p class="hosted-payment-note">
+                Continue to Razorpay's secure checkout to enter your payment
+                details. Card numbers, CVV and UPI PINs are never entered on
+                this page.
+              </p>
             }
-          } @else if (paymentMethod === 'CARD') {
+          } @else if (paymentMethod === "CARD") {
             <div class="form-field">
-              <label for="card-last4">Test card reference <span class="muted-text">(last four digits)</span></label>
-              <input id="card-last4" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}"
-                aria-describedby="card-last4-hint" [(ngModel)]="cardLast4" name="cardLast4"
-                (ngModelChange)="paymentDetailsError.set(null)" />
-              <small id="card-last4-hint" class="muted-text">The simulator uses this masked reference only. Never enter a full card number or CVV here.</small>
+              <label for="card-last4"
+                >Test card reference
+                <span class="muted-text">(last four digits)</span></label
+              >
+              <input
+                id="card-last4"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="4"
+                pattern="[0-9]{4}"
+                aria-describedby="card-last4-hint"
+                [(ngModel)]="cardLast4"
+                name="cardLast4"
+                (ngModelChange)="paymentDetailsError.set(null)"
+              />
+              <small id="card-last4-hint" class="muted-text"
+                >The simulator uses this masked reference only. Never enter a
+                full card number or CVV here.</small
+              >
             </div>
             <div class="form-field">
               <label for="card-net">Card network</label>
-              <select id="card-net" [(ngModel)]="cardNetwork" name="cardNetwork">
-                <option value="VISA">Visa</option><option value="MASTERCARD">Mastercard</option>
-                <option value="RUPAY">RuPay</option><option value="AMEX">American Express</option>
+              <select
+                id="card-net"
+                [(ngModel)]="cardNetwork"
+                name="cardNetwork"
+              >
+                <option value="VISA">Visa</option>
+                <option value="MASTERCARD">Mastercard</option>
+                <option value="RUPAY">RuPay</option>
+                <option value="AMEX">American Express</option>
               </select>
             </div>
-          } @else if (paymentMethod === 'UPI') {
+          } @else if (paymentMethod === "UPI") {
             <div class="form-field">
               <label for="upi-id">UPI ID</label>
-              <input id="upi-id" type="text" autocomplete="off" maxlength="101" pattern="[A-Za-z0-9._-]{2,50}@[A-Za-z0-9.-]{2,50}"
-                aria-describedby="upi-id-hint" [(ngModel)]="upiId" name="upiId" placeholder="name@bank"
-                (ngModelChange)="paymentDetailsError.set(null)" />
-              <small id="upi-id-hint" class="muted-text">Used only as a masked test reference in the simulator. Your UPI PIN is never requested here.</small>
+              <input
+                id="upi-id"
+                type="text"
+                autocomplete="off"
+                maxlength="101"
+                pattern="[A-Za-z0-9._-]{2,50}@[A-Za-z0-9.-]{2,50}"
+                aria-describedby="upi-id-hint"
+                [(ngModel)]="upiId"
+                name="upiId"
+                placeholder="name@bank"
+                (ngModelChange)="paymentDetailsError.set(null)"
+              />
+              <small id="upi-id-hint" class="muted-text"
+                >Used only as a masked test reference in the simulator. Your UPI
+                PIN is never requested here.</small
+              >
             </div>
-          } @else if (paymentMethod === 'NET_BANKING') {
+          } @else if (paymentMethod === "NET_BANKING") {
             <div class="form-field">
               <label for="bank-select">Bank</label>
-              <select id="bank-select" [(ngModel)]="bankCode" name="bankCode" (ngModelChange)="paymentDetailsError.set(null)">
+              <select
+                id="bank-select"
+                [(ngModel)]="bankCode"
+                name="bankCode"
+                (ngModelChange)="paymentDetailsError.set(null)"
+              >
                 <option value="HDFC">HDFC Bank</option>
                 <option value="ICICI">ICICI Bank</option>
                 <option value="SBI">State Bank of India</option>
@@ -176,11 +352,22 @@
               </select>
             </div>
           } @else {
-            <p class="cod-note">Pay when your order arrives. The order will be confirmed immediately.</p>
+            <p class="cod-note">
+              Pay when your order arrives. The order will be confirmed
+              immediately.
+            </p>
           }
-          @if (paymentDetailsError()) { <p class="field-error" role="alert">{{ paymentDetailsError() }}</p> }
-          @if (paymentMethod === 'COD' && (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal) {
-            <p class="field-error" role="status">Cash on delivery is unavailable above {{ codMaxOrderTotal | currency: 'INR' : 'symbol' : '1.0-0' }}.</p>
+          @if (paymentDetailsError()) {
+            <p class="field-error" role="alert">{{ paymentDetailsError() }}</p>
+          }
+          @if (
+            paymentMethod === "COD" &&
+            (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal
+          ) {
+            <p class="field-error" role="status">
+              Cash on delivery is unavailable above
+              {{ codMaxOrderTotal | currency: "INR" : "symbol" : "1.0-0" }}.
+            </p>
           }
         </div>
       </section>
@@ -189,83 +376,140 @@
     <aside class="card order-summary" aria-label="Checkout order summary">
       <h2>Order Summary</h2>
       @if (cartService.cartLoading()) {
-        <p class="checkout-inline-state" role="status" aria-busy="true">Loading your cart…</p>
+        <p class="checkout-inline-state" role="status" aria-busy="true">
+          Loading your cart…
+        </p>
       } @else if (cartService.cartLoadError()) {
         <div class="checkout-inline-error" role="alert">
           <p>We couldn't load your cart, so checkout is paused.</p>
-          <button type="button" class="btn btn-secondary" (click)="retryCart()">Try again</button>
+          <button type="button" class="btn btn-secondary" (click)="retryCart()">
+            Try again
+          </button>
         </div>
       } @else if (cartService.cart(); as cart) {
         @if (cart.items.length === 0) {
           <p>Your cart is empty.</p>
-          <a routerLink="/" class="btn btn-secondary full-btn">Continue shopping</a>
+          <a routerLink="/" class="btn btn-secondary full-btn"
+            >Continue shopping</a
+          >
         } @else {
-        @if (hasUnavailableItems(cart)) {
-          <p class="field-error" role="alert">Remove unavailable items from your cart before placing this order.</p>
-        }
-        <div class="coupon-box">
-          <label for="checkout-coupon">Promo code</label>
-          <div class="coupon-input-row">
-            <input
-              id="checkout-coupon"
-              type="text"
-              maxlength="40"
-              placeholder="Enter coupon code"
-              [(ngModel)]="couponCodeInput"
-              name="couponCodeInput"
-              [disabled]="couponLoading() || appliedQuote() !== null" />
-            @if (appliedQuote()) {
-              <button type="button" class="btn btn-secondary" (click)="removeCoupon()">Remove</button>
-            } @else {
-              <button type="button" class="btn btn-secondary" [disabled]="couponLoading()" (click)="applyCoupon()">
-                {{ couponLoading() ? 'Applying…' : 'Apply' }}
-              </button>
+          @if (hasUnavailableItems(cart)) {
+            <p class="field-error" role="alert">
+              Remove unavailable items from your cart before placing this order.
+            </p>
+          }
+          <div class="coupon-box">
+            <label for="checkout-coupon">Promo code</label>
+            <div class="coupon-input-row">
+              <input
+                id="checkout-coupon"
+                type="text"
+                maxlength="40"
+                placeholder="Enter coupon code"
+                [(ngModel)]="couponCodeInput"
+                name="couponCodeInput"
+                [disabled]="couponLoading() || appliedQuote() !== null"
+              />
+              @if (appliedQuote()) {
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="removeCoupon()"
+                >
+                  Remove
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  [disabled]="couponLoading()"
+                  (click)="applyCoupon()"
+                >
+                  {{ couponLoading() ? "Applying…" : "Apply" }}
+                </button>
+              }
+            </div>
+            @if (couponError()) {
+              <p class="inline-error" role="alert">{{ couponError() }}</p>
+            }
+            @if (appliedQuote(); as quote) {
+              <p class="coupon-applied-msg" role="status">
+                {{ quote.couponCode }} applied ({{ quote.couponDescription }})
+              </p>
             }
           </div>
-          @if (couponError()) { <p class="inline-error" role="alert">{{ couponError() }}</p> }
-          @if (appliedQuote(); as quote) {
-            <p class="coupon-applied-msg" role="status">{{ quote.couponCode }} applied ({{ quote.couponDescription }})</p>
-          }
-        </div>
-        <div class="summary-line tabular-nums">
-          <span>Items ({{ cart.totalItems }}):</span>
-          <span>{{ (appliedQuote()?.subtotal ?? cart.subtotal) | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
-        </div>
-        <div class="summary-line tabular-nums">
-          <span>Estimated GST:</span>
-          <span>{{ (appliedQuote()?.gstAmount ?? cart.estimatedGst) | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
-        </div>
-        <div class="summary-line tabular-nums">
-          <span>Delivery:</span>
-          <span>{{ (appliedQuote()?.shippingFee ?? cart.deliveryFee) === 0 ? 'FREE' : ((appliedQuote()?.shippingFee ?? cart.deliveryFee) | currency: 'INR' : 'symbol' : '1.2-2') }}</span>
-        </div>
-        @if (appliedQuote(); as quote) {
-          <div class="summary-line tabular-nums coupon-discount-line">
-            <span>Promo ({{ quote.couponCode }}):</span>
-            <span>-{{ quote.discountAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
+          <div class="summary-line tabular-nums">
+            <span>Items ({{ cart.totalItems }}):</span>
+            <span>{{
+              appliedQuote()?.subtotal ?? cart.subtotal
+                | currency: "INR" : "symbol" : "1.2-2"
+            }}</span>
           </div>
-        }
-        <hr class="divider" />
-        <div class="summary-total tabular-nums">
-          <span>Order Total:</span>
-          <span>{{ (appliedQuote()?.grandTotal ?? cart.grandTotal) | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
-        </div>
+          <div class="summary-line tabular-nums">
+            <span>Estimated GST:</span>
+            <span>{{
+              appliedQuote()?.gstAmount ?? cart.estimatedGst
+                | currency: "INR" : "symbol" : "1.2-2"
+            }}</span>
+          </div>
+          <div class="summary-line tabular-nums">
+            <span>Delivery:</span>
+            <span>{{
+              (appliedQuote()?.shippingFee ?? cart.deliveryFee) === 0
+                ? "FREE"
+                : (appliedQuote()?.shippingFee ?? cart.deliveryFee
+                  | currency: "INR" : "symbol" : "1.2-2")
+            }}</span>
+          </div>
+          @if (appliedQuote(); as quote) {
+            <div class="summary-line tabular-nums coupon-discount-line">
+              <span>Promo ({{ quote.couponCode }}):</span>
+              <span
+                >-{{
+                  quote.discountAmount | currency: "INR" : "symbol" : "1.2-2"
+                }}</span
+              >
+            </div>
+          }
+          <hr class="divider" />
+          <div class="summary-total tabular-nums">
+            <span>Order Total:</span>
+            <span>{{
+              appliedQuote()?.grandTotal ?? cart.grandTotal
+                | currency: "INR" : "symbol" : "1.2-2"
+            }}</span>
+          </div>
 
-        <button
-          type="button"
-          class="btn btn-primary full-btn"
-          [disabled]="!canPlaceOrder(cart)"
-          (click)="placeOrderAndPay()">
-          {{ processing() ? 'Processing…' : paymentMethod === 'COD' ? 'Place order' : 'Continue to secure payment' }}
-        </button>
+          <button
+            type="button"
+            class="btn btn-primary full-btn"
+            [disabled]="!canPlaceOrder(cart)"
+            (click)="placeOrderAndPay()"
+          >
+            {{
+              processing()
+                ? "Processing…"
+                : paymentMethod === "COD"
+                  ? "Place order"
+                  : "Continue to secure payment"
+            }}
+          </button>
         }
       } @else if (pendingOrder(); as order) {
         <p>Order #{{ order.id }} is awaiting payment.</p>
-        <button type="button" class="btn btn-primary full-btn" [disabled]="processing()" (click)="placeOrderAndPay()">
-          {{ processing() ? 'Processing…' : 'Retry payment' }}
+        <button
+          type="button"
+          class="btn btn-primary full-btn"
+          [disabled]="processing()"
+          (click)="placeOrderAndPay()"
+        >
+          {{ processing() ? "Processing…" : "Retry payment" }}
         </button>
       } @else {
-        <p>Your cart isn't available right now. Refresh checkout after reconnecting.</p>
+        <p>
+          Your cart isn't available right now. Refresh checkout after
+          reconnecting.
+        </p>
       }
     </aside>
   </div>
@@ -273,23 +517,53 @@
 
 @if (activePayment(); as pay) {
   <div class="modal-backdrop" role="presentation">
-    <div #paymentDialog class="modal-dialog gateway-modal" role="dialog" aria-modal="true" aria-labelledby="gw-title" tabindex="-1">
+    <div
+      #paymentDialog
+      class="modal-dialog gateway-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gw-title"
+      tabindex="-1"
+    >
       <div class="gw-header">
         <div>
-          <h2 id="gw-title">{{ pay.razorpayCheckout ? 'Secure Razorpay Checkout' : (isDemoMode ? 'Demo Payment Gateway' : 'Secure Payment Verification') }}</h2>
-          <span class="gw-sub">Merchant: Marketlane Retail | TXN: {{ pay.transactionId }}</span>
+          <h2 id="gw-title">
+            {{
+              pay.razorpayCheckout
+                ? "Secure Razorpay Checkout"
+                : isDemoMode
+                  ? "Demo Payment Gateway"
+                  : "Secure Payment Verification"
+            }}
+          </h2>
+          <span class="gw-sub"
+            >Merchant: Marketlane Retail | TXN: {{ pay.transactionId }}</span
+          >
         </div>
-        <button type="button" class="gw-close" aria-label="Close gateway" [disabled]="processing()" (click)="closeGatewayModal()"><app-icon name="close" [size]="18" /></button>
+        <button
+          type="button"
+          class="gw-close"
+          aria-label="Close gateway"
+          [disabled]="processing()"
+          (click)="closeGatewayModal()"
+        >
+          <app-icon name="close" [size]="18" />
+        </button>
       </div>
 
       <div class="gw-body">
         <div class="gw-amount tabular-nums">
           <span>Amount Payable ({{ pay.paymentMethod }})</span>
-          <strong>{{ pay.amount | currency: 'INR' : 'symbol' : '1.2-2' }}</strong>
+          <strong>{{
+            pay.amount | currency: "INR" : "symbol" : "1.2-2"
+          }}</strong>
         </div>
 
         @if (pay.razorpayCheckout) {
-          <p>Complete your payment in the secure Razorpay window. Payment status is confirmed by our server.</p>
+          <p>
+            Complete your payment in the secure Razorpay window. Payment status
+            is confirmed by our server.
+          </p>
           @if (gatewayError()) {
             <div class="gw-error" role="alert">{{ gatewayError() }}</div>
           }
@@ -297,81 +571,106 @@
             type="button"
             class="btn btn-primary full-btn"
             [disabled]="processing()"
-            (click)="placeOrderAndPay()">
-            {{ processing() ? 'Checking payment...' : 'Retry Secure Payment' }}
+            (click)="placeOrderAndPay()"
+          >
+            {{ processing() ? "Checking payment..." : "Retry Secure Payment" }}
           </button>
         } @else {
-        @if (pay.status === 'FAILED') {
-          <div class="gw-error" role="alert">
-            {{ gatewayError() || pay.failureReason || 'This payment attempt failed. Start a new attempt to try again.' }}
-          </div>
-          <button
-            type="button"
-            class="btn btn-primary full-btn"
-            [disabled]="processing()"
-            (click)="retryFailedPayment()">
-            {{ processing() ? 'Starting new attempt...' : 'Retry Payment' }}
-          </button>
-        } @else {
-        @if (isDemoMode && pay.devOtpHint) {
-          <div class="demo-otp-bar">
-            <span>Simulated 3DS OTP: <strong class="tabular-nums">{{ pay.devOtpHint }}</strong></span>
-            <button type="button" class="btn btn-secondary" (click)="useDemoOtp()">Use Demo OTP</button>
-          </div>
-          <span class="sr-only" aria-live="polite">{{ demoOtpAnnouncement() }}</span>
-        }
-
-        @if (gatewayError()) {
-          <div class="gw-error" role="alert">
-            {{ gatewayError() }}
-          </div>
-        }
-
-        <div class="form-field">
-          <label for="gw-otp">Enter 6-Digit Bank / UPI OTP</label>
-          <input
-            id="gw-otp"
-            type="text"
-            maxlength="6"
-            pattern="[0-9]{6}"
-            inputmode="numeric"
-            autocomplete="one-time-code"
-            [(ngModel)]="gatewayOtp"
-            name="gatewayOtp"
-            placeholder="123456" />
-        </div>
-
-        <button
-          type="button"
-          class="btn btn-primary full-btn"
-          [disabled]="processing()"
-          (click)="confirmGatewayPayment()">
-          {{ processing() ? 'Authorizing...' : 'Verify & Complete Payment' }}
-        </button>
-
-        @if (isDemoMode) {
-        <details class="qa-controls">
-          <summary class="qa-label">Demo payment outcomes</summary>
-          <p>Choose a sample response for this test payment.</p>
-          <div class="qa-buttons">
+          @if (pay.status === "FAILED") {
+            <div class="gw-error" role="alert">
+              {{
+                gatewayError() ||
+                  pay.failureReason ||
+                  "This payment attempt failed. Start a new attempt to try again."
+              }}
+            </div>
             <button
               type="button"
-              class="btn btn-secondary"
+              class="btn btn-primary full-btn"
               [disabled]="processing()"
-              (click)="confirmGatewayPayment('SUCCESS')">
-              Approve test payment
+              (click)="retryFailedPayment()"
+            >
+              {{ processing() ? "Starting new attempt..." : "Retry Payment" }}
             </button>
+          } @else {
+            @if (isDemoMode && pay.devOtpHint) {
+              <div class="demo-otp-bar">
+                <span
+                  >Simulated 3DS OTP:
+                  <strong class="tabular-nums">{{
+                    pay.devOtpHint
+                  }}</strong></span
+                >
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="useDemoOtp()"
+                >
+                  Use Demo OTP
+                </button>
+              </div>
+              <span class="sr-only" aria-live="polite">{{
+                demoOtpAnnouncement()
+              }}</span>
+            }
+
+            @if (gatewayError()) {
+              <div class="gw-error" role="alert">
+                {{ gatewayError() }}
+              </div>
+            }
+
+            <div class="form-field">
+              <label for="gw-otp">Enter 6-Digit Bank / UPI OTP</label>
+              <input
+                id="gw-otp"
+                type="text"
+                maxlength="6"
+                pattern="[0-9]{6}"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                [(ngModel)]="gatewayOtp"
+                name="gatewayOtp"
+                placeholder="123456"
+              />
+            </div>
+
             <button
               type="button"
-              class="btn btn-danger"
+              class="btn btn-primary full-btn"
               [disabled]="processing()"
-              (click)="confirmGatewayPayment('FAILED')">
-              Decline test payment
+              (click)="confirmGatewayPayment()"
+            >
+              {{
+                processing() ? "Authorizing..." : "Verify & Complete Payment"
+              }}
             </button>
-          </div>
-        </details>
-        }
-        }
+
+            @if (isDemoMode) {
+              <details class="qa-controls">
+                <summary class="qa-label">Demo payment outcomes</summary>
+                <p>Choose a sample response for this test payment.</p>
+                <div class="qa-buttons">
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    [disabled]="processing()"
+                    (click)="confirmGatewayPayment('SUCCESS')"
+                  >
+                    Approve test payment
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-danger"
+                    [disabled]="processing()"
+                    (click)="confirmGatewayPayment('FAILED')"
+                  >
+                    Decline test payment
+                  </button>
+                </div>
+              </details>
+            }
+          }
         }
       </div>
     </div>
