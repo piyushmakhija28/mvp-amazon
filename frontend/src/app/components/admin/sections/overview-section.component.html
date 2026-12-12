@@ -152,7 +152,14 @@
           @if (data.orderStatuses.length > 0) {
             <ul class="status-list">
               @for (status of data.orderStatuses; track status.status) {
-                <li><span>{{ status.status }}</span><strong>{{ status.count }}</strong></li>
+                <li>
+                  <app-badge [status]="status.status">{{ status.status | statusLabel }}</app-badge>
+                  <span class="status-proportion" role="img"
+                    [attr.aria-label]="status.count + ' of ' + data.orders.current + ' orders'">
+                    <span [style.width.%]="data.orders.current ? status.count / data.orders.current * 100 : 0"></span>
+                  </span>
+                  <strong>{{ status.count }}</strong>
+                </li>
               }
             </ul>
           } @else {
@@ -238,7 +245,7 @@
                     <td>{{ order.customerName || '—' }}</td>
                     <td>{{ order.primaryItemTitle || '—' }}</td>
                     <td>{{ order.createdAt | date: 'mediumDate' }}</td>
-                    <td><span class="badge" [class]="'badge ' + context['statusTone'](order.status)">{{ order.status }}</span></td>
+                    <td><app-badge [status]="order.status">{{ order.status | statusLabel }}</app-badge></td>
                     <td class="tabular-nums">{{ order.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
                   </tr>
                 } @empty {

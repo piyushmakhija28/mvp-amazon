@@ -1,23 +1,43 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   HostListener,
   input,
   output,
 } from '@angular/core';
 import { IconComponent } from './icon/icon.component';
 
-export type BadgeTone = 'neutral' | 'success' | 'warning' | 'error' | 'info';
+export type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+
+const STATUS_TONES: Readonly<Record<string, BadgeTone>> = {
+  DELIVERED: 'success', PAID: 'success', REFUNDED: 'success', EXCHANGED: 'success',
+  RESOLVED: 'success', CLOSED: 'success', VISIBLE: 'success', ENABLED: 'success',
+  APPROVED: 'success', ACTIVE: 'success', COMPLETED: 'success',
+  REQUESTED: 'warning', OPEN: 'warning', IN_PROGRESS: 'warning',
+  WAITING_ON_CUSTOMER: 'warning', PAYMENT_PENDING: 'warning', PLACED: 'warning',
+  LOW: 'warning', MEDIUM: 'warning', PENDING: 'warning',
+  CANCELLED: 'danger', DECLINED: 'danger', HIDDEN: 'danger', DISABLED: 'danger',
+  URGENT: 'danger', HIGH: 'danger', OUT_OF_STOCK: 'danger', FAILED: 'danger',
+};
+
+export function statusBadgeTone(status: string): BadgeTone {
+  return STATUS_TONES[status.toUpperCase()] ?? 'info';
+}
 
 @Component({
   selector: 'app-badge',
   standalone: true,
   template:
-    '<span class="badge" [class]="\'badge badge-\' + tone()"><ng-content /></span>',
+    '<span class="badge" [class]="\'badge badge-\' + resolvedTone()"><ng-content /></span>',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BadgeComponent {
   readonly tone = input<BadgeTone>('neutral');
+  readonly status = input<string | null>(null);
+  readonly resolvedTone = computed(() =>
+    this.status() ? statusBadgeTone(this.status()!) : this.tone(),
+  );
 }
 
 @Component({

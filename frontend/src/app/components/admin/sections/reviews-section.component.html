@@ -90,12 +90,9 @@
                   ><br /><small class="muted-text">{{ rev.comment }}</small>
                 </td>
                 <td>
-                  <span
-                    class="badge"
-                    [class.badge-error]="rev.hidden"
-                    [class.badge-info]="!rev.hidden"
-                    >{{ rev.hidden ? "Hidden" : "Visible" }}</span
-                  >
+                  <app-badge [status]="rev.hidden ? 'HIDDEN' : 'VISIBLE'">
+                    {{ (rev.hidden ? 'HIDDEN' : 'VISIBLE') | statusLabel }}
+                  </app-badge>
                   @if (rev.hidden && rev.moderationReason) {
                     <br /><small class="muted-text">{{
                       rev.moderationReason

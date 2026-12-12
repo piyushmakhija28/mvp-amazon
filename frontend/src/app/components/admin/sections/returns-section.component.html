@@ -94,11 +94,7 @@
                   {{ ret.refundAmount | currency: "INR" : "symbol" : "1.2-2" }}
                 </td>
                 <td>
-                  <span
-                    class="badge"
-                    [class]="'badge ' + context['statusTone'](ret.status)"
-                    >{{ ret.status }}</span
-                  >
+                  <app-badge [status]="ret.status">{{ ret.status | statusLabel }}</app-badge>
                   @if (ret.restocked) {
                     <small class="muted-text">Restocked</small>
                   }

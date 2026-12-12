@@ -92,11 +92,7 @@
                   {{ ord.grandTotal | currency: "INR" : "symbol" : "1.2-2" }}
                 </td>
                 <td>
-                  <span
-                    class="badge"
-                    [class]="'badge ' + context['statusTone'](ord.status)"
-                    >{{ ord.status }}</span
-                  >
+                  <app-badge [status]="ord.status">{{ ord.status | statusLabel }}</app-badge>
                   @if (ord.paymentMethod && ord.paymentStatus) {
                     <small class="payment-summary"
                       >{{ ord.paymentMethod }} · {{ ord.paymentStatus }}</small

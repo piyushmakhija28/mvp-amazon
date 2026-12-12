@@ -103,18 +103,10 @@
                   ><br /><small class="muted-text">{{ tkt.subject }}</small>
                 </td>
                 <td>
-                  <span
-                    class="badge"
-                    [class]="'badge ' + context['statusTone'](tkt.priority)"
-                    >{{ tkt.priority }}</span
-                  >
+                  <app-badge [status]="tkt.priority">{{ tkt.priority | statusLabel }}</app-badge>
                 </td>
                 <td>
-                  <span
-                    class="badge"
-                    [class]="'badge ' + context['statusTone'](tkt.status)"
-                    >{{ tkt.status }}</span
-                  >
+                  <app-badge [status]="tkt.status">{{ tkt.status | statusLabel }}</app-badge>
                 </td>
                 <td class="actions-cell">
                   <admin-row-actions
@@ -217,7 +209,7 @@
             </h3>
             <p class="muted-text">
               Customer: {{ activeTicket.customerName }} · Status:
-              <strong>{{ activeTicket.status }}</strong>
+              <app-badge [status]="activeTicket.status">{{ activeTicket.status | statusLabel }}</app-badge>
             </p>
             <div class="table-wrap">
               <table class="data-table">

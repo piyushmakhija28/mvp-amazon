@@ -588,11 +588,24 @@
 }
 .admin-page .status-list li {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--admin-line);
   font-size: 14px;
+}
+.admin-page .status-proportion {
+  flex: 1 1 auto;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--admin-line);
+}
+.admin-page .status-proportion span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--admin-accent);
 }
 .admin-page .status-list strong {
   font-variant-numeric: tabular-nums;
