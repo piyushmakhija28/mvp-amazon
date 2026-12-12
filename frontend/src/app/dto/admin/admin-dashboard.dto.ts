@@ -28,5 +28,13 @@ export interface AdminDashboardAnalyticsDto {
   readonly conversionRatePercent: number | null;
   readonly series: readonly { readonly bucketStart: string; readonly label: string; readonly capturedRevenue: number; readonly orders: number }[];
   readonly orderStatuses: readonly { readonly status: string; readonly count: number }[];
-  readonly topProducts: readonly { readonly productId: number; readonly sku: string; readonly title: string; readonly categoryName?: string; readonly imageUrl?: string; readonly unitsSold: number; readonly revenue: number }[];
+  readonly topProducts: readonly {
+    readonly productId: number;
+    readonly sku: string;
+    readonly title: string;
+    readonly categoryName?: string;
+    readonly imageUrl?: string;
+    readonly unitsSold: number;
+    readonly revenue: number;
+  }[];
 }
