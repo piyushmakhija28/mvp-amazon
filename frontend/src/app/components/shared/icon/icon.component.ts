@@ -24,6 +24,7 @@ export type IconName =
   | 'message'
   | 'users'
   | 'layout-dashboard'
+  | 'layers'
   | 'plus'
   | 'more-horizontal'
   | 'refresh'
@@ -131,6 +132,10 @@ export type IconName =
           <rect x="13.5" y="3.5" width="7" height="4" rx="1" />
           <rect x="13.5" y="10.5" width="7" height="10" rx="1" />
           <rect x="3.5" y="13.5" width="7" height="7" rx="1" />
+        }
+        @case ('layers') {
+          <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+          <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
         }
         @case ('plus') {
           <path d="M12 5v14M5 12h14" />
