@@ -1,5 +1,6 @@
 ﻿import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { provideRouter } from '@angular/router';
 import type { AddressDto, UserDto } from '../../../dto/shared';
 import { ProfileComponent } from './profile.component';
 import { AddressService } from '../../../services/user/address.service';
@@ -69,6 +70,7 @@ describe('ProfileComponent account and address states', () => {
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [
+        provideRouter([]),
         { provide: AuthService, useValue: { ...authApi, currentUser: () => user } },
         { provide: AddressService, useValue: addressApi },
         { provide: OrderService, useValue: orderApi },

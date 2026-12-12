@@ -2,6 +2,8 @@ import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { FREE_DELIVERY_THRESHOLD } from '../../../constants/business-values';
 import type { CartItemDto } from '../../../dto/shared';
 import { ToastService } from '../../../services/shared/toast.service';
 import { CartService } from '../../../services/user/cart.service';
@@ -13,7 +15,7 @@ import { WishlistService } from '../../../services/user/wishlist.service';
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CurrencyPipe, IconComponent],
   templateUrl: './cart.component.html',
   styleUrl: './cart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -66,7 +68,7 @@ export class CartComponent implements OnInit {
   }
 
   protected freeDeliveryRemaining(subtotal: number): number {
-    return Math.max(0, 499 - subtotal);
+    return Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
   }
 
   /**

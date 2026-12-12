@@ -1,14 +1,4 @@
 <section class="auth-page container-app" aria-label="Account access">
-  <aside class="auth-aside" aria-label="Marketlane account benefits">
-    <p class="auth-aside-label">Marketlane account</p>
-    <h1>Your shopping, in one place.</h1>
-    <p>Keep orders, delivery details, and invoices together so the next step is always clear.</p>
-    <ul>
-      <li>See order progress and payment status</li>
-      <li>Keep delivery addresses ready for checkout</li>
-      <li>Find GST invoices when you need them</li>
-    </ul>
-  </aside>
   <div class="auth-card card">
     <div class="auth-tabs" role="tablist" aria-label="Account access">
       <button
@@ -260,7 +250,7 @@
     <div #otpDialog class="modal-dialog" data-otp-dialog tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="otp-modal-title" aria-describedby="otp-modal-description">
       <div class="otp-header">
         <h2 id="otp-modal-title">Two-Step Verification (2FA)</h2>
-        <button type="button" class="close-btn" aria-label="Close" (click)="cancelChallenge()">×</button>
+        <button type="button" class="close-btn" aria-label="Close" (click)="cancelChallenge()"><app-icon name="close" [size]="18" /></button>
       </div>
 
       <div class="otp-body">

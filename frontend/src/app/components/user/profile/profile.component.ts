@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type {
   AddressDto,
   OrderNotificationDto,
@@ -21,15 +22,22 @@ import { ToastService } from '../../../services/shared/toast.service';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, RouterLink],
   template: `
     <div class="container-app profile-page">
       <header class="profile-page-heading">
-        <p class="profile-kicker">Your account</p>
         <h1>Personal details</h1>
         <p>Manage your profile, delivery addresses, security, and support in one place.</p>
       </header>
-      <section class="card profile-card" aria-labelledby="profile-title">
+      <nav class="account-nav" aria-label="Account sections">
+        <a href="#profile-settings" aria-current="page">Profile</a>
+        <a href="#addresses">Addresses</a>
+        <a href="#support">Support tickets</a>
+        <a routerLink="/cart" [queryParams]="{ tab: 'wishlist' }">Wishlist</a>
+        <a routerLink="/orders">Orders</a>
+      </nav>
+      <main class="account-content">
+      <section id="profile-settings" class="card profile-card" aria-labelledby="profile-title">
         <h2 id="profile-title">Your account settings</h2>
         <p>Update your name, contact number, and sign-in verification preference.</p>
         @if (loading()) {
@@ -96,14 +104,14 @@ import { ToastService } from '../../../services/shared/toast.service';
         </form>
       </section>
 
-      <section class="card address-card" aria-labelledby="addresses-title">
+      <section id="addresses" class="card address-card" aria-labelledby="addresses-title">
         <div class="address-heading">
           <div>
             <h2 id="addresses-title">Your saved addresses</h2>
             <p>Manage delivery addresses used during checkout.</p>
           </div>
           @if (!addressFormVisible()) {
-            <button class="btn btn-secondary" type="button" (click)="openNewAddress()">+ Add address</button>
+            <button class="btn btn-secondary" type="button" (click)="openNewAddress()">Add address</button>
           }
         </div>
 
@@ -210,6 +218,8 @@ import { ToastService } from '../../../services/shared/toast.service';
         </div>
         @if (notificationsLoading()) {
           <p role="status" aria-live="polite">Loading notifications…</p>
+        } @else if (notificationsError()) {
+          <div class="inline-error" role="alert"><p>{{ notificationsError() }}</p><button class="btn btn-secondary" type="button" (click)="loadNotifications()">Try again</button></div>
         } @else if (notifications().length === 0) {
           <p>No order notifications yet.</p>
         } @else {
@@ -228,14 +238,14 @@ import { ToastService } from '../../../services/shared/toast.service';
         }
       </section>
 
-      <section class="card address-card" aria-labelledby="support-tickets-title">
+      <section id="support" class="card address-card" aria-labelledby="support-tickets-title">
         <div class="address-heading">
           <div>
             <h2 id="support-tickets-title">Support &amp; helpdesk tickets</h2>
             <p>Open a support ticket for order, payment, or delivery assistance.</p>
           </div>
           @if (!ticketFormVisible()) {
-            <button class="btn btn-secondary" type="button" (click)="ticketFormVisible.set(true)">+ New support ticket</button>
+            <button class="btn btn-secondary" type="button" (click)="ticketFormVisible.set(true)">New support ticket</button>
           }
         </div>
 
@@ -280,6 +290,8 @@ import { ToastService } from '../../../services/shared/toast.service';
 
         @if (ticketsLoading()) {
           <p role="status" aria-live="polite">Loading support tickets…</p>
+        } @else if (ticketsError()) {
+          <div class="inline-error" role="alert"><p>{{ ticketsError() }}</p><button class="btn btn-secondary" type="button" (click)="loadSupportTickets()">Try again</button></div>
         } @else if (tickets().length === 0) {
           <p>No support tickets opened yet.</p>
         } @else {
@@ -334,6 +346,7 @@ import { ToastService } from '../../../services/shared/toast.service';
           </div>
         }
       </section>
+      </main>
     </div>
   `,
   styles: [`
@@ -367,21 +380,29 @@ import { ToastService } from '../../../services/shared/toast.service';
     .profile-page-heading { max-width: 56rem; width: 100%; margin: 0 auto; }
     .profile-page-heading h1 { margin: 0; color: var(--brand-ink); font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: -.03em; }
     .profile-page-heading > p:last-child { margin: var(--space-2) 0 0; color: var(--brand-text-muted); }
-    .profile-kicker { margin: 0 0 var(--space-1); color: var(--brand-accent-strong); font-size: var(--text-xs); font-weight: 650; }
     .profile-card, .address-card { border-color: var(--brand-border); }
     .profile-card h2, .address-heading h2 { font-family: var(--font-display); }
     .profile-card > p, .address-heading p { color: var(--brand-text-muted); }
     .saved-address { border-radius: var(--radius-md); box-shadow: none; }
     .saved-address:hover { box-shadow: var(--shadow-raised); }
     .profile-page :is(input:not([type=checkbox]), textarea, select) { border-radius: var(--radius-sm); }
-    .profile-page { max-width: 1180px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-5); }
+    .profile-page { max-width: 1180px; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: var(--space-6); }
     .profile-page-heading { grid-column: 1 / -1; max-width: none; }
     .profile-card, .address-card { max-width: none; margin: 0; }
-    .address-card:nth-of-type(3), .address-card:nth-of-type(5) { grid-column: 1 / -1; }
-    .address-card:nth-of-type(4) { grid-column: 1; }
+    .account-nav { position: sticky; top: 112px; grid-column: 1; display: grid; align-content: start; gap: var(--space-1); }
+    .account-nav a { display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--brand-text-muted); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+    .account-nav a:hover, .account-nav a[aria-current='page'] { background: var(--brand-accent-soft); color: var(--brand-accent-strong); }
+    .account-content { grid-column: 2; display: grid; min-width: 0; gap: var(--space-6); }
+    .profile-card, .address-card { padding: 0 0 var(--space-6); border: 0; border-bottom: 1px solid var(--brand-border); border-radius: 0; box-shadow: none; background: transparent; }
+    .profile-card > h2 { color: var(--brand-ink); font: 700 var(--text-lg)/1.3 var(--font-display); }
+    .address-heading { align-items: flex-start; }
+    .address-card:nth-of-type(3), .address-card:nth-of-type(4), .address-card:nth-of-type(5) { grid-column: auto; }
     @media (max-width: 640px) {
       .profile-page { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-      .profile-page-heading, .address-card:nth-of-type(3), .address-card:nth-of-type(4), .address-card:nth-of-type(5) { grid-column: auto; }
+      .profile-page-heading, .account-nav, .account-content { grid-column: 1; }
+      .account-nav { position: static; display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: 1px solid var(--brand-border); padding-bottom: var(--space-2); }
+      .account-nav a { padding-inline: var(--space-2); }
+      .account-content { gap: var(--space-5); }
       .profile-card, .address-card { padding: var(--space-4); }
       .address-heading, .saved-address { align-items: stretch; flex-direction: column; }
       .address-actions { flex-wrap: wrap; }
@@ -430,8 +451,10 @@ export class ProfileComponent implements OnInit {
   protected readonly editingAddressId = signal<number | null>(null);
   protected readonly notifications = signal<readonly OrderNotificationDto[]>([]);
   protected readonly notificationsLoading = signal(false);
+  protected readonly notificationsError = signal<string | null>(null);
   protected readonly tickets = signal<readonly SupportTicketDto[]>([]);
   protected readonly ticketsLoading = signal(false);
+  protected readonly ticketsError = signal<string | null>(null);
   protected readonly selectedTicket = signal<SupportTicketDto | null>(null);
   protected readonly ticketFormVisible = signal(false);
   protected ticketCategory: SupportTicketCategory = 'ORDER_ISSUE';
@@ -462,14 +485,16 @@ export class ProfileComponent implements OnInit {
    * Loads the customer's support and helpdesk tickets.
    */
   protected loadSupportTickets(): void {
+    this.ticketsError.set(null);
     this.ticketsLoading.set(true);
     this.supportTicketService.listMyTickets(0, 20).subscribe({
       next: (page) => {
         this.tickets.set(page.content);
         this.ticketsLoading.set(false);
       },
-      error: () => {
+      error: (error: Error) => {
         this.ticketsLoading.set(false);
+        this.ticketsError.set(error.message || 'Support tickets could not load. Try again.');
       }
     });
   }
@@ -560,14 +585,16 @@ export class ProfileComponent implements OnInit {
    * Loads the customer's transactional order and shipment notifications.
    */
   protected loadNotifications(): void {
+    this.notificationsError.set(null);
     this.notificationsLoading.set(true);
     this.orderService.listMyNotifications(0, 10).subscribe({
       next: (page) => {
         this.notifications.set(page.content);
         this.notificationsLoading.set(false);
       },
-      error: () => {
+      error: (error: Error) => {
         this.notificationsLoading.set(false);
+        this.notificationsError.set(error.message || 'Notifications could not load. Try again.');
       }
     });
   }

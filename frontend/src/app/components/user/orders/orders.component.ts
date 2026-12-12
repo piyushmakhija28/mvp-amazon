@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { IconComponent } from '../../shared/icon/icon.component';
 import type { OrderDto, OrderStatus, OrderSummaryDto, ReturnRequestDto, ReturnType } from '../../../dto/shared';
 import type { PageMetadata } from '../../../dto/shared/page.dto';
 import { ToastService } from '../../../services/shared/toast.service';
@@ -14,7 +15,7 @@ import { OrderService } from '../../../services/user/order.service';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe, FormsModule],
+  imports: [RouterLink, CurrencyPipe, DatePipe, FormsModule, IconComponent],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

@@ -93,7 +93,7 @@ describe('OrdersComponent customer history states', () => {
     fixture.detectChanges();
 
     expect(root.textContent).toContain('Your orders will show up here');
-    expect(root.textContent).toContain('Start Shopping');
+    expect(root.textContent).toContain('Browse the collection');
     expect(ordersApi.listMyOrders.calls.count()).toBe(2);
   });
 

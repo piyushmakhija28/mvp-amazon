@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { AuthChallengeDto } from '../../../dto/shared';
 import type { LoginForm, SignUpForm } from '../../../forms/shared/auth.form';
@@ -16,7 +17,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent],
   templateUrl: './auth.component.html',
   styleUrl: './auth.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

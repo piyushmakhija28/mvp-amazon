@@ -5,8 +5,15 @@
       <h1>Checkout <span>({{ cartService.itemCount() }} {{ cartService.itemCount() === 1 ? 'item' : 'items' }})</span></h1>
       <p class="checkout-intro">Confirm delivery, choose how to pay, and review the final total.</p>
     </div>
-    <span class="ssl-badge"><span aria-hidden="true">✓</span> Secure checkout</span>
+    <span class="ssl-badge">Secure checkout</span>
   </div>
+
+  <ol class="checkout-progress" aria-label="Checkout steps">
+    <li aria-current="step"><span>1</span><strong>Address</strong></li>
+    <li><span>2</span><strong>Delivery</strong></li>
+    <li><span>3</span><strong>Payment</strong></li>
+    <li><span>4</span><strong>Review</strong></li>
+  </ol>
 
   <div class="checkout-layout">
     <div class="checkout-steps">
@@ -18,7 +25,7 @@
             class="btn btn-secondary"
             [disabled]="savingAddress()"
             (click)="showAddressForm.set(!showAddressForm())">
-            {{ showAddressForm() ? 'Cancel' : '+ Add New Address' }}
+            {{ showAddressForm() ? 'Cancel' : 'Add new address' }}
           </button>
         </div>
 
@@ -110,9 +117,9 @@
 
         <div class="payment-tabs" role="radiogroup" aria-label="Choose a payment method">
           @for (method of paymentMethods; track method) {
-            <label class="pay-tab" [class.active]="paymentMethod === method" [class.unavailable]="method === 'COD' && (cartService.cart()?.grandTotal ?? 0) > 50000">
+            <label class="pay-tab" [class.active]="paymentMethod === method" [class.unavailable]="method === 'COD' && (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal">
               <input type="radio" name="paymentMethod" [value]="method" [(ngModel)]="paymentMethod"
-                [disabled]="method === 'COD' && (cartService.cart()?.grandTotal ?? 0) > 50000"
+                [disabled]="method === 'COD' && (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal"
                 (ngModelChange)="paymentDetailsError.set(null)" />
               <span>
               {{ method === 'CARD' ? 'Card' : method === 'UPI' ? 'UPI' : method === 'NET_BANKING' ? 'Net banking' : 'Cash on delivery' }}
@@ -172,8 +179,8 @@
             <p class="cod-note">Pay when your order arrives. The order will be confirmed immediately.</p>
           }
           @if (paymentDetailsError()) { <p class="field-error" role="alert">{{ paymentDetailsError() }}</p> }
-          @if (paymentMethod === 'COD' && (cartService.cart()?.grandTotal ?? 0) > 50000) {
-            <p class="field-error" role="status">Cash on delivery is unavailable above ₹50,000.</p>
+          @if (paymentMethod === 'COD' && (cartService.cart()?.grandTotal ?? 0) > codMaxOrderTotal) {
+            <p class="field-error" role="status">Cash on delivery is unavailable above {{ codMaxOrderTotal | currency: 'INR' : 'symbol' : '1.0-0' }}.</p>
           }
         </div>
       </section>
@@ -272,7 +279,7 @@
           <h2 id="gw-title">{{ pay.razorpayCheckout ? 'Secure Razorpay Checkout' : (isDemoMode ? 'Demo Payment Gateway' : 'Secure Payment Verification') }}</h2>
           <span class="gw-sub">Merchant: Marketlane Retail | TXN: {{ pay.transactionId }}</span>
         </div>
-        <button type="button" class="gw-close" aria-label="Close gateway" [disabled]="processing()" (click)="closeGatewayModal()">×</button>
+        <button type="button" class="gw-close" aria-label="Close gateway" [disabled]="processing()" (click)="closeGatewayModal()"><app-icon name="close" [size]="18" /></button>
       </div>
 
       <div class="gw-body">

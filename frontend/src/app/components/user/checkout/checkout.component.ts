@@ -10,6 +10,7 @@ import {
   signal
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
 import type {
@@ -32,6 +33,7 @@ import { AddressService } from '../../../services/user/address.service';
 import { CartService } from '../../../services/user/cart.service';
 import { OrderService } from '../../../services/user/order.service';
 import { PaymentService } from '../../../services/user/payment.service';
+import { COD_MAX_ORDER_TOTAL } from '../../../constants/business-values';
 
 interface RazorpaySuccessResponse {
   readonly razorpay_payment_id: string;
@@ -72,12 +74,13 @@ let razorpayScriptPromise: Promise<void> | undefined;
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [RouterLink, FormsModule, CurrencyPipe],
+  imports: [RouterLink, FormsModule, CurrencyPipe, IconComponent],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CheckoutComponent implements OnInit {
+  protected readonly codMaxOrderTotal = COD_MAX_ORDER_TOTAL;
   private readonly addressService = inject(AddressService);
   private readonly orderService = inject(OrderService);
   private readonly paymentService = inject(PaymentService);
@@ -268,7 +271,7 @@ export class CheckoutComponent implements OnInit {
     if (!this.razorpayEnabled && !this.validateSimulatorPaymentInput()) {
       return;
     }
-    if (this.paymentMethod === 'COD' && (this.cartService.cart()?.grandTotal ?? 0) > 50000) {
+    if (this.paymentMethod === 'COD' && (this.cartService.cart()?.grandTotal ?? 0) > COD_MAX_ORDER_TOTAL) {
       this.paymentDetailsError.set('Cash on Delivery is unavailable for orders above ₹50,000. Choose an online payment method.');
       return;
     }
