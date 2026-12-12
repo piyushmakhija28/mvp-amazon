@@ -24,26 +24,15 @@
   margin: var(--space-2) 0 0;
   color: var(--color-text-secondary);
 }
-.ssl-badge {
-  align-self: center;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-success);
-  border-radius: var(--radius-pill);
-  color: var(--color-success);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
 .checkout-progress {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: var(--space-5) 0 var(--space-6);
   padding: 0;
   list-style: none;
   border-bottom: 1px solid var(--brand-border);
 }
 .checkout-progress li {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -51,13 +40,6 @@
   padding: 0 var(--space-2) var(--space-3);
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
-}
-.checkout-progress li::after {
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: transparent;
-  content: "";
 }
 .checkout-progress li[aria-current="step"] {
   color: var(--brand-ink);
@@ -79,6 +61,25 @@
   background: var(--brand-accent);
   color: #fff;
 }
+.checkout-progress li.complete > span { border-color: var(--color-success); background: var(--color-success); color: #fff; }
+.completed-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--brand-border);
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+.step-edit {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.step-continue { margin-top: var(--space-4); }
 .checkout-progress li strong {
   font-weight: 600;
 }
@@ -405,9 +406,6 @@
   }
   .checkout-header {
     flex-direction: column;
-  }
-  .ssl-badge {
-    align-self: flex-start;
   }
   .order-summary {
     position: static;

@@ -80,6 +80,11 @@ let razorpayScriptPromise: Promise<void> | undefined;
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CheckoutComponent implements OnInit {
+  protected readonly checkoutStep = signal(0);
+  protected continueToPayment(): void {
+    if (this.selectedAddressId()) this.checkoutStep.set(1);
+  }
+  protected continueToReview(): void { this.checkoutStep.set(2); }
   protected readonly codMaxOrderTotal = COD_MAX_ORDER_TOTAL;
   private readonly addressService = inject(AddressService);
   private readonly orderService = inject(OrderService);

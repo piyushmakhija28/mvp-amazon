@@ -15,17 +15,23 @@
   </div>
 
   <ol class="checkout-progress" aria-label="Checkout steps">
-    <li aria-current="step"><span>1</span><strong>Address</strong></li>
-    <li><span>2</span><strong>Delivery</strong></li>
-    <li><span>3</span><strong>Payment</strong></li>
-    <li><span>4</span><strong>Review</strong></li>
+    @for (step of ['Address', 'Payment', 'Review']; track step; let i = $index) {
+      <li [attr.aria-current]="checkoutStep() === i ? 'step' : null" [class.complete]="checkoutStep() > i">
+        <span>{{ i + 1 }}</span>
+        <strong>{{ step }}</strong>
+      </li>
+    }
   </ol>
 
   <div class="checkout-layout">
     <div class="checkout-steps">
+      @if (checkoutStep() > 0) {
+        <div class="completed-step"><span>Address selected</span><button type="button" class="step-edit" (click)="checkoutStep.set(0)">Edit</button></div>
+      }
+      @if (checkoutStep() === 0) {
       <section class="card" aria-label="Delivery address">
         <div class="section-head">
-          <h2>1. Delivery Address</h2>
+          <h2>Delivery address</h2>
           <button
             type="button"
             class="btn btn-secondary"
@@ -203,10 +209,24 @@
           ></textarea>
           <small class="muted-text">{{ deliveryNotes.length }}/500</small>
         </div>
+        <button
+          type="button"
+          class="btn btn-primary step-continue"
+          [disabled]="!selectedAddressId()"
+          (click)="continueToPayment()"
+        >Continue to payment</button>
       </section>
+      }
 
+      @if (checkoutStep() > 1) {
+        <div class="completed-step">
+          <span>Payment method selected</span>
+          <button type="button" class="step-edit" (click)="checkoutStep.set(1)">Edit</button>
+        </div>
+      }
+      @if (checkoutStep() === 1) {
       <section class="card" aria-label="Payment method">
-        <h2>2. Payment method</h2>
+        <h2>Payment method</h2>
 
         <div
           class="payment-tabs"
@@ -370,9 +390,13 @@
             </p>
           }
         </div>
+        <button type="button" class="btn btn-primary step-continue" (click)="continueToReview()">Review order</button>
       </section>
+      }
+      @if (checkoutStep() === 2) { <section class="card"><h2>Review your order</h2><p>Check your bag and total before placing the order.</p></section> }
     </div>
 
+    @if (checkoutStep() === 2) {
     <aside class="card order-summary" aria-label="Checkout order summary">
       <h2>Order Summary</h2>
       @if (cartService.cartLoading()) {
@@ -512,6 +536,7 @@
         </p>
       }
     </aside>
+    }
   </div>
 </div>
 
