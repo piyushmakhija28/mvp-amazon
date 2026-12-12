@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../../dto/admin/admin-dashboard.dto';
 import type { OrderSummaryDto, PageDto, ProductDto } from '../../../dto/shared';
@@ -84,9 +85,12 @@ describe('AdminComponent business overview', () => {
     }])));
     productApi.listCategories.and.returnValue(of([]));
 
+    const router = jasmine.createSpyObj<Router>('Router', ['navigate'], { url: '/admin' });
     await TestBed.configureTestingModule({
       imports: [AdminComponent],
       providers: [
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({})) } },
+        { provide: Router, useValue: router },
         { provide: AdminService, useValue: adminApi },
         { provide: ProductService, useValue: productApi },
         { provide: AuthService, useValue: { currentUser: () => ({ id: 99 }) } },
@@ -102,7 +106,7 @@ describe('AdminComponent business overview', () => {
     fixture.detectChanges();
 
     const pageElement = fixture.nativeElement as HTMLElement;
-    expect(pageElement.querySelector('h1')?.textContent?.trim()).toBe('Operations overview');
+    expect(pageElement.querySelector('h1')?.textContent?.trim()).toBe('Overview');
     expect(pageElement.textContent).toContain('₹12,500');
     expect(pageElement.textContent).toContain('8');
     expect(pageElement.textContent).toContain('Orders & fulfillment');
@@ -129,9 +133,12 @@ describe('AdminComponent business overview', () => {
   });
 
   it('uses arrow keys to move through the management tabs and links each tab to its panel', () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
     const fixture = TestBed.createComponent(AdminComponent);
     fixture.detectChanges();
     const pageElement = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(pageElement);
     const overviewTab = pageElement.querySelector<HTMLButtonElement>('#admin-tab-overview')!;
 
     overviewTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -142,6 +149,8 @@ describe('AdminComponent business overview', () => {
     expect(productsTab.getAttribute('aria-selected')).toBe('true');
     expect(productsTab.getAttribute('aria-controls')).toBe('admin-panel-products');
     expect(pageElement.querySelector('#admin-panel-products')?.getAttribute('aria-labelledby')).toBe('admin-tab-products');
+    pageElement.remove();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
   });
 
   it('shows a retryable overview error instead of leaving an endless loading state', () => {

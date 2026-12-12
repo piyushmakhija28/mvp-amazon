@@ -1,0 +1,51 @@
+<section id="admin-panel-categories" role="tabpanel" aria-labelledby="admin-tab-categories" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'categories'">
+      @if (context['activeTab']() === 'categories') {
+        <div class="panel-header">
+          <div><p class="section-kicker">CATALOG TAXONOMY</p><h2>Manage categories</h2></div>
+          <button type="button" class="btn btn-primary" (click)="context['openNewCategoryForm']()">+ Add category</button>
+        </div>
+        @if (context['showCategoryForm']()) {
+          <div class="admin-drawer-layer">
+          <button type="button" class="admin-drawer-backdrop" aria-label="Close category editor" (click)="context['showCategoryForm'].set(false)"></button>
+          <aside class="admin-form-drawer" role="dialog" aria-modal="true" aria-labelledby="category-drawer-title" tabindex="-1">
+          <header class="admin-drawer-heading"><div><p>Catalog</p><h2 id="category-drawer-title">{{ context['editingCategoryId']() !== null ? 'Edit category' : 'New category' }}</h2></div><button type="button" class="btn btn-secondary" (click)="context['showCategoryForm'].set(false)">Close</button></header>
+          <form class="product-form" (ngSubmit)="context['saveCategory']()">
+            <h3 class="sr-only">{{ context['editingCategoryId']() !== null ? 'Edit Category' : 'Create Category' }}</h3>
+            <div class="grid-3">
+              <div class="form-field"><label for="cat-name">Category Name</label><input id="cat-name" name="catName" [(ngModel)]="context['categoryForm'].name" required /></div>
+              <div class="form-field"><label for="cat-slug">Slug (optional)</label><input id="cat-slug" name="catSlug" [(ngModel)]="context['categoryForm'].slug" /></div>
+              <div class="form-field"><label for="cat-order">Display Order</label><input id="cat-order" name="catOrder" type="number" min="0" [(ngModel)]="context['categoryForm'].displayOrder" /></div>
+            </div>
+            <div class="form-field"><label for="cat-desc">Description</label><input id="cat-desc" name="catDesc" [(ngModel)]="context['categoryForm'].description" /></div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save category</button>
+              <button type="button" class="btn btn-secondary" (click)="context['showCategoryForm'].set(false)">Cancel</button>
+            </div>
+          </form>
+          </aside>
+          </div>
+        }
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Slug</th><th>Order</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (context['categoriesLoading']()) {
+                <tr><td colspan="6" role="status">Loading categories…</td></tr>
+              } @else { @for (cat of context['adminCategories'](); track cat.id) {
+                <tr>
+                  <td><strong>{{ cat.name }}</strong></td>
+                  <td>{{ cat.slug }}</td>
+                  <td>{{ cat.displayOrder ?? 0 }}</td>
+                  <td>{{ cat.productCount }}</td>
+                  <td><span class="badge" [class.badge-info]="cat.active !== false">{{ cat.active === false ? 'Archived' : 'Active' }}</span></td>
+                  <td class="actions-cell">
+                    <button type="button" class="btn btn-secondary" (click)="context['editCategory'](cat)">Edit</button>
+                    <button type="button" class="btn btn-danger" (click)="context['archiveOrDeleteCategory'](cat.id)">Archive / Delete</button>
+                  </td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>

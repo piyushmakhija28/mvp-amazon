@@ -1,0 +1,72 @@
+<section id="admin-panel-coupons" role="tabpanel" aria-labelledby="admin-tab-coupons" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'coupons'">
+      @if (context['activeTab']() === 'coupons') {
+        <div class="panel-header">
+          <div><p class="section-kicker">PROMOTIONS</p><h2>Manage coupons</h2></div>
+          <button type="button" class="btn btn-primary" (click)="context['openNewCouponForm']()">+ Add coupon</button>
+        </div>
+        @if (context['showCouponForm']()) {
+          <div class="admin-drawer-layer">
+          <button type="button" class="admin-drawer-backdrop" aria-label="Close coupon editor" (click)="context['cancelCouponForm']()"></button>
+          <aside class="admin-form-drawer" role="dialog" aria-modal="true" aria-labelledby="coupon-drawer-title" tabindex="-1">
+          <header class="admin-drawer-heading"><div><p>Sales</p><h2 id="coupon-drawer-title">{{ context['editingCouponId']() === null ? 'New coupon' : 'Edit coupon' }}</h2></div><button type="button" class="btn btn-secondary" (click)="context['cancelCouponForm']()">Close</button></header>
+          <form class="product-form" (ngSubmit)="context['saveCoupon']()">
+            <h3 class="sr-only">{{ context['editingCouponId']() === null ? 'Create coupon' : 'Edit coupon' }}</h3>
+            <div class="grid-3">
+              <div class="form-field"><label for="cpn-code">Coupon Code</label><input id="cpn-code" name="cpnCode" [(ngModel)]="context['couponForm'].code" required /></div>
+              <div class="form-field"><label for="cpn-type">Discount Type</label><select id="cpn-type" name="cpnType" [(ngModel)]="context['couponForm'].discountType"><option value="PERCENTAGE">PERCENTAGE</option><option value="FIXED">FIXED</option></select></div>
+              <div class="form-field"><label for="cpn-val">Discount Value</label><input id="cpn-val" name="cpnVal" type="number" step="0.01" min="0.01" [(ngModel)]="context['couponForm'].discountValue" required /></div>
+            </div>
+            <div class="grid-3">
+              <div class="form-field"><label for="cpn-max">Max Discount (INR)</label><input id="cpn-max" name="cpnMax" type="number" step="0.01" [(ngModel)]="context['couponForm'].maxDiscountAmount" /></div>
+              <div class="form-field"><label for="cpn-min">Min Subtotal (INR)</label><input id="cpn-min" name="cpnMin" type="number" step="0.01" [(ngModel)]="context['couponForm'].minOrderSubtotal" /></div>
+              <div class="form-field"><label for="cpn-limit">Usage Limit</label><input id="cpn-limit" name="cpnLimit" type="number" min="1" [(ngModel)]="context['couponForm'].usageLimit" /></div>
+            </div>
+            <div class="grid-3">
+              <div class="form-field"><label for="cpn-desc">Description</label><input id="cpn-desc" name="cpnDesc" [(ngModel)]="context['couponForm'].description" required /></div>
+              <div class="form-field"><label for="cpn-from">Valid From</label><input id="cpn-from" name="cpnFrom" type="datetime-local" [(ngModel)]="context['couponForm'].validFrom" required /></div>
+              <div class="form-field"><label for="cpn-until">Valid Until</label><input id="cpn-until" name="cpnUntil" type="datetime-local" [(ngModel)]="context['couponForm'].validUntil" required /></div>
+            </div>
+            @if (context['editingCouponId']() !== null) {
+              <label class="coupon-active-toggle"><input name="cpnActive" type="checkbox" [(ngModel)]="context['couponForm'].active" /> Coupon is active</label>
+            }
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">{{ context['editingCouponId']() === null ? 'Create coupon' : 'Save changes' }}</button>
+              <button type="button" class="btn btn-secondary" (click)="context['cancelCouponForm']()">Cancel</button>
+            </div>
+          </form>
+          </aside>
+          </div>
+        }
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Code</th><th>Discount</th><th>Min Subtotal</th><th>Usage</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (context['couponsLoading']()) {
+                <tr><td colspan="6" role="status">Loading coupons…</td></tr>
+              } @else if (context['couponsError']()) {
+                <tr><td colspan="6"><div class="refresh-alert" role="alert"><span>{{ context['couponsError']() }}</span><button type="button" class="btn btn-secondary" (click)="context['loadCoupons']()">Retry</button></div></td></tr>
+              } @else if (context['coupons']().length === 0) {
+                <tr><td colspan="6">No coupons found.</td></tr>
+              } @else { @for (cpn of context['coupons'](); track cpn.id) {
+                <tr>
+                  <td><strong>{{ cpn.code }}</strong><br /><small class="muted-text">{{ cpn.description }}</small></td>
+                  <td>{{ cpn.discountValue }}{{ cpn.discountType === 'PERCENTAGE' ? '%' : ' INR' }}</td>
+                  <td>{{ cpn.minOrderSubtotal | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                  <td>{{ cpn.usedCount }} / {{ cpn.usageLimit ?? '∞' }}</td>
+                  <td><span class="badge" [class.badge-info]="cpn.active">{{ cpn.active ? 'Active' : 'Inactive' }}</span></td>
+                  <td class="actions-cell">
+                    <button type="button" class="btn btn-secondary" (click)="context['openEditCouponForm'](cpn)">Edit</button>
+                    @if (cpn.active) {
+                      <button type="button" class="btn btn-danger" (click)="context['deactivateCoupon'](cpn.id)">Deactivate</button>
+                    }
+                  </td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
+        @if (!context['couponsLoading']() && !context['couponsError']() && context['couponTotalPages']() > 0) {
+          <nav class="pagination" aria-label="Coupon pages"><span>Showing {{ context['couponPage']() * context['pageSize'] + 1 }}–{{ context['couponPage']() * context['pageSize'] + context['coupons']().length }} of {{ context['couponTotalElements']() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="context['couponPage']() === 0" (click)="context['changeCouponPage'](context['couponPage']() - 1)">Previous</button><span>Page {{ context['couponPage']() + 1 }} of {{ context['couponTotalPages']() }}</span><button type="button" class="btn btn-secondary" [disabled]="context['couponPage']() + 1 >= context['couponTotalPages']()" (click)="context['changeCouponPage'](context['couponPage']() + 1)">Next</button></div></nav>
+        }
+      }
+    </section>

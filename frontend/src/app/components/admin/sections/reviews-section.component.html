@@ -1,0 +1,56 @@
+<section id="admin-panel-reviews" role="tabpanel" aria-labelledby="admin-tab-reviews" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'reviews'">
+      @if (context['activeTab']() === 'reviews') {
+        <div class="panel-header">
+          <div><p class="section-kicker">TRUST &amp; SAFETY</p><h2>Customer review moderation</h2></div>
+          <label class="inline-filter">Visibility:
+            <select [ngModel]="context['reviewHiddenFilter']" (ngModelChange)="context['updateReviewFilter']($event)">
+              <option value="all">All reviews</option>
+              <option value="visible">Visible only</option>
+              <option value="hidden">Hidden only</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Product</th><th>Author</th><th>Rating</th><th>Review</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              @if (context['adminReviewsLoading']()) {
+                <tr><td colspan="6" role="status">Loading customer reviews…</td></tr>
+              } @else if (context['adminReviewsError']()) {
+                <tr><td colspan="6"><div class="refresh-alert" role="alert"><span>{{ context['adminReviewsError']() }}</span><button type="button" class="btn btn-secondary" (click)="context['loadAdminReviews']()">Retry</button></div></td></tr>
+              } @else if (context['adminReviews']().length === 0) {
+                <tr><td colspan="6">No customer reviews match the current filter.</td></tr>
+              } @else { @for (rev of context['adminReviews'](); track rev.id) {
+                <tr>
+                  <td><strong>{{ rev.productTitle }}</strong></td>
+                  <td>{{ rev.authorName }}@if (rev.verifiedPurchase) { <br /><small class="muted-text">Verified</small> }</td>
+                  <td class="tabular-nums">{{ rev.rating }} / 5</td>
+                  <td><strong>{{ rev.title }}</strong><br /><small class="muted-text">{{ rev.comment }}</small></td>
+                  <td>
+                    <span class="badge" [class.badge-error]="rev.hidden" [class.badge-info]="!rev.hidden">{{ rev.hidden ? 'Hidden' : 'Visible' }}</span>
+                    @if (rev.hidden && rev.moderationReason) { <br /><small class="muted-text">{{ rev.moderationReason }}</small> }
+                  </td>
+                  <td class="actions-cell">
+                    @if (!rev.hidden) {
+                      <input
+                        type="text"
+                        [attr.aria-label]="'Moderation reason for review ' + rev.id"
+                        [ngModel]="context['reviewModerationReason'](rev.id)"
+                        (ngModelChange)="context['setReviewModerationReason'](rev.id, $event)"
+                        placeholder="Moderation reason"
+                      />
+                      <button type="button" class="btn btn-danger" (click)="context['moderateReview'](rev.id, true)">Hide review</button>
+                    } @else {
+                      <button type="button" class="btn btn-primary" (click)="context['moderateReview'](rev.id, false)">Restore review</button>
+                    }
+                  </td>
+                </tr>
+              } }
+            </tbody>
+          </table>
+        </div>
+        @if (!context['adminReviewsLoading']() && !context['adminReviewsError']() && context['reviewTotalPages']() > 0) {
+          <nav class="pagination" aria-label="Customer review pages"><span>Showing {{ context['reviewPage']() * context['pageSize'] + 1 }}–{{ context['reviewPage']() * context['pageSize'] + context['adminReviews']().length }} of {{ context['reviewTotalElements']() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="context['reviewPage']() === 0" (click)="context['changeReviewPage'](context['reviewPage']() - 1)">Previous</button><span>Page {{ context['reviewPage']() + 1 }} of {{ context['reviewTotalPages']() }}</span><button type="button" class="btn btn-secondary" [disabled]="context['reviewPage']() + 1 >= context['reviewTotalPages']()" (click)="context['changeReviewPage'](context['reviewPage']() + 1)">Next</button></div></nav>
+        }
+      }
+    </section>

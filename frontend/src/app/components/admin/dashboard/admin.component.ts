@@ -1,6 +1,5 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, ViewEncapsulation, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../../dto/admin/admin-dashboard.dto';
 import type {
   AdminReviewDto,
@@ -27,6 +26,20 @@ import { AdminService } from '../../../services/admin/admin.service';
 import { ProductService } from '../../../services/shared/product.service';
 import { AuthService } from '../../../services/user/auth.service';
 import { ToastService } from '../../../services/shared/toast.service';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { AdminSectionStylesComponent } from '../admin-section-styles.component';
+import { AdminOverviewSectionComponent } from '../sections/overview-section.component';
+import { AdminProductsSectionComponent } from '../sections/products-section.component';
+import { AdminOrdersSectionComponent } from '../sections/orders-section.component';
+import { AdminCustomersSectionComponent } from '../sections/customers-section.component';
+import { AdminCategoriesSectionComponent } from '../sections/categories-section.component';
+import { AdminCouponsSectionComponent } from '../sections/coupons-section.component';
+import { AdminReturnsSectionComponent } from '../sections/returns-section.component';
+import { AdminInventoryLedgerSectionComponent } from '../sections/inventory-ledger-section.component';
+import { AdminReviewsSectionComponent } from '../sections/reviews-section.component';
+import { AdminSupportTicketsSectionComponent } from '../sections/support-tickets-section.component';
+
+type AdminSection = 'overview' | 'products' | 'inventory-audit' | 'categories' | 'coupons' | 'orders' | 'returns' | 'reviews' | 'tickets' | 'users';
 
 /**
  * Store administrator portal for KPI monitoring, catalog CRUD, and order fulfillment updates.
@@ -34,12 +47,22 @@ import { ToastService } from '../../../services/shared/toast.service';
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe],
+  imports: [
+    IconComponent, AdminSectionStylesComponent,
+    AdminOverviewSectionComponent, AdminProductsSectionComponent, AdminOrdersSectionComponent,
+    AdminCustomersSectionComponent, AdminCategoriesSectionComponent, AdminCouponsSectionComponent,
+    AdminReturnsSectionComponent, AdminInventoryLedgerSectionComponent, AdminReviewsSectionComponent,
+    AdminSupportTicketsSectionComponent
+  ],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminComponent implements OnInit {
+  protected readonly sectionContext = this as unknown as Record<string, any>;
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly adminService = inject(AdminService);
   private readonly productService = inject(ProductService);
   private readonly authService = inject(AuthService);
@@ -88,6 +111,8 @@ export class AdminComponent implements OnInit {
     | 'tickets'
     | 'users'
   >('overview');
+  protected readonly mobileSidebarOpen = signal(false);
+  protected readonly mobileSidebarViewport = signal(typeof window !== 'undefined' && window.innerWidth <= 820);
   protected readonly adminCategories = signal<readonly CategoryDto[]>([]);
   protected readonly categoriesLoading = signal(false);
   protected readonly showCategoryForm = signal(false);
@@ -123,6 +148,7 @@ export class AdminComponent implements OnInit {
   protected adjustmentReasonCode: InventoryAdjustmentReason = 'RESTOCK';
   protected adjustmentDelta = 1;
   protected adjustmentNote = '';
+  protected readonly showInventoryAdjustmentForm = signal(false);
   protected readonly adjustmentReasonCodes: readonly InventoryAdjustmentReason[] = [
     'RESTOCK',
     'DAMAGED',
@@ -194,11 +220,89 @@ export class AdminComponent implements OnInit {
     this.loadProducts();
     this.loadOrders();
     this.loadUsers();
+    this.route.paramMap.subscribe((params) => {
+      const slug = params.get('section');
+      const section = this.sectionFromSlug(slug);
+      if (!section) {
+        void this.router.navigate(['/admin']);
+        return;
+      }
+      this.activateSection(section);
+    });
+  }
+
+  protected sectionTitle(): string {
+    const titles: Record<AdminSection, string> = {
+      overview: 'Overview', products: 'Products', 'inventory-audit': 'Inventory ledger', categories: 'Categories',
+      coupons: 'Coupons', orders: 'Orders', returns: 'Returns', reviews: 'Reviews', tickets: 'Support tickets', users: 'Customers'
+    };
+    return titles[this.activeTab()];
+  }
+
+  protected navigateSection(section: AdminSection): void {
+    const slug = this.slugForSection(section);
+    const destination = slug ? ['/admin', slug] : ['/admin'];
+    this.activeTab.set(section);
+    this.mobileSidebarOpen.set(false);
+    const targetUrl = slug ? `/admin/${slug}` : '/admin';
+    const alreadyThere = this.router.url === targetUrl;
+    void this.router.navigate(destination);
+    if (alreadyThere) this.activateSection(section);
+  }
+
+  protected toggleMobileSidebar(): void { this.mobileSidebarOpen.update((open) => !open); }
+  protected closeMobileSidebar(): void { this.mobileSidebarOpen.set(false); }
+
+  @HostListener('window:resize')
+  protected updateMobileSidebarViewport(): void {
+    this.mobileSidebarViewport.set(window.innerWidth <= 820);
+    if (!this.mobileSidebarViewport()) this.closeMobileSidebar();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  protected closeMobileSidebarOnEscape(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    if (this.mobileSidebarOpen()) this.closeMobileSidebar();
+    this.showProductForm.set(false);
+    this.showCategoryForm.set(false);
+    this.showCouponForm.set(false);
+    this.showInventoryAdjustmentForm.set(false);
+  }
+
+  private activateSection(section: AdminSection): void {
+    this.activeTab.set(section);
+    switch (section) {
+      case 'overview':
+        if (this.orderStatusFilter !== '') { this.orderStatusFilter = ''; this.orderPage.set(0); this.loadOrders(); }
+        break;
+      case 'categories': this.loadAdminCategories(); break;
+      case 'coupons': this.loadCoupons(); break;
+      case 'inventory-audit':
+        if (this.adjustmentProductId === null && this.products().length > 0) this.adjustmentProductId = this.products()[0].id;
+        this.loadInventoryAdjustments();
+        break;
+      case 'returns': this.loadReturns(); break;
+      case 'reviews': this.loadAdminReviews(); break;
+      case 'tickets': this.loadAdminTickets(); break;
+    }
+  }
+
+  private sectionFromSlug(slug: string | null): AdminSection | null {
+    if (slug === null) return 'overview';
+    const sections: Record<string, AdminSection> = {
+      products: 'products', 'inventory-ledger': 'inventory-audit', 'inventory-audit': 'inventory-audit', categories: 'categories', coupons: 'coupons',
+      orders: 'orders', returns: 'returns', reviews: 'reviews', 'support-tickets': 'tickets', tickets: 'tickets', customers: 'users', users: 'users'
+    };
+    return sections[slug] ?? null;
+  }
+
+  private slugForSection(section: AdminSection): string {
+    return ({ overview: '', products: 'products', 'inventory-audit': 'inventory-ledger', categories: 'categories', coupons: 'coupons',
+      orders: 'orders', returns: 'returns', reviews: 'reviews', tickets: 'support-tickets', users: 'customers' } as const)[section];
   }
 
   protected openCategoriesTab(): void {
-    this.activeTab.set('categories');
-    this.loadAdminCategories();
+    this.navigateSection('categories');
   }
 
   protected loadAdminCategories(): void {
@@ -260,13 +364,11 @@ export class AdminComponent implements OnInit {
   }
 
   protected openCouponsTab(): void {
-    this.activeTab.set('coupons');
-    this.loadCoupons();
+    this.navigateSection('coupons');
   }
 
   protected openReturnsTab(): void {
-    this.activeTab.set('returns');
-    this.loadReturns();
+    this.navigateSection('returns');
   }
 
   protected loadReturns(): void {
@@ -682,7 +784,7 @@ export class AdminComponent implements OnInit {
   }
 
   protected openSection(section: 'products' | 'orders' | 'users'): void {
-    this.activeTab.set(section);
+    this.navigateSection(section);
   }
 
   protected onTabKeydown(
@@ -721,19 +823,12 @@ export class AdminComponent implements OnInit {
 
     event.preventDefault();
     const next = order[nextIndex];
-    this.activeTab.set(next);
-    (event.currentTarget as HTMLElement).parentElement
-      ?.querySelector<HTMLButtonElement>(`#admin-tab-${next}`)
-      ?.focus();
+    document.getElementById(`admin-tab-${next}`)?.focus({ preventScroll: true });
+    this.navigateSection(next);
   }
 
   protected openOverview(): void {
-    this.activeTab.set('overview');
-    if (this.orderStatusFilter !== '') {
-      this.orderStatusFilter = '';
-      this.orderPage.set(0);
-      this.loadOrders();
-    }
+    this.navigateSection('overview');
   }
 
   protected refreshOverview(): void {
@@ -769,12 +864,10 @@ export class AdminComponent implements OnInit {
 
   /** Switches to the inventory audit ledger tab and loads recorded stock adjustments. */
   protected openInventoryAuditTab(): void {
-    this.activeTab.set('inventory-audit');
-    if (this.adjustmentProductId === null && this.products().length > 0) {
-      this.adjustmentProductId = this.products()[0].id;
-    }
-    this.loadInventoryAdjustments();
+    this.navigateSection('inventory-audit');
   }
+
+  protected openInventoryAdjustmentForm(): void { this.showInventoryAdjustmentForm.set(true); }
 
   /** Reloads inventory adjustment audit entries using the active product filter. */
   protected loadInventoryAdjustments(): void {
@@ -827,6 +920,7 @@ export class AdminComponent implements OnInit {
       note: note ? note : undefined
     }).subscribe({
       next: (entry) => {
+        this.showInventoryAdjustmentForm.set(false);
         this.adjustmentNote = '';
         this.loadInventoryAdjustments();
         this.loadProducts();
@@ -841,8 +935,7 @@ export class AdminComponent implements OnInit {
 
   /** Switches to the review moderation tab and loads customer reviews. */
   protected openReviewsTab(): void {
-    this.activeTab.set('reviews');
-    this.loadAdminReviews();
+    this.navigateSection('reviews');
   }
 
   /** Reloads customer reviews for administrative moderation. */
@@ -917,8 +1010,7 @@ export class AdminComponent implements OnInit {
 
   /** Switches to the support tickets triage tab and loads customer tickets. */
   protected openTicketsTab(): void {
-    this.activeTab.set('tickets');
-    this.loadAdminTickets();
+    this.navigateSection('tickets');
   }
 
   /** Reloads customer support tickets using active status and priority filters. */

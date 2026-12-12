@@ -1,0 +1,47 @@
+<section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'users'">
+      @if (context['activeTab']() === 'users') {
+      <div class="toolbar">
+        <div><p class="section-kicker">CUSTOMER DIRECTORY</p><h2>User accounts <span class="count-pill">{{ context['userTotalElements']() }}</span></h2></div>
+        <button type="button" class="btn btn-secondary" (click)="context['loadUsers']()">Refresh</button>
+      </div>
+      <div class="table-wrap" role="region" aria-label="User accounts table. Scroll to view all columns." tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Role</th><th>Account</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            @if (context['usersLoading']()) {
+              <tr><td colspan="5" role="status">Loading user accounts…</td></tr>
+            } @else if (context['usersError']()) {
+              <tr><td colspan="5" role="alert">User accounts could not be loaded. <button type="button" class="text-action" (click)="context['loadUsers']()">Retry</button></td></tr>
+            } @else if (context['userTotalElements']() === 0) {
+              <tr><td colspan="5">No user accounts found.</td></tr>
+            } @else { @for (user of context['users'](); track user.id) {
+              <tr>
+                <td>{{ user.fullName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td><span class="badge" [class.badge-success]="user.enabled" [class.badge-warning]="!user.enabled">{{ user.enabled ? 'Enabled' : 'Disabled' }}</span></td>
+                <td class="actions-cell">
+                  @if (context['isCurrentAdmin'](user.id)) {
+                    <span class="badge badge-info">Signed-in admin</span>
+                    <small class="muted-text">Use another administrator account to change this account.</small>
+                  } @else {
+                    <button type="button" class="btn btn-secondary" (click)="context['updateUser'](user.id, { role: user.role === 'ADMIN' ? 'CUSTOMER' : 'ADMIN' })">
+                      {{ user.role === 'ADMIN' ? 'Make customer' : 'Make admin' }}
+                    </button>
+                    <button type="button" class="btn" [class.btn-danger]="user.enabled" [class.btn-primary]="!user.enabled" (click)="context['updateUser'](user.id, { role: user.role, enabled: !user.enabled })">
+                      {{ user.enabled ? 'Disable' : 'Enable' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            } }
+          </tbody>
+        </table>
+      </div>
+      @if (context['userTotalElements']() > 0) {
+        <nav class="pagination" aria-label="User account pages"><span>Showing {{ context['userPage']() * context['pageSize'] + 1 }}–{{ context['userPage']() * context['pageSize'] + context['users']().length }} of {{ context['userTotalElements']() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="context['userPage']() === 0" (click)="context['changeUserPage'](context['userPage']() - 1)">Previous</button><span>Page {{ context['userPage']() + 1 }} of {{ context['userTotalPages']() }}</span><button type="button" class="btn btn-secondary" [disabled]="context['userPage']() + 1 >= context['userTotalPages']()" (click)="context['changeUserPage'](context['userPage']() + 1)">Next</button></div></nav>
+      }
+      }
+    </section>
