@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import type { ProductSummaryDto } from '../../../dto/shared';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { LOW_STOCK_THRESHOLD } from '../../../config/store-policy';
 
 /**
  * Catalog product card displaying imagery, pricing, availability, and quick actions.
@@ -61,7 +62,7 @@ export class ProductCardComponent {
   }
 
   protected hasComfortableStock(): boolean {
-    return this.product().availableStockQuantity > 5;
+    return this.product().availableStockQuantity > LOW_STOCK_THRESHOLD;
   }
 
   protected hasAvailableStock(): boolean {

@@ -1,40 +1,34 @@
-﻿<footer class="site-footer">
-  <button type="button" class="back-to-top" (click)="scrollToTop()">
-    Back to top
-  </button>
+<footer class="site-footer">
+  <div class="container-app footer-main">
+    <a routerLink="/" class="footer-brand" aria-label="Marketlane home">
+      <svg viewBox="0 0 28 28" aria-hidden="true">
+        <path d="M4 20V8h3.5l3.4 5.6L14.3 8h3.5v12h-3.4v-6.2l-3.5 5.4-3.5-5.4V20H4Z" fill="currentColor" />
+        <path d="M20.5 8h3v12h-3z" fill="currentColor" opacity=".45" />
+      </svg>
+      <span>Marketlane</span>
+    </a>
 
-  <div class="footer-links">
-    <div class="container-app footer-grid">
-      <div>
-        <h3>Shop</h3>
-        <ul>
-          <li><a routerLink="/">All Products</a></li>
-          <li><a routerLink="/cart">Shopping Cart</a></li>
-          <li><a routerLink="/cart" [queryParams]="{ tab: 'wishlist' }">Saved Wishlist</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Your Account</h3>
-        <ul>
-          <li><a routerLink="/orders">Your Orders</a></li>
-          <li><a routerLink="/checkout">Checkout</a></li>
-          <li><a routerLink="/auth/login">Sign In</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3>Payments &amp; GST</h3>
-        <ul>
-          <li><span>Cards, UPI, NetBanking &amp; COD</span></li>
-          <li><span>GST invoices, where applicable</span></li>
-          <li><span>Secure payment verification</span></li>
-        </ul>
-      </div>
-    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <section>
+        <h2>Shop</h2>
+        <a routerLink="/">All products</a>
+        <a routerLink="/cart">Shopping bag</a>
+        <a routerLink="/cart" [queryParams]="{ tab: 'wishlist' }">Wishlist</a>
+      </section>
+      <section>
+        <h2>Orders</h2>
+        <a routerLink="/orders">Order history</a>
+        <a routerLink="/checkout">Checkout</a>
+      </section>
+      <section>
+        <h2>Account</h2>
+        <a routerLink="/account">Account details</a>
+        <a routerLink="/auth/login">Sign in</a>
+      </section>
+    </nav>
   </div>
 
   <div class="footer-legal">
-    <div class="container-app">
-      <span>Marketlane</span>
-    </div>
+    <div class="container-app">© {{ year }} Marketlane</div>
   </div>
 </footer>

@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "ui:lint": "node scripts/ui-lint.mjs"
   },
   "private": true,
   "dependencies": {

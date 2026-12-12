@@ -33,7 +33,7 @@ import { AddressService } from '../../../services/user/address.service';
 import { CartService } from '../../../services/user/cart.service';
 import { OrderService } from '../../../services/user/order.service';
 import { PaymentService } from '../../../services/user/payment.service';
-import { COD_MAX_ORDER_TOTAL } from '../../../constants/business-values';
+import { COD_MAX_ORDER_TOTAL } from '../../../config/store-policy';
 
 interface RazorpaySuccessResponse {
   readonly razorpay_payment_id: string;

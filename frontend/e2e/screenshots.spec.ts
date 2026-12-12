@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { installScreenshotFixtures, seedScreenshotUser } from './fixtures/screenshots';
+import { installScreenshotFixtures, seedScreenshotUser, selectScreenshotRole } from './fixtures/screenshots';
 
 const screenshotPhase = process.env['SCREENSHOT_PHASE'] === 'before' ? 'before' : 'after';
 const screenshotDir = path.resolve('..', 'docs', 'design', 'screenshots', screenshotPhase);
@@ -26,18 +26,19 @@ for (const viewport of viewports) {
     test.setTimeout(300_000);
     await mkdir(screenshotDir, { recursive: true });
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await installScreenshotFixtures(page, false);
+    await installScreenshotFixtures(page);
 
     await page.goto('/');
     await capture(page, `${viewport.label}-home`);
-
+    await page.locator('.cart-trigger').click();
+    await capture(page, `${viewport.label}-cart-drawer`);
     await page.goto('/products/16');
     await capture(page, `${viewport.label}-product-detail`);
 
     await page.goto('/auth/login');
     await capture(page, `${viewport.label}-auth`);
 
-    if (screenshotPhase !== 'before') await seedScreenshotUser(page, 'buyer');
+    await seedScreenshotUser(page, 'buyer');
     for (const [name, route] of [
       ['cart', '/cart'],
       ['checkout', '/checkout'],
@@ -48,7 +49,8 @@ for (const viewport of viewports) {
       await capture(page, `${viewport.label}-${name}`);
     }
 
-    if (screenshotPhase !== 'before') await seedScreenshotUser(page, 'admin');
+    await selectScreenshotRole(page, 'admin');
+    await seedScreenshotUser(page, 'admin');
     await page.goto('/admin');
     await capture(page, `${viewport.label}-admin-overview`);
     for (const [name, route] of [
@@ -62,16 +64,7 @@ for (const viewport of viewports) {
       ['support-tickets', '/admin/support-tickets'],
       ['customers', '/admin/customers']
     ] as const) {
-      if (screenshotPhase === 'before') {
-        const legacySectionIds: Record<string, string> = {
-          'inventory-ledger': 'inventory-audit',
-          'support-tickets': 'tickets',
-          customers: 'users'
-        };
-        await page.locator(`#admin-tab-${legacySectionIds[name] ?? name}`).click();
-      } else {
-        await page.goto(route);
-      }
+      await page.goto(route);
       await capture(page, `${viewport.label}-admin-${name}`);
     }
   });

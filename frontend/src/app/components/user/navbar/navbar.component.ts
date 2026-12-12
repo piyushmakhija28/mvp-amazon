@@ -13,7 +13,8 @@ import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { ToastService } from '../../../services/shared/toast.service';
 import { IconComponent } from '../../shared/icon/icon.component';
-import { FREE_DELIVERY_THRESHOLD, MAX_CART_LINE_QUANTITY } from '../../../constants/business-values';
+import { SkeletonComponent } from '../../shared/ui-primitives.component';
+import { FREE_SHIPPING_THRESHOLD, MAX_CART_LINE_QUANTITY, STANDARD_DELIVERY_FEE } from '../../../config/store-policy';
 
 /**
  * Marketlane marketplace header with catalog search, account navigation, and cart status.
@@ -21,9 +22,8 @@ import { FREE_DELIVERY_THRESHOLD, MAX_CART_LINE_QUANTITY } from '../../../consta
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, IconComponent],
+  imports: [CommonModule, RouterLink, FormsModule, IconComponent, SkeletonComponent],
   templateUrl: './navbar.component.html',
-  styleUrl: './navbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class NavbarComponent implements OnInit {
@@ -48,9 +48,9 @@ export class NavbarComponent implements OnInit {
   protected readonly guestCartRows = signal<readonly GuestCartPreview[]>([]);
   protected readonly guestCartLoading = signal(false);
   protected readonly guestCartSubtotal = computed(() => this.guestCartRows().reduce((sum, row) => sum + row.lineTotal, 0));
-  protected readonly guestDeliveryFee = computed(() => this.guestCartSubtotal() <= 0 || this.guestCartSubtotal() >= FREE_DELIVERY_THRESHOLD ? 0 : 49);
-  protected readonly guestFreeShippingRemaining = computed(() => Math.max(0, FREE_DELIVERY_THRESHOLD - this.guestCartSubtotal()));
-  protected readonly deliveryThreshold = FREE_DELIVERY_THRESHOLD;
+  protected readonly guestDeliveryFee = computed(() => this.guestCartSubtotal() <= 0 || this.guestCartSubtotal() >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_DELIVERY_FEE);
+  protected readonly guestFreeShippingRemaining = computed(() => Math.max(0, FREE_SHIPPING_THRESHOLD - this.guestCartSubtotal()));
+  protected readonly deliveryThreshold = FREE_SHIPPING_THRESHOLD;
   protected readonly cartLineQuantityLimit = MAX_CART_LINE_QUANTITY;
   protected readonly mobileNavOpen = signal(false);
   protected readonly accountMenuOpen = signal(false);

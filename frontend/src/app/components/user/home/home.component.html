@@ -1,169 +1,282 @@
 <div class="container-app store-page">
-  <section class="store-intro" aria-labelledby="store-title">
-    <div class="intro-copy">
-      <h1 id="store-title">Find what fits your day.</h1>
-      <p>Explore current products, compare prices, and check availability as you shop.</p>
-      <div class="intro-actions">
-        <a class="btn btn-primary hero-primary" href="#catalog-results">Shop the catalog</a>
-        <a class="intro-link" href="#departments">Browse categories</a>
-      </div>
-    </div>
-    <div class="hero-visual" role="group" aria-label="A few products from the catalog">
-      @if (heroProducts().length > 0) {
-        <div class="hero-gallery" [class.hero-gallery-featured]="heroProducts().length >= 3">
-          @for (product of heroProducts(); track product.id; let imageIndex = $index) {
-            <a class="hero-product" [routerLink]="['/products', product.id]" [attr.aria-label]="'View ' + product.title">
-              <img [src]="product.imageUrl" [alt]="product.title" width="360" height="360" [attr.fetchpriority]="imageIndex === 0 ? 'high' : 'auto'" [attr.loading]="imageIndex === 0 ? 'eager' : 'lazy'" decoding="async" (error)="handleHeroImageError(product.imageUrl)" />
-            </a>
-          }
-        </div>
-      } @else if (loading()) {
-        <div class="hero-gallery hero-gallery-loading" aria-hidden="true"><span></span><span></span><span></span></div>
-      } @else {
-        <div class="hero-empty"><p>Start with a category</p></div>
-      }
-    </div>
-  </section>
-
-  <section class="department-section" id="departments" aria-labelledby="department-title">
-    <header class="section-heading">
-      <h2 id="department-title">Shop by category</h2>
-      <span class="section-meta">{{ categories().length }} {{ categories().length === 1 ? 'category' : 'categories' }}</span>
-    </header>
+  <section class="department-section" aria-label="Shop by category">
     @if (categoriesLoading()) {
-      <p class="inline-status" role="status">Loading categories…</p>
+      <div class="department-list" aria-hidden="true">
+        @for (skeleton of skeletonCards.slice(0, 5); track skeleton) {
+          <span class="category-skeleton skeleton"></span>
+        }
+      </div>
     } @else if (categoryError()) {
-      <div class="inline-error" role="alert"><span>{{ categoryError() }}</span><button type="button" class="text-action" (click)="loadCategories()">Try again</button></div>
+      <div class="category-error" role="alert">
+        <span>{{ categoryError() }}</span>
+        <button type="button" class="btn btn-secondary btn-small" (click)="loadCategories()">Try again</button>
+      </div>
     } @else {
-      <div class="department-list" role="group" aria-label="Filter products by category">
-        <button type="button" class="department-chip" [class.is-active]="selectedCategoryId === undefined" [attr.aria-pressed]="selectedCategoryId === undefined" (click)="selectCategory()">
-          <span class="category-tile-copy"><strong>All products</strong><small>Browse the catalog</small></span>
-          <span class="category-tile-arrow" aria-hidden="true"><app-icon name="chevron" /></span>
+      <div class="department-list" role="group" aria-label="Filter by category">
+        <button
+          type="button"
+          class="department-tile"
+          [class.is-active]="selectedCategoryId === undefined"
+          [attr.aria-pressed]="selectedCategoryId === undefined"
+          (click)="selectCategory()">
+          <span class="category-tile-image category-tile-all"><app-icon name="package" [size]="24" /></span>
+          <span class="category-tile-copy"><strong>All products</strong></span>
         </button>
         @for (tile of categoryTiles(); track tile.category.id) {
-          <button type="button" class="department-chip" [class.is-active]="selectedCategoryId === tile.category.id" [attr.aria-pressed]="selectedCategoryId === tile.category.id" (click)="selectCategory(tile.category.id)">
-            @if (tile.imageUrl) { <img class="category-tile-image" [src]="tile.imageUrl" [alt]="''" loading="lazy" /> } @else { <span class="category-tile-image category-tile-fallback" aria-hidden="true">{{ tile.category.name.slice(0, 1) }}</span> }
-            <span class="category-tile-copy"><strong>{{ tile.category.name }}</strong><small>{{ tile.category.productCount }} {{ tile.category.productCount === 1 ? 'item' : 'items' }}</small></span>
-            <span class="category-tile-arrow" aria-hidden="true"><app-icon name="chevron" /></span>
+          <button
+            type="button"
+            class="department-tile"
+            [class.is-active]="selectedCategoryId === tile.category.id"
+            [attr.aria-pressed]="selectedCategoryId === tile.category.id"
+            (click)="selectCategory(tile.category.id)">
+            @if (tile.imageUrl) {
+              <img class="category-tile-image" [src]="tile.imageUrl" alt="" loading="lazy" />
+            } @else {
+              <span class="category-tile-image category-tile-all" aria-hidden="true">
+                <app-icon name="package" [size]="24" />
+              </span>
+            }
+            <span class="category-tile-copy">
+              <strong>{{ tile.category.name }}</strong>
+              <small>{{ tile.category.productCount }}</small>
+            </span>
           </button>
         }
       </div>
     }
   </section>
 
-  <section class="catalog" id="catalog-results" aria-labelledby="catalog-title" [attr.aria-busy]="loading()">
-    <header class="catalog-header">
+  <section class="catalog" aria-labelledby="catalog-title" [attr.aria-busy]="loading()">
+    <header class="catalog-toolbar">
       <div class="catalog-heading">
-        <h2 id="catalog-title">{{ searchQuery ? 'Results for “' + searchQuery + '”' : 'Explore products' }}</h2>
+        <h1 id="catalog-title">Products</h1>
+        @if (searchQuery) {
+          <span class="search-term">“{{ searchQuery }}”</span>
+        }
         @if (pagination(); as page) {
-          <p class="result-count" aria-live="polite"><strong>{{ page.totalElements }}</strong> {{ page.totalElements === 1 ? 'match' : 'matches' }}</p>
+          <span class="result-count tabular-nums" aria-live="polite">{{ page.totalElements }}</span>
         }
       </div>
+
       <div class="catalog-actions">
-        <button type="button" class="filter-toggle" [attr.aria-expanded]="mobileFiltersOpen()" aria-controls="catalog-filters" (click)="toggleMobileFilters()">
-          <app-icon name="filter" aria-hidden="true" /> Filters @if (activeFilterCount() > 0) { <span class="filter-count">{{ activeFilterCount() }}</span> }
+        <button
+          type="button"
+          class="filter-toggle"
+          [attr.aria-expanded]="mobileFiltersOpen()"
+          aria-controls="catalog-filters"
+          (click)="toggleMobileFilters()">
+          <app-icon name="filter" [size]="18" />
+          Filters
+          @if (activeFilterCount() > 0) { <span class="filter-count">{{ activeFilterCount() }}</span> }
         </button>
-        <div class="sort-control">
-          <label for="sort-select">Sort</label>
-          <select id="sort-select" [(ngModel)]="sortBy" (change)="currentPage = 0; loadProducts()">
+        <label class="sort-control">
+          <span>Sort</span>
+          <select [(ngModel)]="sortBy" (change)="currentPage = 0; loadProducts()">
             <option value="relevance">Recommended</option>
             <option value="price_asc">Price: low to high</option>
             <option value="price_desc">Price: high to low</option>
             <option value="rating_desc">Customer rating</option>
             <option value="newest">Newest</option>
           </select>
-        </div>
+        </label>
       </div>
     </header>
 
     @if (hasActiveFilters()) {
       <div class="active-filters" aria-label="Applied filters">
         @if (selectedCategoryId !== undefined) {
-          <span class="filter-pill">{{ selectedCategoryName() }}<button type="button" [attr.aria-label]="'Remove ' + selectedCategoryName() + ' category filter'" (click)="selectCategory()"><app-icon name="close" [size]="14" /></button></span>
+          <span class="filter-chip">
+            {{ selectedCategoryName() }}
+            <button type="button" [attr.aria-label]="'Remove ' + selectedCategoryName() + ' filter'" (click)="selectCategory()">
+              <app-icon name="x" [size]="14" />
+            </button>
+          </span>
         }
         @if (searchQuery) {
-          <span class="filter-pill">Search: {{ searchQuery }}<button type="button" aria-label="Clear search phrase" (click)="clearSearchQuery()"><app-icon name="close" [size]="14" /></button></span>
+          <span class="filter-chip">
+            “{{ searchQuery }}”
+            <button type="button" aria-label="Clear search" (click)="clearSearchQuery()">
+              <app-icon name="x" [size]="14" />
+            </button>
+          </span>
         }
         @if (minPrice !== undefined || maxPrice !== undefined) {
-          <span class="filter-pill">{{ priceFilterLabel() }}<button type="button" aria-label="Remove price filter" (click)="setPriceRange()"><app-icon name="close" [size]="14" /></button></span>
+          <span class="filter-chip">
+            {{ priceFilterLabel() }}
+            <button type="button" aria-label="Remove price filter" (click)="setPriceRange()">
+              <app-icon name="x" [size]="14" />
+            </button>
+          </span>
         }
         @if (minRating !== undefined) {
-          <span class="filter-pill">{{ minRating }} stars &amp; up<button type="button" aria-label="Remove rating filter" (click)="setMinRating()"><app-icon name="close" [size]="14" /></button></span>
+          <span class="filter-chip">
+            {{ minRating }} stars and up
+            <button type="button" aria-label="Remove rating filter" (click)="setMinRating()">
+              <app-icon name="x" [size]="14" />
+            </button>
+          </span>
         }
         @if (minDiscountPercent !== undefined) {
-          <span class="filter-pill">{{ minDiscountPercent }}% off or more<button type="button" aria-label="Remove discount filter" (click)="setMinDiscountPercent()"><app-icon name="close" [size]="14" /></button></span>
+          <span class="filter-chip">
+            {{ minDiscountPercent }}% off or more
+            <button type="button" aria-label="Remove discount filter" (click)="setMinDiscountPercent()">
+              <app-icon name="x" [size]="14" />
+            </button>
+          </span>
         }
         @if (inStockOnly) {
-          <span class="filter-pill">Available now<button type="button" aria-label="Remove availability filter" (click)="setAvailability(false)"><app-icon name="close" [size]="14" /></button></span>
-        }
-        @if (sortBy !== 'relevance') {
-          <span class="filter-pill">Sort: {{ sortBy === 'price_asc' ? 'Price: low to high' : sortBy === 'price_desc' ? 'Price: high to low' : sortBy === 'rating_desc' ? 'Customer rating' : 'Newest' }}<button type="button" aria-label="Reset sorting" (click)="sortBy = 'relevance'; currentPage = 0; loadProducts()"><app-icon name="close" [size]="14" /></button></span>
+          <span class="filter-chip">
+            Available now
+            <button type="button" aria-label="Remove availability filter" (click)="setAvailability(false)">
+              <app-icon name="x" [size]="14" />
+            </button>
+          </span>
         }
         <button type="button" class="clear-filters" (click)="clearFilters()">Clear all</button>
       </div>
     }
 
     <div class="catalog-layout">
-      @if (mobileFiltersOpen()) { <button type="button" class="filter-backdrop" aria-label="Close filters" (click)="toggleMobileFilters()"></button> }
-      <aside class="filter-panel" id="catalog-filters" [class.is-open]="mobileFiltersOpen()" aria-label="Filter products" [attr.role]="mobileFiltersOpen() ? 'dialog' : null" [attr.aria-modal]="mobileFiltersOpen()" [attr.aria-hidden]="mobileFiltersOpen() ? null : false" (keydown.escape)="mobileFiltersOpen() && toggleMobileFilters()">
-        <div class="filter-panel-heading"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" class="text-action clear-desktop" [disabled]="!hasActiveFilters()" (click)="clearFilters()">Clear all</button><button type="button" class="filter-close" aria-label="Close filters" (click)="toggleMobileFilters()"><app-icon name="close" /></button></div></div>
+      @if (mobileFiltersOpen()) {
+        <button type="button" class="filter-backdrop" aria-label="Close filters" (click)="toggleMobileFilters()"></button>
+      }
+
+      <aside
+        class="filter-panel"
+        id="catalog-filters"
+        [class.is-open]="mobileFiltersOpen()"
+        aria-label="Product filters"
+        [attr.role]="mobileFiltersOpen() ? 'dialog' : null"
+        [attr.aria-modal]="mobileFiltersOpen()"
+        [attr.aria-hidden]="mobileFiltersOpen() ? null : false"
+        (keydown.escape)="mobileFiltersOpen() && toggleMobileFilters()">
+        <div class="filter-panel-heading">
+          <h2>Filters</h2>
+          <div class="filter-panel-actions">
+            <button type="button" class="clear-filters" [disabled]="!hasActiveFilters()" (click)="clearFilters()">Clear all</button>
+            <button type="button" class="filter-close" aria-label="Close filters" (click)="toggleMobileFilters()">
+              <app-icon name="x" />
+            </button>
+          </div>
+        </div>
+
         <fieldset class="filter-group">
           <legend>Price</legend>
-          <label class="price-range-label" for="price-cap-slider"><span>Maximum price</span><strong>{{ priceSliderSelection >= priceSliderMax ? 'Any price' : (priceSliderSelection | currency:'INR':'symbol':'1.0-0') }}</strong></label>
-          <input id="price-cap-slider" class="price-range-slider" type="range" [min]="priceSliderMin" [max]="priceSliderMax" [step]="priceSliderStep" [(ngModel)]="priceSliderSelection" (change)="setPriceCeiling(priceSliderSelection)" aria-label="Maximum product price" />
+          <label class="price-range-label" for="price-cap-slider">
+            <span>Maximum price</span>
+            <strong>{{ priceSliderSelection >= priceSliderMax ? 'Any price' : (priceSliderSelection | currency:'INR':'symbol':'1.0-0') }}</strong>
+          </label>
+          <input
+            id="price-cap-slider"
+            class="price-range-slider"
+            type="range"
+            [min]="priceSliderMin"
+            [max]="priceSliderMax"
+            [step]="priceSliderStep"
+            [(ngModel)]="priceSliderSelection"
+            (change)="setPriceCeiling(priceSliderSelection)" />
           @for (range of priceRangePresets; track range.label) {
-            <button type="button" class="filter-option" [class.is-selected]="minPrice === range.min && maxPrice === range.max" [attr.aria-pressed]="minPrice === range.min && maxPrice === range.max" (click)="setPriceRange(range.min, range.max)">{{ range.label }}</button>
+            <button
+              type="button"
+              class="filter-option"
+              [class.is-selected]="minPrice === range.min && maxPrice === range.max"
+              [attr.aria-pressed]="minPrice === range.min && maxPrice === range.max"
+              (click)="setPriceRange(range.min, range.max)">
+              {{ range.label }}
+            </button>
           }
         </fieldset>
+
         <fieldset class="filter-group">
           <legend>Category</legend>
-          <button type="button" class="filter-option" [class.is-selected]="selectedCategoryId === undefined" [attr.aria-pressed]="selectedCategoryId === undefined" (click)="selectCategory()">All categories</button>
+          <button type="button" class="filter-option" [class.is-selected]="selectedCategoryId === undefined" (click)="selectCategory()">All categories</button>
           @for (category of categories(); track category.id) {
-            <button type="button" class="filter-option" [class.is-selected]="selectedCategoryId === category.id" [attr.aria-pressed]="selectedCategoryId === category.id" (click)="selectCategory(category.id)">{{ category.name }} <span class="filter-option-count">{{ category.productCount }}</span></button>
+            <button type="button" class="filter-option" [class.is-selected]="selectedCategoryId === category.id" (click)="selectCategory(category.id)">
+              {{ category.name }}
+              <span class="filter-option-count tabular-nums">{{ category.productCount }}</span>
+            </button>
           }
         </fieldset>
+
         <fieldset class="filter-group">
           <legend>Customer rating</legend>
-          <button type="button" class="filter-option" [class.is-selected]="minRating === undefined" [attr.aria-pressed]="minRating === undefined" (click)="setMinRating()">Any rating</button>
+          <button type="button" class="filter-option" [class.is-selected]="minRating === undefined" (click)="setMinRating()">Any rating</button>
           @for (rating of ratingFilterOptions; track rating) {
-            <button type="button" class="filter-option" [class.is-selected]="minRating === rating" [attr.aria-pressed]="minRating === rating" (click)="setMinRating(rating)">{{ rating }} stars &amp; up</button>
+            <button type="button" class="filter-option" [class.is-selected]="minRating === rating" (click)="setMinRating(rating)">
+              {{ rating }} stars and up
+            </button>
           }
         </fieldset>
+
         <fieldset class="filter-group">
           <legend>Discount</legend>
-          <button type="button" class="filter-option" [class.is-selected]="minDiscountPercent === undefined" [attr.aria-pressed]="minDiscountPercent === undefined" (click)="setMinDiscountPercent()">Any discount</button>
+          <button
+            type="button"
+            class="filter-option"
+            [class.is-selected]="minDiscountPercent === undefined"
+            (click)="setMinDiscountPercent()">
+            Any discount
+          </button>
           @for (discount of discountFilterOptions; track discount) {
-            <button type="button" class="filter-option" [class.is-selected]="minDiscountPercent === discount" [attr.aria-pressed]="minDiscountPercent === discount" (click)="setMinDiscountPercent(discount)">{{ discount }}% off or more</button>
+            <button
+              type="button"
+              class="filter-option"
+              [class.is-selected]="minDiscountPercent === discount"
+              (click)="setMinDiscountPercent(discount)">
+              {{ discount }}% off or more
+            </button>
           }
         </fieldset>
-        <label class="availability-option"><input type="checkbox" [ngModel]="inStockOnly" (ngModelChange)="setAvailability($event)" /><span>Available now</span></label>
-        <button type="button" class="filter-done" (click)="mobileFiltersOpen.set(false)">Show {{ pagination()?.totalElements ?? 0 }} results</button>
+
+        <label class="availability-option">
+          <input type="checkbox" [ngModel]="inStockOnly" (ngModelChange)="setAvailability($event)" />
+          <span>Available now</span>
+        </label>
+        <button type="button" class="filter-done" (click)="mobileFiltersOpen.set(false)">
+          Show {{ pagination()?.totalElements ?? 0 }} results
+        </button>
       </aside>
 
       <div class="catalog-results">
         @if (loading()) {
-          <p class="sr-only" role="status" aria-live="polite">Updating product results…</p>
-          <div class="product-grid skeleton-grid" aria-hidden="true">
+          <div class="product-grid skeleton-grid" role="status" aria-label="Products loading">
             @for (skeleton of skeletonCards; track skeleton) {
-              <article class="product-skeleton"><span class="skeleton-image"></span><span class="skeleton-line skeleton-line-wide"></span><span class="skeleton-line skeleton-line-short"></span><span class="skeleton-price"></span><span class="skeleton-button"></span></article>
+              <article class="product-skeleton" aria-hidden="true">
+                <span class="skeleton-image skeleton"></span>
+                <span class="skeleton-line skeleton"></span>
+                <span class="skeleton-line skeleton"></span>
+                <span class="skeleton-line skeleton"></span>
+              </article>
             }
           </div>
         } @else if (errorMessage()) {
-          <section class="catalog-message error-message" role="alert"><h3>Products are unavailable right now.</h3><p>{{ errorMessage() }}</p><button type="button" class="btn btn-secondary" (click)="loadProducts()">Try again</button></section>
+          <section class="catalog-message" role="alert">
+            <h2>Products could not load</h2>
+            <p>{{ errorMessage() }}</p>
+            <button type="button" class="btn btn-secondary" (click)="loadProducts()">Try again</button>
+          </section>
         } @else if (products().length === 0) {
-          <section class="catalog-message empty-message"><app-icon name="box" aria-hidden="true" /><h3>No products match these filters.</h3><p>Remove a filter or try a different search to see more options.</p><button type="button" class="btn btn-secondary" (click)="clearFilters()">Reset search and filters</button></section>
+          <section class="catalog-message">
+            <h2>No products found</h2>
+            <button type="button" class="btn btn-secondary" (click)="clearFilters()">Clear filters</button>
+          </section>
         } @else {
           <div class="product-grid">
             @for (product of products(); track product.id) {
-              <app-product-card [product]="product" [inWishlist]="isInWishlist(product.id)" [addingToCart]="isAddingToCart(product.id)" (addToCart)="handleAddToCart($event)" (toggleWishlist)="handleToggleWishlist($event)" />
+              <app-product-card
+                [product]="product"
+                [inWishlist]="isInWishlist(product.id)"
+                [addingToCart]="isAddingToCart(product.id)"
+                (addToCart)="handleAddToCart($event)"
+                (toggleWishlist)="handleToggleWishlist($event)" />
             }
           </div>
           @if (pagination(); as page) {
             @if (page.totalPages > 1) {
               <nav class="pagination" aria-label="Product result pages">
-                <button type="button" class="button button-secondary" [disabled]="page.page === 0" (click)="goToPage(page.page - 1)">Previous</button>
-                <span aria-live="polite">Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
-                <button type="button" class="button button-secondary" [disabled]="page.last" (click)="goToPage(page.page + 1)">Next</button>
+                <button type="button" class="btn btn-secondary" [disabled]="page.page === 0" (click)="goToPage(page.page - 1)">Previous</button>
+                <span class="pagination-current tabular-nums">{{ page.page + 1 }}</span>
+                <button type="button" class="btn btn-secondary" [disabled]="page.last" (click)="goToPage(page.page + 1)">Next</button>
               </nav>
             }
           }

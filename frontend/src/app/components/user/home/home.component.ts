@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal 
 import { CurrencyPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import type {
   CategoryDto,
   PageMetadata,
@@ -18,15 +18,20 @@ import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { ProductCardComponent } from '../product-card/product-card.component';
 import { IconComponent } from '../../shared/icon/icon.component';
+import {
+  PRODUCT_PRICE_FILTER_MAX,
+  PRODUCT_PRICE_FILTER_PRESETS,
+  PRODUCT_PRICE_FILTER_STEP
+} from '../../../config/store-policy';
 import { catchError, forkJoin, map, of } from 'rxjs';
 
 /**
- * Storefront landing and catalog page featuring hero banner, category chips, filters, sorting, and pagination.
+ * Storefront catalog with category navigation, filters, sorting, and pagination.
  */
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [FormsModule, RouterLink, ProductCardComponent, CurrencyPipe, IconComponent],
+  imports: [FormsModule, ProductCardComponent, CurrencyPipe, IconComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -51,17 +56,11 @@ export class HomeComponent implements OnInit {
   protected readonly loading = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly mobileFiltersOpen = signal(false);
-  private readonly failedHeroImageUrls = signal<ReadonlySet<string>>(new Set());
   protected readonly skeletonCards: readonly number[] = [1, 2, 3, 4, 5, 6];
   protected readonly priceSliderMin = 0;
-  protected readonly priceSliderMax = 100000;
-  protected readonly priceSliderStep = 500;
-  protected readonly priceRangePresets = [
-    { label: 'Any price', min: undefined, max: undefined },
-    { label: 'Under ₹1,000', min: undefined, max: 999.99 },
-    { label: '₹1,000 to under ₹5,000', min: 1000, max: 4999.99 },
-    { label: '₹5,000 and above', min: 5000, max: undefined }
-  ] as const;
+  protected readonly priceSliderMax = PRODUCT_PRICE_FILTER_MAX;
+  protected readonly priceSliderStep = PRODUCT_PRICE_FILTER_STEP;
+  protected readonly priceRangePresets = PRODUCT_PRICE_FILTER_PRESETS;
   protected readonly ratingFilterOptions = [4, 3] as const;
   protected readonly discountFilterOptions = [10, 25, 50] as const;
 
@@ -72,7 +71,7 @@ export class HomeComponent implements OnInit {
   protected minRating?: number;
   protected minDiscountPercent?: number;
   protected inStockOnly = false;
-  protected priceSliderSelection = 100000;
+  protected priceSliderSelection = PRODUCT_PRICE_FILTER_MAX;
   protected sortBy: ProductSortBy = 'relevance';
   protected currentPage = 0;
   protected readonly addingToCartIds = signal<ReadonlySet<number>>(new Set());
@@ -100,7 +99,7 @@ export class HomeComponent implements OnInit {
         this.minDiscountPercent = undefined;
         this.inStockOnly = false;
         this.sortBy = 'relevance';
-        this.priceSliderSelection = 100000;
+        this.priceSliderSelection = PRODUCT_PRICE_FILTER_MAX;
       }
       this.searchQuery = nextQuery;
       this.selectedCategoryId = nextCategoryId;
@@ -170,15 +169,6 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  /** Uses only currently loaded catalog items as the storefront hero artwork. */
-  protected heroProducts(): readonly ProductSummaryDto[] {
-    return this.products().filter((product) => Boolean(product.imageUrl && !this.failedHeroImageUrls().has(product.imageUrl))).slice(0, 3);
-  }
-
-  protected handleHeroImageError(url: string | null | undefined): void {
-    if (url) this.failedHeroImageUrls.update((failed) => new Set(failed).add(url));
-  }
-
   protected isAddingToCart(productId: number): boolean {
     return this.addingToCartIds().has(productId);
   }
@@ -197,18 +187,19 @@ export class HomeComponent implements OnInit {
   }
 
   protected priceFilterLabel(): string {
-    if (this.minPrice === undefined && this.maxPrice === 999.99) return 'Under ₹1,000';
-    if (this.minPrice === 1000 && this.maxPrice === 4999.99) return '₹1,000 to under ₹5,000';
-    if (this.minPrice === 5000 && this.maxPrice === undefined) return '₹5,000 and above';
+    const [underOneThousand, underFiveThousand, aboveFiveThousand] = this.priceRangePresets;
+    if (this.minPrice === underOneThousand.min && this.maxPrice === underOneThousand.max) return underOneThousand.label;
+    if (this.minPrice === underFiveThousand.min && this.maxPrice === underFiveThousand.max) return underFiveThousand.label;
+    if (this.minPrice === aboveFiveThousand.min && this.maxPrice === aboveFiveThousand.max) return aboveFiveThousand.label;
     if (this.minPrice === undefined && this.maxPrice !== undefined) return `Up to ₹${this.maxPrice.toLocaleString('en-IN')}`;
     return 'Price range';
   }
 
   protected setPriceCeiling(value: number): void {
-    if (!Number.isFinite(value) || value < 0 || value > 100000) return;
+    if (!Number.isFinite(value) || value < this.priceSliderMin || value > PRODUCT_PRICE_FILTER_MAX) return;
     this.priceSliderSelection = value;
     this.minPrice = undefined;
-    this.maxPrice = value >= 100000 ? undefined : value;
+    this.maxPrice = value >= PRODUCT_PRICE_FILTER_MAX ? undefined : value;
     this.currentPage = 0;
     this.loadProducts();
   }
@@ -257,7 +248,7 @@ export class HomeComponent implements OnInit {
   protected setPriceRange(min?: number, max?: number): void {
     this.minPrice = min;
     this.maxPrice = max;
-    this.priceSliderSelection = max ?? 100000;
+    this.priceSliderSelection = max ?? PRODUCT_PRICE_FILTER_MAX;
     this.currentPage = 0;
     this.loadProducts();
   }
@@ -290,7 +281,7 @@ export class HomeComponent implements OnInit {
     this.minRating = undefined;
     this.minDiscountPercent = undefined;
     this.inStockOnly = false;
-    this.priceSliderSelection = 100000;
+    this.priceSliderSelection = PRODUCT_PRICE_FILTER_MAX;
     this.sortBy = 'relevance';
     this.currentPage = 0;
     const hasRouteFilters = this.route.snapshot.queryParamMap.keys.length > 0;

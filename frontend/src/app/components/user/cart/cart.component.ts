@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
-import { FREE_DELIVERY_THRESHOLD } from '../../../constants/business-values';
+import { FREE_SHIPPING_THRESHOLD } from '../../../config/store-policy';
 import type { CartItemDto } from '../../../dto/shared';
 import { ToastService } from '../../../services/shared/toast.service';
 import { CartService } from '../../../services/user/cart.service';
@@ -68,7 +68,7 @@ export class CartComponent implements OnInit {
   }
 
   protected freeDeliveryRemaining(subtotal: number): number {
-    return Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
+    return Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
   }
 
   /**

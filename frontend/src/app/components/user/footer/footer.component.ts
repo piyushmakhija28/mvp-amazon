@@ -13,10 +13,5 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class FooterComponent {
-  /**
-   * Smoothly scrolls the viewport back to the top of the page.
-   */
-  protected scrollToTop(): void {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  protected readonly year = new Date().getFullYear();
 }

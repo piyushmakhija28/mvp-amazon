@@ -1,12 +1,25 @@
 <article class="product-card">
   <div class="card-media">
-    <a [routerLink]="['/products', product().id]" class="media-link" [attr.aria-label]="'View ' + product().title">
+    <a
+      class="media-link"
+      [routerLink]="['/products', product().id]"
+      [attr.aria-label]="'View ' + product().title">
       @if (product().imageUrl && failedImageUrl() !== product().imageUrl) {
-        <img [src]="product().imageUrl" [alt]="product().title" width="400" height="400" loading="lazy" decoding="async" (error)="handleImageError()" />
+        <img
+          [src]="product().imageUrl"
+          [alt]="product().title"
+          width="400"
+          height="400"
+          loading="lazy"
+          decoding="async"
+          (error)="handleImageError()" />
       } @else {
-        <span class="image-fallback"><app-icon name="image" aria-hidden="true" /><span>Image unavailable</span></span>
+        <span class="image-fallback" aria-hidden="true">
+          <app-icon name="package" [size]="32" />
+        </span>
       }
     </a>
+
     <button
       type="button"
       class="wishlist-btn"
@@ -14,54 +27,47 @@
       [attr.aria-pressed]="inWishlist()"
       [attr.aria-label]="inWishlist() ? 'Remove ' + product().title + ' from wishlist' : 'Save ' + product().title + ' to wishlist'"
       (click)="onToggleWishlist()">
-      <app-icon name="heart" aria-hidden="true" />
+      <app-icon name="heart" />
     </button>
-    @if (product().discountPercent > 0) {
-      <span class="discount-badge tabular-nums">{{ product().discountPercent }}% off</span>
-    }
   </div>
 
   <div class="card-body">
-    @if (product().brand) {
-      <span class="brand-label">{{ product().brand }}</span>
-    }
-
     <a [routerLink]="['/products', product().id]" class="product-title">
       {{ product().title }}
     </a>
 
     @if (product().reviewCount > 0) {
-      <div class="rating-line">
-        <app-star-rating [rating]="product().averageRating" [reviewCount]="product().reviewCount" />
-      </div>
-    } @else {
-      <span class="no-reviews">No reviews yet</span>
+      <app-star-rating
+        [rating]="product().averageRating"
+        [reviewCount]="product().reviewCount" />
     }
 
     <div class="price-row tabular-nums">
-      <span class="current-price">{{ product().price | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+      <span class="current-price">{{ product().price | currency:'INR':'symbol':'1.0-2' }}</span>
       @if (product().mrp > product().price) {
-        <span class="mrp-price"><span class="sr-only">List price </span>{{ product().mrp | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+        <span class="mrp-price">
+          <span class="sr-only">List price </span>
+          {{ product().mrp | currency:'INR':'symbol':'1.0-2' }}
+        </span>
+        <span class="discount-copy">{{ product().discountPercent }}% off</span>
       }
     </div>
 
-    <div class="meta-row">
-      @if (hasComfortableStock()) {
-        <span class="badge badge-success">In Stock</span>
-      } @else if (product().availableStockQuantity > 0) {
-        <span class="badge badge-warning">Only {{ product().availableStockQuantity }} left</span>
-      } @else {
-        <span class="badge badge-error">Out of Stock</span>
-      }
-    </div>
+    @if (!hasAvailableStock()) {
+      <span class="stock-note badge badge-error">Out of stock</span>
+    } @else if (!hasComfortableStock()) {
+      <span class="stock-note badge badge-warning">Only {{ product().availableStockQuantity }} left</span>
+    }
 
     <button
       type="button"
       class="btn btn-primary add-cart-btn"
       [disabled]="!hasAvailableStock() || addingToCart()"
       [attr.aria-busy]="addingToCart()"
+      [attr.aria-label]="'Add ' + product().title + ' to bag'"
       (click)="onAddToCart()">
-      @if (addingToCart()) { Adding… } @else { {{ hasAvailableStock() ? 'Add to bag' : 'Unavailable' }} }
+      @if (addingToCart()) { <span class="button-spinner" aria-hidden="true"></span> }
+      Add
     </button>
   </div>
 </article>
