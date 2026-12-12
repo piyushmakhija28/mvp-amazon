@@ -4,7 +4,7 @@
       @if (product().imageUrl && failedImageUrl() !== product().imageUrl) {
         <img [src]="product().imageUrl" [alt]="product().title" width="400" height="400" loading="lazy" decoding="async" (error)="handleImageError()" />
       } @else {
-        <span class="image-fallback" aria-hidden="true"><span class="fallback-mark">◇</span><span>Image unavailable</span></span>
+        <span class="image-fallback"><app-icon name="image" aria-hidden="true" /><span>Image unavailable</span></span>
       }
     </a>
     <button
@@ -14,7 +14,7 @@
       [attr.aria-pressed]="inWishlist()"
       [attr.aria-label]="inWishlist() ? 'Remove ' + product().title + ' from wishlist' : 'Save ' + product().title + ' to wishlist'"
       (click)="onToggleWishlist()">
-      <span aria-hidden="true">@if (inWishlist()) { &#9829; } @else { &#9825; }</span>
+      <app-icon name="heart" aria-hidden="true" />
     </button>
     @if (product().discountPercent > 0) {
       <span class="discount-badge tabular-nums">{{ product().discountPercent }}% off</span>
@@ -31,7 +31,7 @@
     </a>
 
     @if (product().reviewCount > 0) {
-      <div class="rating-line" [attr.aria-label]="product().averageRating + ' out of 5 stars, ' + product().reviewCount + ' reviews'">
+      <div class="rating-line">
         <app-star-rating [rating]="product().averageRating" [reviewCount]="product().reviewCount" />
       </div>
     } @else {
@@ -46,7 +46,7 @@
     </div>
 
     <div class="meta-row">
-      @if (product().availableStockQuantity > 5) {
+      @if (hasComfortableStock()) {
         <span class="badge badge-success">In Stock</span>
       } @else if (product().availableStockQuantity > 0) {
         <span class="badge badge-warning">Only {{ product().availableStockQuantity }} left</span>
@@ -58,10 +58,10 @@
     <button
       type="button"
       class="btn btn-primary add-cart-btn"
-      [disabled]="product().availableStockQuantity <= 0 || addingToCart()"
+      [disabled]="!hasAvailableStock() || addingToCart()"
       [attr.aria-busy]="addingToCart()"
       (click)="onAddToCart()">
-      @if (addingToCart()) { Adding to cart… } @else { {{ product().availableStockQuantity > 0 ? 'Add to Cart' : 'Unavailable' }} }
+      @if (addingToCart()) { Adding… } @else { {{ hasAvailableStock() ? 'Add to bag' : 'Unavailable' }} }
     </button>
   </div>
 </article>

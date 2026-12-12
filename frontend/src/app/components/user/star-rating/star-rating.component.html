@@ -9,10 +9,10 @@
         [class.filled]="isFilled(star)"
         [attr.aria-label]="'Rate ' + star + ' out of 5 stars'"
         (click)="selectStar(star)">
-        ★
+        <app-icon name="star" [size]="18" />
       </button>
     } @else {
-      <span class="star-icon" [class.filled]="isFilled(star)" aria-hidden="true">★</span>
+      <span class="star-icon" [class.filled]="isFilled(star)" aria-hidden="true"><app-icon name="star" [size]="18" /></span>
     }
   }
   @if (reviewCount() !== null) {

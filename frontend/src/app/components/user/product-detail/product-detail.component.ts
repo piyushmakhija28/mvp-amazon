@@ -11,6 +11,7 @@ import { CartService } from '../../../services/user/cart.service';
 import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Product detail page displaying image gallery, specifications, buy box, and customer reviews.
@@ -18,7 +19,7 @@ import { StarRatingComponent } from '../star-rating/star-rating.component';
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, StarRatingComponent],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, StarRatingComponent, IconComponent],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -59,6 +60,7 @@ export class ProductDetailComponent implements OnInit {
   });
 
   protected quantity = 1;
+  protected readonly quantityOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
   protected reviewRating = 5;
   protected reviewTitle = '';
   protected reviewComment = '';
@@ -100,6 +102,14 @@ export class ProductDetailComponent implements OnInit {
 
   protected imageIsAvailable(url: string | null | undefined): url is string {
     return Boolean(url && !this.failedImageUrls().has(url));
+  }
+
+  protected hasComfortableStock(product: ProductDto): boolean {
+    return product.availableStockQuantity > 5;
+  }
+
+  protected hasAvailableStock(product: ProductDto): boolean {
+    return product.availableStockQuantity > 0;
   }
 
   protected handleImageError(url: string): void {

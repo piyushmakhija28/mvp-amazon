@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 import { RouterLink } from '@angular/router';
 import type { ProductSummaryDto } from '../../../dto/shared';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Catalog product card displaying imagery, pricing, availability, and quick actions.
@@ -10,7 +11,7 @@ import { StarRatingComponent } from '../star-rating/star-rating.component';
 @Component({
   selector: 'app-product-card',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, StarRatingComponent],
+  imports: [RouterLink, CurrencyPipe, StarRatingComponent, IconComponent],
   templateUrl: './product-card.component.html',
   styleUrl: './product-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -57,5 +58,13 @@ export class ProductCardComponent {
 
   protected handleImageError(): void {
     this.failedImageUrl.set(this.product().imageUrl ?? null);
+  }
+
+  protected hasComfortableStock(): boolean {
+    return this.product().availableStockQuantity > 5;
+  }
+
+  protected hasAvailableStock(): boolean {
+    return this.product().availableStockQuantity > 0;
   }
 }

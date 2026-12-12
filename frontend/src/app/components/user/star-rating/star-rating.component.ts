@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { IconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Displays a 5-star product rating with optional interactive selection for review forms.
@@ -6,6 +7,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 @Component({
   selector: 'app-star-rating',
   standalone: true,
+  imports: [IconComponent],
   templateUrl: './star-rating.component.html',
   styleUrl: './star-rating.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

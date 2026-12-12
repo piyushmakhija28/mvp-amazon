@@ -17,6 +17,7 @@ import { CartService } from '../../../services/user/cart.service';
 import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { ProductCardComponent } from '../product-card/product-card.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { catchError, forkJoin, map, of } from 'rxjs';
 
 /**
@@ -25,7 +26,7 @@ import { catchError, forkJoin, map, of } from 'rxjs';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [FormsModule, RouterLink, ProductCardComponent, CurrencyPipe],
+  imports: [FormsModule, RouterLink, ProductCardComponent, CurrencyPipe, IconComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -52,6 +53,17 @@ export class HomeComponent implements OnInit {
   protected readonly mobileFiltersOpen = signal(false);
   private readonly failedHeroImageUrls = signal<ReadonlySet<string>>(new Set());
   protected readonly skeletonCards: readonly number[] = [1, 2, 3, 4, 5, 6];
+  protected readonly priceSliderMin = 0;
+  protected readonly priceSliderMax = 100000;
+  protected readonly priceSliderStep = 500;
+  protected readonly priceRangePresets = [
+    { label: 'Any price', min: undefined, max: undefined },
+    { label: 'Under ₹1,000', min: undefined, max: 999.99 },
+    { label: '₹1,000 to under ₹5,000', min: 1000, max: 4999.99 },
+    { label: '₹5,000 and above', min: 5000, max: undefined }
+  ] as const;
+  protected readonly ratingFilterOptions = [4, 3] as const;
+  protected readonly discountFilterOptions = [10, 25, 50] as const;
 
   protected searchQuery = '';
   protected selectedCategoryId?: number;

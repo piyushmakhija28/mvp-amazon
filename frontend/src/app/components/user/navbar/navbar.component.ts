@@ -12,6 +12,8 @@ import { CartService } from '../../../services/user/cart.service';
 import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { ToastService } from '../../../services/shared/toast.service';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { FREE_DELIVERY_THRESHOLD, MAX_CART_LINE_QUANTITY } from '../../../constants/business-values';
 
 /**
  * Marketlane marketplace header with catalog search, account navigation, and cart status.
@@ -19,7 +21,7 @@ import { ToastService } from '../../../services/shared/toast.service';
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, RouterLink, FormsModule, IconComponent],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -46,8 +48,13 @@ export class NavbarComponent implements OnInit {
   protected readonly guestCartRows = signal<readonly GuestCartPreview[]>([]);
   protected readonly guestCartLoading = signal(false);
   protected readonly guestCartSubtotal = computed(() => this.guestCartRows().reduce((sum, row) => sum + row.lineTotal, 0));
-  protected readonly guestDeliveryFee = computed(() => this.guestCartSubtotal() <= 0 || this.guestCartSubtotal() >= 499 ? 0 : 49);
-  protected readonly guestFreeShippingRemaining = computed(() => Math.max(0, 499 - this.guestCartSubtotal()));
+  protected readonly guestDeliveryFee = computed(() => this.guestCartSubtotal() <= 0 || this.guestCartSubtotal() >= FREE_DELIVERY_THRESHOLD ? 0 : 49);
+  protected readonly guestFreeShippingRemaining = computed(() => Math.max(0, FREE_DELIVERY_THRESHOLD - this.guestCartSubtotal()));
+  protected readonly deliveryThreshold = FREE_DELIVERY_THRESHOLD;
+  protected readonly cartLineQuantityLimit = MAX_CART_LINE_QUANTITY;
+  protected readonly mobileNavOpen = signal(false);
+  protected readonly accountMenuOpen = signal(false);
+  protected readonly mobileSearchOpen = signal(false);
   private previousFocus: HTMLElement | null = null;
   protected searchQuery = '';
   protected selectedCategoryId = '';
@@ -171,6 +178,21 @@ export class NavbarComponent implements OnInit {
     this.activeSuggestionIndex.set(-1);
   }
 
+  protected toggleAccountMenu(): void { this.accountMenuOpen.update((open) => !open); }
+  protected toggleMobileNav(): void { this.mobileNavOpen.update((open) => !open); }
+  protected toggleMobileSearch(): void {
+    this.mobileSearchOpen.update((open) => !open);
+    if (!this.mobileSearchOpen()) this.closeSuggestions();
+  }
+  protected closeNavigation(): void {
+    this.mobileNavOpen.set(false);
+    this.accountMenuOpen.set(false);
+  }
+  protected selectCategory(categoryId?: number): void {
+    this.closeNavigation();
+    void this.router.navigate(['/'], { queryParams: categoryId ? { categoryId } : {} });
+  }
+
   protected openCartDrawer(): void {
     if (this.isAdminRoute()) return;
     this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -203,7 +225,7 @@ export class NavbarComponent implements OnInit {
 
   protected updateGuestQuantity(productId: number, quantity: number): void {
     if (quantity <= 0) this.guestCartService.removeItem(productId);
-    else this.guestCartService.setQuantity(productId, Math.min(quantity, 20));
+    else this.guestCartService.setQuantity(productId, Math.min(quantity, MAX_CART_LINE_QUANTITY));
     this.loadGuestCartPreview();
   }
 

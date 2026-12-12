@@ -1,62 +1,81 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<header class="site-header">
-  @if (!isAdminRoute()) {
-    <div class="announcement-bar">Free standard delivery on orders above ₹499</div>
-  }
+<header class="site-header" [class.search-is-open]="mobileSearchOpen()">
   <div class="nav-primary">
     <div class="container-app nav-primary-inner">
-      <a [routerLink]="isAdminRoute() ? '/admin' : '/'" class="brand-logo" [attr.aria-label]="isAdminRoute() ? 'Marketlane store operations' : 'Marketlane home'">
-        <span class="brand-mark" aria-hidden="true">m</span><span class="brand-name">marketlane</span>
-      </a>
-
-      @if (isAdminRoute()) {
-        <div class="admin-context"><span class="nav-line-1">Workspace</span><span class="nav-line-2">Store operations</span></div>
-      } @else {
-        <div class="search-wrap">
-          <form class="search-bar" role="search" (ngSubmit)="onSearchSubmit()">
-            <label for="nav-search-input" class="sr-only">Search products</label>
-            <input id="nav-search-input" type="search" class="search-input" placeholder="Search products, brands and more" [(ngModel)]="searchQuery" (ngModelChange)="onSearchInput($event)" (keydown)="onSearchKeydown($event)" name="q" autocomplete="off" [attr.aria-expanded]="suggestionsOpen() && suggestions().length > 0" [attr.aria-activedescendant]="activeSuggestionOptionId()" aria-controls="nav-search-suggestions" aria-autocomplete="list" />
-            <button type="submit" class="search-submit" aria-label="Search products"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.2 4.2"></path></svg></button>
-          </form>
-          @if (suggestionsOpen() && suggestions().length) {
-            <div class="search-suggestions" id="nav-search-suggestions" role="listbox" aria-label="Product suggestions">
-              @for (product of suggestions(); track product.id; let index = $index) {
-                <button type="button" class="suggestion-option" role="option" [id]="'nav-search-option-' + product.id" [attr.aria-selected]="activeSuggestionIndex() === index" [class.is-active]="activeSuggestionIndex() === index" (click)="openSuggestedProduct(product.id)">
-                  @if (product.imageUrl) { <img [src]="product.imageUrl" [alt]="''" loading="lazy" /> } @else { <span class="suggestion-fallback" aria-hidden="true">◇</span> }
-                  <span class="suggestion-copy"><strong>{{ product.title }}</strong><small>{{ product.brand || product.categoryName || 'Shop product' }}</small></span>
-                  <span class="suggestion-price">{{ product.price | currency:'INR':'symbol':'1.0-0' }}</span>
-                </button>
-              }
-            </div>
-          }
-        </div>
-      }
-
-      <div class="nav-actions" [class.admin-nav-actions]="isAdminRoute()">
-        @if (authService.isAuthenticated()) {
-          @if (isAdminRoute()) {
-            <div class="nav-action-link" aria-label="Signed in as administrator"><span class="nav-line-1">Administrator</span><span class="nav-line-2">{{ authService.currentUser()?.fullName }}</span></div>
-            <a routerLink="/" class="nav-action-link storefront-link"><span class="nav-line-1">Open</span><span class="nav-line-2">Storefront</span></a>
-          } @else {
-            <a routerLink="/orders" class="nav-action-link nav-icon-action" aria-label="Your orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-1.5 14h-13L4 5Z"></path><path d="M9 9a3 3 0 0 0 6 0"></path></svg><span>Orders</span></a>
-            <a routerLink="/cart" [queryParams]="{ tab: 'wishlist' }" class="nav-action-link nav-icon-action" [attr.aria-label]="'Wishlist, ' + wishlistService.wishlistCount() + ' items'"><span class="heart-icon" aria-hidden="true">&#9825;</span><span>Wishlist</span></a>
-            @if (authService.isAdmin()) { <a routerLink="/admin" class="nav-action-link nav-admin-pill"><span class="nav-line-1">Manage</span><span class="nav-line-2">Admin</span></a> }
-          }
-          <button type="button" class="nav-action-link nav-signout-btn" (click)="onLogout()"><span class="nav-line-1">Account</span><span class="nav-line-2">Sign out</span></button>
-        } @else if (!isAdminRoute()) {
-          <a routerLink="/auth/login" class="nav-action-link nav-icon-action" aria-label="Sign in to your account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.5-3.4 3.2-5.5 7-5.5s6.5 2.1 7 5.5"></path></svg><span>Sign in</span></a>
-        }
-        @if (!isAdminRoute()) {
-          <button type="button" class="nav-action-link nav-icon-action cart-trigger" (click)="openCartDrawer()" [attr.aria-label]="'Open cart, ' + (authService.isAuthenticated() ? cartService.itemCount() : guestCartService.itemCount()) + ' items'" aria-haspopup="dialog" [attr.aria-expanded]="cartDrawerOpen()">
-            <span class="cart-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.1 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.5L21 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg><span class="cart-count tabular-nums">{{ authService.isAuthenticated() ? cartService.itemCount() : guestCartService.itemCount() }}</span></span><span>Bag</span>
-          </button>
+      <a routerLink="/" class="brand-logo" aria-label="Marketlane home"><span class="brand-mark" aria-hidden="true">m</span><span class="brand-name">marketlane</span></a>
+      <div class="search-wrap">
+        <form class="search-bar" role="search" (ngSubmit)="onSearchSubmit()">
+          <label for="nav-search-input" class="sr-only">Search products</label>
+          <input id="nav-search-input" type="search" class="search-input" placeholder="Search the catalog" [(ngModel)]="searchQuery" (ngModelChange)="onSearchInput($event)" (keydown)="onSearchKeydown($event)" name="q" autocomplete="off" [attr.aria-expanded]="suggestionsOpen() && suggestions().length > 0" [attr.aria-activedescendant]="activeSuggestionOptionId()" aria-controls="nav-search-suggestions" aria-autocomplete="list" />
+          <button type="submit" class="search-submit" aria-label="Search products"><app-icon name="search" /></button>
+        </form>
+        @if (suggestionsOpen() && suggestions().length) {
+          <div class="search-suggestions" id="nav-search-suggestions" role="listbox" aria-label="Product suggestions">
+            @for (product of suggestions(); track product.id; let index = $index) {
+              <button type="button" class="suggestion-option" role="option" [id]="'nav-search-option-' + product.id" [attr.aria-selected]="activeSuggestionIndex() === index" [class.is-active]="activeSuggestionIndex() === index" (click)="openSuggestedProduct(product.id)">
+                @if (product.imageUrl) { <img [src]="product.imageUrl" alt="" loading="lazy" /> } @else { <span class="suggestion-fallback"><app-icon name="image" /></span> }
+                <span class="suggestion-copy"><strong>{{ product.title }}</strong><small>{{ product.brand || product.categoryName || 'Shop product' }}</small></span>
+                <span class="suggestion-price">{{ product.price | currency:'INR':'symbol':'1.0-0' }}</span>
+              </button>
+            }
+          </div>
         }
       </div>
+      <div class="nav-actions">
+        <button class="nav-icon-action mobile-search-trigger" type="button" aria-label="Search products" [attr.aria-expanded]="mobileSearchOpen()" (click)="toggleMobileSearch()"><app-icon name="search" /></button>
+        <div class="account-wrap">
+          <button type="button" class="nav-icon-action" (click)="toggleAccountMenu()" aria-haspopup="menu" [attr.aria-expanded]="accountMenuOpen()" aria-label="Account menu"><app-icon name="user" /><span>Account</span></button>
+          @if (accountMenuOpen()) {
+            <nav class="account-menu" role="menu" aria-label="Account">
+              @if (authService.isAuthenticated()) {
+                <p class="account-menu-name">{{ authService.currentUser()?.fullName }}</p>
+                <a role="menuitem" routerLink="/orders" (click)="closeNavigation()">Orders</a>
+                <a role="menuitem" routerLink="/account" (click)="closeNavigation()">Your account</a>
+                @if (authService.isAdmin()) { <a role="menuitem" routerLink="/admin" (click)="closeNavigation()">Store admin</a> }
+                <button role="menuitem" type="button" (click)="closeNavigation(); onLogout()">Sign out</button>
+              } @else {
+                <a role="menuitem" routerLink="/auth/login" (click)="closeNavigation()">Sign in</a>
+                <a role="menuitem" routerLink="/auth/login" [queryParams]="{ mode: 'register' }" (click)="closeNavigation()">Create account</a>
+              }
+            </nav>
+          }
+        </div>
+        <a routerLink="/cart" [queryParams]="{ tab: 'wishlist' }" class="nav-icon-action wishlist-action" [attr.aria-label]="'Wishlist, ' + wishlistService.wishlistCount() + ' items'"><app-icon name="heart" /><span>Wishlist</span></a>
+        <button type="button" class="nav-icon-action cart-trigger" (click)="openCartDrawer()" [attr.aria-label]="'Open bag, ' + (authService.isAuthenticated() ? cartService.itemCount() : guestCartService.itemCount()) + ' items'" aria-haspopup="dialog" [attr.aria-expanded]="cartDrawerOpen()">
+          <span class="cart-icon-wrap"><app-icon name="bag" /><span class="nav-cart-count tabular-nums">{{ authService.isAuthenticated() ? cartService.itemCount() : guestCartService.itemCount() }}</span></span><span>Bag</span>
+        </button>
+        <button type="button" class="nav-icon-action menu-trigger" aria-label="Open navigation" [attr.aria-expanded]="mobileNavOpen()" (click)="toggleMobileNav()"><app-icon name="menu" /></button>
+      </div>
     </div>
+    @if (mobileSearchOpen()) {
+      <div class="mobile-search-row"><ng-container *ngTemplateOutlet="searchTemplate" /></div>
+    }
+    <nav class="category-nav container-app" aria-label="Shop categories">
+      <a routerLink="/" (click)="selectCategory()">All products</a>
+      @for (category of categories(); track category.id) { <a [routerLink]="['/']" [queryParams]="{ categoryId: category.id }">{{ category.name }}</a> }
+    </nav>
   </div>
-
+  @if (mobileNavOpen()) {
+    <div class="mobile-nav-scrim" (click)="closeNavigation()"></div>
+    <nav class="mobile-nav-drawer" aria-label="Mobile navigation">
+      <div class="mobile-nav-heading"><strong>Browse</strong><button type="button" class="icon-button" aria-label="Close navigation" (click)="closeNavigation()"><app-icon name="close" /></button></div>
+      <a routerLink="/" (click)="selectCategory()">All products</a>
+      @for (category of categories(); track category.id) { <a [routerLink]="['/']" [queryParams]="{ categoryId: category.id }" (click)="closeNavigation()">{{ category.name }}</a> }
+      @if (authService.isAuthenticated()) { <a routerLink="/orders" (click)="closeNavigation()">Orders</a><a routerLink="/account" (click)="closeNavigation()">Your account</a> }
+      @else { <a routerLink="/auth/login" (click)="closeNavigation()">Sign in</a> }
+      @if (authService.isAdmin()) { <a routerLink="/admin" (click)="closeNavigation()">Store admin</a> }
+    </nav>
+  }
 </header>
+
+<ng-template #searchTemplate>
+  <form class="search-bar" role="search" (ngSubmit)="onSearchSubmit()">
+    <label for="nav-search-mobile" class="sr-only">Search products</label>
+    <input id="nav-search-mobile" type="search" class="search-input" placeholder="Search the catalog" [(ngModel)]="searchQuery" (ngModelChange)="onSearchInput($event)" (keydown)="onSearchKeydown($event)" name="qm" autocomplete="off" />
+    <button type="submit" class="search-submit" aria-label="Search products"><app-icon name="search" /></button>
+  </form>
+</ng-template>
 
 @if (cartDrawerOpen()) {
   <div class="cart-drawer-layer">
@@ -64,7 +83,7 @@
     <aside class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title" aria-describedby="cart-drawer-description">
       <header class="drawer-header">
         <div><p class="drawer-eyebrow">Your selection</p><h2 id="cart-drawer-title">Shopping bag <span>({{ authService.isAuthenticated() ? cartService.itemCount() : guestCartService.itemCount() }})</span></h2></div>
-        <button #cartClose type="button" class="drawer-close" aria-label="Close shopping bag" (click)="closeCartDrawer()">×</button>
+        <button #cartClose type="button" class="drawer-close" aria-label="Close shopping bag" (click)="closeCartDrawer()"><app-icon name="close" /></button>
       </header>
       <p id="cart-drawer-description" class="sr-only">Review products and quantities in your shopping bag.</p>
       @if (authService.isAuthenticated()) {
@@ -72,22 +91,22 @@
         @else if (cartService.cartLoadError()) { <div class="drawer-empty"><p>Your bag could not be loaded.</p><button type="button" class="drawer-text-action" (click)="retryCartLoad()">Try again</button></div> }
         @else if (cartService.cart(); as cart) {
           @if (cart.items.length) {
-            <div class="shipping-progress"><p>@if (cart.subtotal >= 499) { You unlocked free standard delivery } @else { Add <strong>{{ 499 - cart.subtotal | currency:'INR':'symbol':'1.0-0' }}</strong> for free standard delivery }</p><div class="progress-track" role="progressbar" aria-label="Progress toward free standard delivery" [attr.aria-valuenow]="cart.subtotal >= 499 ? 100 : cart.subtotal / 499 * 100" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="cart.subtotal >= 499 ? 100 : cart.subtotal / 499 * 100"></span></div></div>
+            <div class="shipping-progress"><p>@if (cart.subtotal >= deliveryThreshold) { You unlocked free standard delivery } @else { Add <strong>{{ deliveryThreshold - cart.subtotal | currency:'INR':'symbol':'1.0-0' }}</strong> for free standard delivery }</p><div class="progress-track" role="progressbar" aria-label="Progress toward free standard delivery" [attr.aria-valuenow]="cart.subtotal >= deliveryThreshold ? 100 : cart.subtotal / deliveryThreshold * 100" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="cart.subtotal >= deliveryThreshold ? 100 : cart.subtotal / deliveryThreshold * 100"></span></div></div>
             <div class="drawer-items">
               @for (item of cart.items; track item.id) {
-                <article class="drawer-item"><a [routerLink]="['/products', item.productId]" (click)="closeCartDrawer()" class="drawer-item-image">@if (item.imageUrl) { <img [src]="item.imageUrl" [alt]="item.title" loading="lazy" /> } @else { <span class="drawer-product-fallback" aria-hidden="true">◇</span> }</a><div class="drawer-item-info"><a [routerLink]="['/products', item.productId]" (click)="closeCartDrawer()" class="drawer-item-title">{{ item.title }}</a><strong class="drawer-item-price">{{ item.unitPrice | currency:'INR':'symbol':'1.0-2' }}</strong><div class="drawer-item-controls"><div class="quantity-control" [attr.aria-label]="'Quantity for ' + item.title"><button type="button" [attr.aria-label]="'Decrease ' + item.title + ' quantity'" [disabled]="item.quantity <= 1" (click)="updateAuthQuantity(item.id, item.quantity - 1)">−</button><span>{{ item.quantity }}</span><button type="button" [attr.aria-label]="'Increase ' + item.title + ' quantity'" [disabled]="!item.inStock || item.quantity >= 20 || item.quantity >= item.availableStockQuantity" (click)="updateAuthQuantity(item.id, item.quantity + 1)">+</button></div><button type="button" class="drawer-remove" [attr.aria-label]="'Remove ' + item.title + ' from cart'" (click)="removeAuthItem(item.id)">Remove</button></div></div></article>
+                <article class="drawer-item"><a [routerLink]="['/products', item.productId]" (click)="closeCartDrawer()" class="drawer-item-image">@if (item.imageUrl) { <img [src]="item.imageUrl" [alt]="item.title" loading="lazy" /> } @else { <span class="drawer-product-fallback"><app-icon name="image" /></span> }</a><div class="drawer-item-info"><a [routerLink]="['/products', item.productId]" (click)="closeCartDrawer()" class="drawer-item-title">{{ item.title }}</a><strong class="drawer-item-price">{{ item.unitPrice | currency:'INR':'symbol':'1.0-2' }}</strong><div class="drawer-item-controls"><div class="quantity-control" [attr.aria-label]="'Quantity for ' + item.title"><button type="button" [attr.aria-label]="'Decrease ' + item.title + ' quantity'" [disabled]="item.quantity <= 1" (click)="updateAuthQuantity(item.id, item.quantity - 1)"><app-icon name="minus" /></button><span>{{ item.quantity }}</span><button type="button" [attr.aria-label]="'Increase ' + item.title + ' quantity'" [disabled]="!item.inStock || item.quantity >= cartLineQuantityLimit || item.quantity >= item.availableStockQuantity" (click)="updateAuthQuantity(item.id, item.quantity + 1)"><app-icon name="plus" /></button></div><button type="button" class="drawer-remove" [attr.aria-label]="'Remove ' + item.title + ' from cart'" (click)="removeAuthItem(item.id)">Remove</button></div></div></article>
               }
             </div>
-            <footer class="drawer-footer"><div class="drawer-subtotal"><span>Subtotal</span><strong>{{ cart.subtotal | currency:'INR':'symbol':'1.0-2' }}</strong></div><p>Taxes and delivery are calculated at checkout.</p><button type="button" class="drawer-checkout" (click)="goToCartOrCheckout()">Proceed to checkout <span aria-hidden="true">→</span></button><button type="button" class="drawer-continue" (click)="closeCartDrawer()">Continue shopping</button></footer>
-          } @else { <div class="drawer-empty"><span class="empty-bag-icon" aria-hidden="true">◇</span><h3>Your bag is waiting</h3><p>Find something you love and it will show up here.</p><button type="button" class="drawer-checkout" (click)="closeCartDrawer()">Explore the collection</button></div> }
+            <footer class="drawer-footer"><div class="drawer-subtotal"><span>Subtotal</span><strong>{{ cart.subtotal | currency:'INR':'symbol':'1.0-2' }}</strong></div><p>Taxes and delivery are calculated at checkout.</p><button type="button" class="drawer-checkout" (click)="goToCartOrCheckout()">Proceed to checkout <app-icon name="arrow" /></button><button type="button" class="drawer-continue" (click)="closeCartDrawer()">Continue shopping</button></footer>
+          } @else { <div class="drawer-empty"><app-icon name="bag" [size]="32" /><h3>Your bag is waiting</h3><p>Find something you love and it will show up here.</p><button type="button" class="drawer-checkout" (click)="closeCartDrawer()">Explore the collection</button></div> }
         }
       } @else {
         @if (guestCartLoading()) { <div class="drawer-loading" role="status">Loading your bag…</div> }
         @else if (guestCartRows().length) {
-          <div class="shipping-progress"><p>@if (guestCartSubtotal() >= 499) { You unlocked free standard delivery } @else { Add <strong>{{ guestFreeShippingRemaining() | currency:'INR':'symbol':'1.0-0' }}</strong> for free standard delivery }</p><div class="progress-track" role="progressbar" aria-label="Progress toward free standard delivery" [attr.aria-valuenow]="guestCartSubtotal() >= 499 ? 100 : guestCartSubtotal() / 499 * 100" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="guestCartSubtotal() >= 499 ? 100 : guestCartSubtotal() / 499 * 100"></span></div></div>
-          <div class="drawer-items">@for (item of guestCartRows(); track item.productId) { <article class="drawer-item"><a [routerLink]="['/products', item.productId]" (click)="closeCartDrawer()" class="drawer-item-image">@if (item.imageUrl) { <img [src]="item.imageUrl" [alt]="item.title" loading="lazy" /> } @else { <span class="drawer-product-fallback" aria-hidden="true">◇</span> }</a><div class="drawer-item-info"><a [routerLink]="['/products', item.productId]" (click)="closeCartDrawer()" class="drawer-item-title">{{ item.title }}</a><strong class="drawer-item-price">{{ item.price | currency:'INR':'symbol':'1.0-2' }}</strong><div class="drawer-item-controls"><div class="quantity-control" [attr.aria-label]="'Quantity for ' + item.title"><button type="button" [attr.aria-label]="'Decrease ' + item.title + ' quantity'" (click)="updateGuestQuantity(item.productId, item.quantity - 1)">−</button><span>{{ item.quantity }}</span><button type="button" [attr.aria-label]="'Increase ' + item.title + ' quantity'" [disabled]="item.quantity >= 20 || item.quantity >= item.stock" (click)="updateGuestQuantity(item.productId, item.quantity + 1)">+</button></div><button type="button" class="drawer-remove" [attr.aria-label]="'Remove ' + item.title + ' from cart'" (click)="updateGuestQuantity(item.productId, 0)">Remove</button></div></div></article> }</div>
-          <footer class="drawer-footer"><div class="drawer-subtotal"><span>Estimated subtotal</span><strong>{{ guestCartSubtotal() | currency:'INR':'symbol':'1.0-2' }}</strong></div><p>Final price, tax and delivery are confirmed at checkout.</p><button type="button" class="drawer-checkout" (click)="goToCartOrCheckout()">Continue to cart <span aria-hidden="true">→</span></button><button type="button" class="drawer-continue" (click)="closeCartDrawer()">Continue shopping</button></footer>
-        } @else { <div class="drawer-empty"><span class="empty-bag-icon" aria-hidden="true">◇</span><h3>Your bag is waiting</h3><p>Find something you love and it will show up here.</p><button type="button" class="drawer-checkout" (click)="closeCartDrawer()">Explore the collection</button></div> }
+          <div class="shipping-progress"><p>@if (guestCartSubtotal() >= deliveryThreshold) { You unlocked free standard delivery } @else { Add <strong>{{ guestFreeShippingRemaining() | currency:'INR':'symbol':'1.0-0' }}</strong> for free standard delivery }</p><div class="progress-track" role="progressbar" aria-label="Progress toward free standard delivery" [attr.aria-valuenow]="guestCartSubtotal() >= deliveryThreshold ? 100 : guestCartSubtotal() / deliveryThreshold * 100" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="guestCartSubtotal() >= deliveryThreshold ? 100 : guestCartSubtotal() / deliveryThreshold * 100"></span></div></div>
+          <div class="drawer-items">@for (item of guestCartRows(); track item.productId) { <article class="drawer-item"><a [routerLink]="['/products', item.productId]" (click)="closeCartDrawer()" class="drawer-item-image">@if (item.imageUrl) { <img [src]="item.imageUrl" [alt]="item.title" loading="lazy" /> } @else { <span class="drawer-product-fallback"><app-icon name="image" /></span> }</a><div class="drawer-item-info"><a [routerLink]="['/products', item.productId]" (click)="closeCartDrawer()" class="drawer-item-title">{{ item.title }}</a><strong class="drawer-item-price">{{ item.price | currency:'INR':'symbol':'1.0-2' }}</strong><div class="drawer-item-controls"><div class="quantity-control" [attr.aria-label]="'Quantity for ' + item.title"><button type="button" [attr.aria-label]="'Decrease ' + item.title + ' quantity'" (click)="updateGuestQuantity(item.productId, item.quantity - 1)"><app-icon name="minus" /></button><span>{{ item.quantity }}</span><button type="button" [attr.aria-label]="'Increase ' + item.title + ' quantity'" [disabled]="item.quantity >= cartLineQuantityLimit || item.quantity >= item.stock" (click)="updateGuestQuantity(item.productId, item.quantity + 1)"><app-icon name="plus" /></button></div><button type="button" class="drawer-remove" [attr.aria-label]="'Remove ' + item.title + ' from cart'" (click)="updateGuestQuantity(item.productId, 0)">Remove</button></div></div></article> }</div>
+          <footer class="drawer-footer"><div class="drawer-subtotal"><span>Estimated subtotal</span><strong>{{ guestCartSubtotal() | currency:'INR':'symbol':'1.0-2' }}</strong></div><p>Final price, tax and delivery are confirmed at checkout.</p><button type="button" class="drawer-checkout" (click)="goToCartOrCheckout()">Continue to cart <app-icon name="arrow" /></button><button type="button" class="drawer-continue" (click)="closeCartDrawer()">Continue shopping</button></footer>
+        } @else { <div class="drawer-empty"><app-icon name="bag" [size]="32" /><h3>Your bag is waiting</h3><p>Find something you love and it will show up here.</p><button type="button" class="drawer-checkout" (click)="closeCartDrawer()">Explore the collection</button></div> }
       }
     </aside>
   </div>

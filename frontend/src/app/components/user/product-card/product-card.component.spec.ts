@@ -103,6 +103,6 @@ describe('ProductCardComponent inventory availability', () => {
     const button = fixture.nativeElement.querySelector('.add-cart-btn') as HTMLButtonElement;
     expect(button.disabled).toBeTrue();
     expect(button.getAttribute('aria-busy')).toBe('true');
-    expect(button.textContent).toContain('Adding to cart');
+    expect(button.textContent).toContain('Adding');
   });
 });

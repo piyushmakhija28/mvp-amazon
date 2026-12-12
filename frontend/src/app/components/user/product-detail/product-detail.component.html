@@ -6,7 +6,6 @@
     </section>
   } @else if (errorMessage()) {
     <section class="card pdp-error" role="alert">
-      <span class="section-eyebrow">Product unavailable</span>
       <h1>We couldn’t load this product.</h1>
       <p>{{ errorMessage() }}</p>
       <div class="pdp-error-actions"><button type="button" class="btn btn-primary" (click)="retryProduct()">Try again</button><a routerLink="/" class="btn btn-secondary">Back to shopping</a></div>
@@ -24,7 +23,7 @@
     </nav>
 
     <div class="pdp-grid">
-      <div class="pdp-gallery card">
+      <div class="pdp-gallery">
         @if (galleryImages().length > 1) {
           <div class="thumb-strip">
             @for (img of galleryImages(); track img; let imageIndex = $index) {
@@ -38,7 +37,7 @@
                 @if (imageIsAvailable(img)) {
                   <img [src]="img" alt="" width="56" height="56" loading="lazy" decoding="async" (error)="handleImageError(img)" />
                 } @else {
-                  <span class="thumb-fallback" aria-hidden="true">◇</span>
+                  <span class="thumb-fallback" aria-hidden="true"><app-icon name="image" /></span>
                 }
               </button>
             }
@@ -48,12 +47,12 @@
           @if (imageIsAvailable(activeImage())) {
             <img [src]="activeImage()" [alt]="prod.title" width="500" height="500" fetchpriority="high" (error)="handleImageError(activeImage())" />
           } @else {
-            <div class="detail-image-fallback" role="img" [attr.aria-label]="'No product image available for ' + prod.title"><span aria-hidden="true">◇</span><small>Image unavailable</small></div>
+            <div class="detail-image-fallback" role="img" [attr.aria-label]="'No product image available for ' + prod.title"><app-icon name="image" aria-hidden="true" /><small>Image unavailable</small></div>
           }
         </div>
       </div>
 
-      <div class="pdp-info card">
+      <aside class="buy-box" aria-label="Purchase options">
         @if (prod.brand) {
           <span class="brand-tag">{{ prod.brand }}</span>
         }
@@ -61,7 +60,7 @@
 
         <div class="rating-summary">
           @if (prod.reviewCount > 0) {
-            <a class="reviews-jump" href="#customer-reviews" [attr.aria-label]="prod.averageRating + ' out of 5 stars, ' + prod.reviewCount + ' reviews. Jump to reviews.'">
+            <a class="reviews-jump" href="#customer-reviews" [attr.aria-label]="prod.averageRating + ' rating, ' + prod.reviewCount + ' reviews. Jump to reviews.'">
               <app-star-rating [rating]="prod.averageRating" [reviewCount]="prod.reviewCount" />
             </a>
           } @else {
@@ -69,8 +68,6 @@
           }
           <span class="sku-label">Product code: {{ prod.sku }}</span>
         </div>
-
-        <hr class="divider" />
 
         <div class="price-block tabular-nums">
           <span class="pdp-price">{{ prod.price | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
@@ -81,19 +78,12 @@
           <p class="tax-note">GST at {{ prod.gstRatePercent }}% is itemized at checkout and on your invoice.</p>
         </div>
 
-        <div class="pdp-description">
-          <h2>About this item</h2>
-          <p>{{ prod.description }}</p>
-        </div>
-      </div>
-
-      <aside class="buy-box card" aria-label="Purchase options">
-        <p class="buy-box-note">Purchase options</p>
+        <p class="pdp-description">{{ prod.description }}</p>
 
         <div class="stock-status">
-          @if (prod.availableStockQuantity > 5) {
+          @if (hasComfortableStock(prod)) {
             <span class="badge badge-success">In Stock</span>
-          } @else if (prod.availableStockQuantity > 0) {
+          } @else if (hasAvailableStock(prod)) {
             <span class="badge badge-warning">Only {{ prod.availableStockQuantity }} left in stock</span>
           } @else {
             <span class="badge badge-error">Currently Out of Stock</span>
@@ -102,8 +92,8 @@
 
         <div class="form-field">
           <label for="pdp-qty">Quantity</label>
-          <select id="pdp-qty" [(ngModel)]="quantity" [disabled]="prod.availableStockQuantity <= 0">
-            @for (q of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track q) {
+          <select id="pdp-qty" [(ngModel)]="quantity" [disabled]="!hasAvailableStock(prod)">
+            @for (q of quantityOptions; track q) {
               @if (q <= prod.availableStockQuantity) {
                 <option [value]="q">{{ q }}</option>
               }
@@ -114,33 +104,33 @@
         <button
           type="button"
           class="btn btn-primary full-btn"
-          [disabled]="prod.availableStockQuantity <= 0 || addingToCart()"
+          [disabled]="!hasAvailableStock(prod) || addingToCart()"
           [attr.aria-busy]="addingToCart()"
           (click)="addToCart(false)">
-          {{ addingToCart() ? 'Adding to cart…' : 'Add to Cart' }}
+          {{ addingToCart() ? 'Adding…' : 'Add to bag' }}
         </button>
 
         <button
           type="button"
           class="btn btn-secondary full-btn"
-          [disabled]="prod.availableStockQuantity <= 0 || addingToCart()"
+          [disabled]="!hasAvailableStock(prod) || addingToCart()"
           [attr.aria-busy]="addingToCart()"
           (click)="addToCart(true)">
-          {{ addingToCart() ? 'Adding to cart…' : 'Buy Now' }}
+          {{ addingToCart() ? 'Adding…' : 'Buy now' }}
         </button>
 
         <button
           type="button"
-          class="btn btn-secondary full-btn"
+          class="btn btn-secondary full-btn wishlist-action"
           [attr.aria-pressed]="isSaved()"
           (click)="toggleWishlist()">
-          {{ isSaved() ? 'Remove from Wishlist' : 'Save to Wishlist' }}
+          <app-icon name="heart" aria-hidden="true" />{{ isSaved() ? 'Saved to wishlist' : 'Save to wishlist' }}
         </button>
       </aside>
     </div>
 
     <section class="reviews-section" id="customer-reviews" aria-labelledby="reviews-title">
-      <div class="card">
+      <div class="reviews-list-panel">
         <div class="reviews-heading"><h2 id="reviews-title">Customer reviews</h2>@if (reviewsPage(); as page) { <span class="muted-text">{{ page.totalElements }} total</span> }</div>
         @if (reviewsLoading()) {
           <p class="muted-text" role="status" aria-live="polite">Loading customer reviews…</p>
@@ -203,7 +193,7 @@
         }
       </div>
 
-      <div class="card">
+      <div class="review-form-panel">
         <h2>Write a review</h2>
         @if (authService.isAuthenticated()) {
           <form (ngSubmit)="submitReview()">
