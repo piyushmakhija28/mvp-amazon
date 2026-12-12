@@ -23,6 +23,15 @@ function report(file, line, rule, excerpt = '') {
 }
 
 const files = await walk(sourceRoot);
+for (const file of files) {
+  if (file.endsWith('.global.scss')) report(file, 0, 'global stylesheet');
+  if (/components[\\/]admin[\\/]/.test(file) && file.endsWith('.ts')) {
+    const text = await readFile(file, 'utf8');
+    for (const match of text.matchAll(/Record\s*<\s*string\s*,\s*any\s*>/g)) {
+      report(file, text.slice(0, match.index).split(/\r?\n/).length, 'untyped admin record', match[0]);
+    }
+  }
+}
 const linesByFile = new Map();
 const contentByFile = new Map();
 const globalPattern = /[\u2190-\u21FF\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF]|&#(?:8594|9829|9825|9733);|\b(?:kicker|eyebrow|overline)\b|nav-line-|announcement-bar|cta-yellow|prime-accent/i;
@@ -48,6 +57,31 @@ let cardUses = 0;
 for (const file of htmlFiles) {
   const html = contentByFile.get(file);
   cardUses += [...html.matchAll(/class\s*=\s*["'][^"']*(?:^|\s)card(?:\s|$)[^"']*["']/g)].length;
+
+  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
+  const visibleText = withoutComments
+    .replace(/\{\{[\s\S]*?\}\}/g, ' ')
+    .replace(/@(?:if|for|switch)\s*\([^{}]*\)\s*\{/g, ' ')
+    .replace(/@else\s+if\s*\([^{}]*\)\s*\{|@(?:else|empty|default)\s*\{/g, ' ')
+    .replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ');
+  for (const match of visibleText.matchAll(/\bcart\b/gi)) {
+    report(file, visibleText.slice(0, match.index).split(/\r?\n/).length, 'visible cart vocabulary', match[0]);
+  }
+  for (const match of withoutComments.matchAll(/<select\b[^>]*>/gi)) {
+    if (!/\bclass\s*=\s*["'][^"']*\bshared-control\b[^"']*["']/i.test(match[0])) {
+      report(file, withoutComments.slice(0, match.index).split(/\r?\n/).length, 'select missing shared-control');
+    }
+  }
+  for (const match of withoutComments.matchAll(/\bLoading\s+[^.!?\n]*(?:\.\.\.|…)/gi)) {
+    report(file, withoutComments.slice(0, match.index).split(/\r?\n/).length, 'loading sentence', match[0]);
+  }
+  for (const match of withoutComments.matchAll(/class\s*=\s*["'][^"']*summary-(?:line|total)[^"']*["'][^>]*>([\s\S]*?)<\/[^>]+>/gi)) {
+    const text = match[1].replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/<[^>]*>/g, ' ').trim();
+    if (/(?:^|\s)[^\n]*:\s*$/.test(text)) {
+      report(file, withoutComments.slice(0, match.index).split(/\r?\n/).length, 'summary label ends with colon', text);
+    }
+  }
 }
 if (cardUses > 25) report(path.join(sourceRoot, '...'), 0, `class="card" used ${cardUses} times (max 25)`);
 

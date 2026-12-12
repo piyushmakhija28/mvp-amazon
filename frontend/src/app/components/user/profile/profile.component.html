@@ -218,7 +218,7 @@
           </div>
 
           @if (addressesLoading()) {
-            <p role="status" aria-live="polite">Loading saved addresses…</p>
+            <div class="profile-skeleton-stack" role="status" aria-label="Loading saved addresses"><app-skeleton /><app-skeleton /></div>
           } @else if (addressesError()) {
             <div class="inline-error" role="alert">
               <p>{{ addressesError() }}</p>
@@ -492,7 +492,7 @@
             </button>
           </div>
           @if (notificationsLoading()) {
-            <p role="status" aria-live="polite">Loading notifications…</p>
+            <div class="profile-skeleton-stack" role="status" aria-label="Loading notifications"><app-skeleton /><app-skeleton /></div>
           } @else if (notificationsError()) {
             <div class="inline-error" role="alert">
               <p>{{ notificationsError() }}</p>
@@ -552,7 +552,7 @@
               <div class="grid-2">
                 <div class="form-field">
                   <label for="ticket-category">Ticket category</label>
-                  <select
+                  <select class="shared-control"
                     id="ticket-category"
                     name="ticketCategory"
                     [(ngModel)]="ticketCategory"
@@ -567,7 +567,7 @@
                 </div>
                 <div class="form-field">
                   <label for="ticket-priority">Ticket priority</label>
-                  <select
+                  <select class="shared-control"
                     id="ticket-priority"
                     name="ticketPriority"
                     [(ngModel)]="ticketPriority"
@@ -618,7 +618,7 @@
           }
 
           @if (ticketsLoading()) {
-            <p role="status" aria-live="polite">Loading support tickets…</p>
+            <div class="profile-skeleton-stack" role="status" aria-label="Loading support tickets"><app-skeleton /><app-skeleton /></div>
           } @else if (ticketsError()) {
             <div class="inline-error" role="alert">
               <p>{{ ticketsError() }}</p>

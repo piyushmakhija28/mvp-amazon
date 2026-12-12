@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { SkeletonComponent } from '../../shared/ui-primitives.component';
 import type {
   AddressDto,
   OrderNotificationDto,
@@ -28,7 +29,7 @@ import { ToastService } from '../../../services/shared/toast.service';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, SkeletonComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

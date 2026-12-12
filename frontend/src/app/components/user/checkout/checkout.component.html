@@ -407,7 +407,7 @@
         </p>
       } @else if (cartService.cartLoadError()) {
         <div class="checkout-inline-error" role="alert">
-          <p>We couldn't load your cart, so checkout is paused.</p>
+          <p>We couldn't load your bag, so checkout is paused.</p>
           <button type="button" class="btn btn-secondary" (click)="retryCart()">
             Try again
           </button>
@@ -489,7 +489,7 @@
           </div>
           @if (appliedQuote(); as quote) {
             <div class="summary-line tabular-nums coupon-discount-line">
-              <span>Promo ({{ quote.couponCode }}):</span>
+              <span>Promo ({{ quote.couponCode }})</span>
               <span
                 >-{{
                   quote.discountAmount | currency: "INR" : "symbol" : "1.2-2"
