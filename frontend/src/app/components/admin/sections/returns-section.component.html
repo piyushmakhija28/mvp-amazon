@@ -1,20 +1,20 @@
 <section
   id="admin-panel-returns"
   class="manager-panel"
-  [hidden]="context['activeTab']() !== 'returns'"
+  [hidden]="workspace.activeTab() !== 'returns'"
 >
-  @if (context["activeTab"]() === "returns") {
+  @if (workspace.activeTab() === "returns") {
     <div class="admin-list-toolbar">
       <label class="admin-list-search" for="admin-return-search">
         <span class="sr-only">Search</span>
         <input id="admin-return-search" type="search" placeholder="Search returns"
-          [ngModel]="context['adminSearch']()"
-          (ngModelChange)="context['setAdminSearch']($event)" />
+          [ngModel]="workspace.adminSearch()"
+          (ngModelChange)="workspace.setAdminSearch($event)" />
       </label>
       <label class="inline-filter" for="admin-return-filter">Status</label>
       <select class="shared-control" id="admin-return-filter"
-          [ngModel]="context['returnStatusFilter']"
-          (ngModelChange)="context['updateReturnFilter']($event)">
+          [ngModel]="workspace.returnStatusFilter"
+          (ngModelChange)="workspace.updateReturnFilter($event)">
           <option value="">All statuses</option>
           <option value="REQUESTED">REQUESTED</option>
           <option value="APPROVED">APPROVED</option>
@@ -24,8 +24,8 @@
           <option value="DECLINED">DECLINED</option>
           <option value="CANCELLED">CANCELLED</option>
       </select>
-      <span class="count-pill">{{ context["returnTotalElements"]() }} {{ context["returnTotalElements"]() === 1 ? 'return' : 'returns' }}</span>
-      <button type="button" class="btn btn-primary" (click)="context['loadReturns']()">Refresh</button>
+      <span class="count-pill">{{ workspace.returnTotalElements() }} {{ workspace.returnTotalElements() === 1 ? 'return' : 'returns' }}</span>
+      <button type="button" class="btn btn-primary" (click)="workspace.loadReturns()">Refresh</button>
     </div>
     <div class="table-wrap">
       <table class="data-table">
@@ -41,7 +41,7 @@
           </tr>
         </thead>
         <tbody>
-          @if (context["returnsLoading"]()) {
+          @if (workspace.returnsLoading()) {
             <tr>
               <td colspan="7">
                 <span
@@ -51,28 +51,28 @@
                 ></span>
               </td>
             </tr>
-          } @else if (context["returnsError"]()) {
+          } @else if (workspace.returnsError()) {
             <tr>
               <td colspan="7">
                 <div class="refresh-alert" role="alert">
-                  <span>{{ context["returnsError"]() }}</span
+                  <span>{{ workspace.returnsError() }}</span
                   ><button
                     type="button"
                     class="btn btn-secondary"
-                    (click)="context['loadReturns']()"
+                    (click)="workspace.loadReturns()"
                   >
                     Retry
                   </button>
                 </div>
               </td>
             </tr>
-          } @else if (context["returns"]().length === 0) {
+          } @else if (workspace.returns().length === 0) {
             <tr>
               <td colspan="7" class="table-empty-cell">No returns</td>
             </tr>
           } @else {
             @for (
-              ret of context["filterAdminRows"](context["returns"]());
+              ret of workspace.filterAdminRows(workspace.returns());
               track ret.id
             ) {
               <tr>
@@ -102,14 +102,14 @@
                       <button
                         type="button"
                         class="btn btn-primary"
-                        (click)="context['processReturn'](ret.id, 'APPROVED')"
+                        (click)="workspace.processReturn(ret.id, 'APPROVED')"
                       >
                         Approve
                       </button>
                       <button
                         type="button"
                         class="btn btn-danger"
-                        (click)="context['processReturn'](ret.id, 'DECLINED')"
+                        (click)="workspace.processReturn(ret.id, 'DECLINED')"
                       >
                         Decline
                       </button>
@@ -118,7 +118,7 @@
                         type="button"
                         class="btn btn-primary"
                         (click)="
-                          context['processReturn'](ret.id, 'RECEIVED', true)
+                          workspace.processReturn(ret.id, 'RECEIVED', true)
                         "
                       >
                         Mark Received &amp; Restock
@@ -128,7 +128,7 @@
                         <button
                           type="button"
                           class="btn btn-primary"
-                          (click)="context['processReturn'](ret.id, 'REFUNDED')"
+                          (click)="workspace.processReturn(ret.id, 'REFUNDED')"
                         >
                           Complete Refund
                         </button>
@@ -137,7 +137,7 @@
                           type="button"
                           class="btn btn-primary"
                           (click)="
-                            context['processReturn'](ret.id, 'EXCHANGED')
+                            workspace.processReturn(ret.id, 'EXCHANGED')
                           "
                         >
                           Complete Exchange
@@ -153,29 +153,29 @@
       </table>
     </div>
     @if (
-      !context["returnsLoading"]() &&
-      !context["returnsError"]() &&
-      context["returnTotalPages"]() > 1
+      !workspace.returnsLoading() &&
+      !workspace.returnsError() &&
+      workspace.returnTotalPages() > 1
     ) {
       <nav class="pagination" aria-label="Return request pages">
         <div>
           <button
             type="button"
             class="btn btn-secondary"
-            [disabled]="context['returnPage']() === 0"
-            (click)="context['changeReturnPage'](context['returnPage']() - 1)"
+            [disabled]="workspace.returnPage() === 0"
+            (click)="workspace.changeReturnPage(workspace.returnPage() - 1)"
           >
             Previous</button
           ><span
-            >Page {{ context["returnPage"]() + 1 }} of
-            {{ context["returnTotalPages"]() }}</span
+            >Page {{ workspace.returnPage() + 1 }} of
+            {{ workspace.returnTotalPages() }}</span
           ><button
             type="button"
             class="btn btn-secondary"
             [disabled]="
-              context['returnPage']() + 1 >= context['returnTotalPages']()
+              workspace.returnPage() + 1 >= workspace.returnTotalPages()
             "
-            (click)="context['changeReturnPage'](context['returnPage']() + 1)"
+            (click)="workspace.changeReturnPage(workspace.returnPage() + 1)"
           >
             Next
           </button>

@@ -1,9 +1,9 @@
 <section class="overview-panel" aria-label="Store overview">
-  @if (context['dashboard'](); as kpi) {
-    @if (context['dashboardError']()) {
+  @if (workspace.dashboard(); as kpi) {
+    @if (workspace.dashboardError()) {
       <div class="refresh-alert" role="alert">
-        <span>{{ context['dashboardError']() }}</span>
-        <button type="button" class="btn btn-secondary" (click)="context['refreshOverview']()">
+        <span>{{ workspace.dashboardError() }}</span>
+        <button type="button" class="btn btn-secondary" (click)="workspace.refreshOverview()">
           Retry
         </button>
       </div>
@@ -13,9 +13,9 @@
       <article class="kpi-card revenue-kpi">
         <span class="kpi-label">Revenue</span>
         <strong class="kpi-value">
-          {{ (context['analytics']()?.revenue?.current ?? kpi.totalRevenue) | currency: 'INR' : 'symbol' : '1.0-0' }}
+          {{ (workspace.analytics()?.revenue?.current ?? kpi.totalRevenue) | currency: 'INR' : 'symbol' : '1.0-0' }}
         </strong>
-        @if (context['analytics'](); as data) {
+        @if (workspace.analytics(); as data) {
           @if (data.revenue.changePercent !== null) {
             <span class="kpi-trend" [class.trend-down]="data.revenue.changePercent < 0">
               {{ data.revenue.changePercent > 0 ? '+' : '' }}{{ data.revenue.changePercent }}%
@@ -28,9 +28,9 @@
       <article class="kpi-card">
         <span class="kpi-label">Orders</span>
         <strong class="kpi-value">
-          {{ context['analytics']()?.orders?.current ?? kpi.totalOrders }}
+          {{ workspace.analytics()?.orders?.current ?? kpi.totalOrders }}
         </strong>
-        @if (context['analytics'](); as data) {
+        @if (workspace.analytics(); as data) {
           @if (data.orders.changePercent !== null) {
             <span class="kpi-trend" [class.trend-down]="data.orders.changePercent < 0">
               {{ data.orders.changePercent > 0 ? '+' : '' }}{{ data.orders.changePercent }}%
@@ -41,11 +41,11 @@
       </article>
 
       <article class="kpi-card">
-        <span class="kpi-label">{{ context['analytics']() ? 'Active customers' : 'User accounts' }}</span>
+        <span class="kpi-label">{{ workspace.analytics() ? 'Active customers' : 'User accounts' }}</span>
         <strong class="kpi-value">
-          {{ context['analytics']()?.activeCustomers?.current ?? kpi.totalUsers }}
+          {{ workspace.analytics()?.activeCustomers?.current ?? kpi.totalUsers }}
         </strong>
-        @if (context['analytics'](); as data) {
+        @if (workspace.analytics(); as data) {
           @if (data.activeCustomers.changePercent !== null) {
             <span class="kpi-trend" [class.trend-down]="data.activeCustomers.changePercent < 0">
               {{ data.activeCustomers.changePercent > 0 ? '+' : '' }}{{ data.activeCustomers.changePercent }}%
@@ -57,7 +57,7 @@
     </section>
 
     <section class="dashboard-grid" aria-label="Store analytics">
-      @if (context['analytics'](); as data) {
+      @if (workspace.analytics(); as data) {
         <article class="workspace-card span-8" aria-labelledby="revenue-title">
           <div class="section-heading revenue-heading">
             <h2 id="revenue-title">Captured revenue</h2>
@@ -73,21 +73,21 @@
           </div>
           @if (data.series.length > 0) {
             <svg class="revenue-chart" viewBox="0 0 1000 240" role="img"
-              [attr.aria-label]="context['revenueChartLabel'](data.series.length)"
+              [attr.aria-label]="workspace.revenueChartLabel(data.series.length)"
               preserveAspectRatio="none">
               <line x1="0" y1="220" x2="1000" y2="220" class="chart-baseline" />
               @for (point of data.series; track point.bucketStart; let index = $index) {
                 <rect class="chart-bar"
-                  [attr.x]="context['revenueBarX'](index, data.series.length)"
-                  [attr.y]="220 - context['revenueBarHeight'](point.capturedRevenue, data.series) * 2"
-                  [attr.width]="context['revenueBarWidth'](data.series.length)"
-                  [attr.height]="context['revenueBarHeight'](point.capturedRevenue, data.series) * 2">
+                  [attr.x]="workspace.revenueBarX(index, data.series.length)"
+                  [attr.y]="220 - workspace.revenueBarHeight(point.capturedRevenue, data.series) * 2"
+                  [attr.width]="workspace.revenueBarWidth(data.series.length)"
+                  [attr.height]="workspace.revenueBarHeight(point.capturedRevenue, data.series) * 2">
                   <title>{{ point.label }}: {{ point.capturedRevenue | currency: 'INR' }}</title>
                 </rect>
               }
             </svg>
             <div class="chart-labels" aria-hidden="true"
-              [style.grid-template-columns]="context['chartGridColumns'](data.series.length)">
+              [style.grid-template-columns]="workspace.chartGridColumns(data.series.length)">
               @for (point of data.series; track point.bucketStart) {
                 <span [attr.title]="point.label">{{ point.label }}</span>
               }
@@ -201,12 +201,12 @@
             <span class="panel-empty">&mdash;</span>
           }
         </article>
-      } @else if (context['analyticsLoading']()) {
+      } @else if (workspace.analyticsLoading()) {
         <div class="skeleton skeleton-chart" role="status" aria-label="Loading"></div>
       } @else {
         <div class="refresh-alert span-12" role="alert">
-          <span>{{ context['analyticsError']() || '—' }}</span>
-          <button type="button" class="btn btn-secondary" (click)="context['refreshOverview']()">Retry</button>
+          <span>{{ workspace.analyticsError() || '—' }}</span>
+          <button type="button" class="btn btn-secondary" (click)="workspace.refreshOverview()">Retry</button>
         </div>
       }
 
@@ -218,19 +218,19 @@
           <h2>Recent orders</h2>
           <a class="text-action" routerLink="/admin/orders">View orders</a>
         </div>
-        @if (context['ordersLoading']()) {
+        @if (workspace.ordersLoading()) {
           <div class="skeleton skeleton-table" role="status" aria-label="Loading"></div>
-        } @else if (context['ordersError']()) {
+        } @else if (workspace.ordersError()) {
           <div class="refresh-alert" role="alert">
-            <span>{{ context['ordersError']() }}</span>
-            <button type="button" class="btn btn-secondary" (click)="context['loadOrders']()">Retry</button>
+            <span>{{ workspace.ordersError() }}</span>
+            <button type="button" class="btn btn-secondary" (click)="workspace.loadOrders()">Retry</button>
           </div>
         } @else {
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>Order</th><th>Customer</th><th>Product</th><th>Placed</th><th>Status</th><th>Total</th></tr></thead>
               <tbody>
-                @for (order of context['orders']().slice(0, 5); track order.id) {
+                @for (order of workspace.orders().slice(0, 5); track order.id) {
                   <tr>
                     <td><strong>{{ order.orderNumber }}</strong></td>
                     <td>{{ order.customerName || '—' }}</td>
@@ -247,14 +247,14 @@
           </div>
         }
       </article>
-  } @else if (context['dashboardLoading']()) {
+  } @else if (workspace.dashboardLoading()) {
     <section class="kpi-grid" role="status" aria-label="Loading">
       @for (tile of [1, 2, 3]; track tile) { <span class="skeleton skeleton-kpi"></span> }
     </section>
   } @else {
     <div class="refresh-alert" role="alert">
-      <span>{{ context['dashboardError']() || '—' }}</span>
-      <button type="button" class="btn btn-primary" (click)="context['refreshOverview']()">Retry</button>
+      <span>{{ workspace.dashboardError() || '—' }}</span>
+      <button type="button" class="btn btn-primary" (click)="workspace.refreshOverview()">Retry</button>
     </div>
   }
 </section>

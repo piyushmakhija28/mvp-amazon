@@ -1,26 +1,26 @@
 <section
   id="admin-panel-coupons"
   class="manager-panel"
-  [hidden]="context['activeTab']() !== 'coupons'"
+  [hidden]="workspace.activeTab() !== 'coupons'"
 >
-  @if (context["activeTab"]() === "coupons") {
+  @if (workspace.activeTab() === "coupons") {
     <div class="admin-list-toolbar">
       <label class="admin-list-search" for="admin-coupon-search">
         <span class="sr-only">Search</span>
         <input id="admin-coupon-search" type="search" placeholder="Search coupons"
-          [ngModel]="context['adminSearch']()"
-          (ngModelChange)="context['setAdminSearch']($event)" />
+          [ngModel]="workspace.adminSearch()"
+          (ngModelChange)="workspace.setAdminSearch($event)" />
       </label>
-      <span class="count-pill">{{ context["couponTotalElements"]() }} {{ context["couponTotalElements"]() === 1 ? 'coupon' : 'coupons' }}</span>
-      <button type="button" class="btn btn-primary" (click)="context['openNewCouponForm']()">Add coupon</button>
+      <span class="count-pill">{{ workspace.couponTotalElements() }} {{ workspace.couponTotalElements() === 1 ? 'coupon' : 'coupons' }}</span>
+      <button type="button" class="btn btn-primary" (click)="workspace.openNewCouponForm()">Add coupon</button>
     </div>
-    @if (context["showCouponForm"]()) {
+    @if (workspace.showCouponForm()) {
       <div class="admin-drawer-layer">
         <button
           type="button"
           class="admin-drawer-backdrop"
           aria-label="Close coupon editor"
-          (click)="context['cancelCouponForm']()"
+          (click)="workspace.cancelCouponForm()"
         ></button>
         <aside
           class="admin-form-drawer"
@@ -33,7 +33,7 @@
             <div>
               <h2 id="coupon-drawer-title">
                 {{
-                  context["editingCouponId"]() === null
+                  workspace.editingCouponId() === null
                     ? "New coupon"
                     : "Edit coupon"
                 }}
@@ -42,15 +42,15 @@
             <button
               type="button"
               class="btn btn-secondary"
-              (click)="context['cancelCouponForm']()"
+              (click)="workspace.cancelCouponForm()"
             >
               Close
             </button>
           </header>
-          <form class="product-form" (ngSubmit)="context['saveCoupon']()">
+          <form class="product-form" (ngSubmit)="workspace.saveCoupon()">
             <h3 class="sr-only">
               {{
-                context["editingCouponId"]() === null
+                workspace.editingCouponId() === null
                   ? "Create coupon"
                   : "Edit coupon"
               }}
@@ -61,7 +61,7 @@
                 ><input
                   id="cpn-code"
                   name="cpnCode"
-                  [(ngModel)]="context['couponForm'].code"
+                  [(ngModel)]="workspace.couponForm.code"
                   required
                 />
               </div>
@@ -71,7 +71,7 @@
                   class="shared-control"
                   id="cpn-type"
                   name="cpnType"
-                  [(ngModel)]="context['couponForm'].discountType"
+                  [(ngModel)]="workspace.couponForm.discountType"
                 >
                   <option value="PERCENTAGE">PERCENTAGE</option>
                   <option value="FIXED">FIXED</option>
@@ -85,7 +85,7 @@
                   type="number"
                   step="0.01"
                   min="0.01"
-                  [(ngModel)]="context['couponForm'].discountValue"
+                  [(ngModel)]="workspace.couponForm.discountValue"
                   required
                 />
               </div>
@@ -98,7 +98,7 @@
                   name="cpnMax"
                   type="number"
                   step="0.01"
-                  [(ngModel)]="context['couponForm'].maxDiscountAmount"
+                  [(ngModel)]="workspace.couponForm.maxDiscountAmount"
                 />
               </div>
               <div class="form-field">
@@ -108,7 +108,7 @@
                   name="cpnMin"
                   type="number"
                   step="0.01"
-                  [(ngModel)]="context['couponForm'].minOrderSubtotal"
+                  [(ngModel)]="workspace.couponForm.minOrderSubtotal"
                 />
               </div>
               <div class="form-field">
@@ -118,7 +118,7 @@
                   name="cpnLimit"
                   type="number"
                   min="1"
-                  [(ngModel)]="context['couponForm'].usageLimit"
+                  [(ngModel)]="workspace.couponForm.usageLimit"
                 />
               </div>
             </div>
@@ -128,7 +128,7 @@
                 ><input
                   id="cpn-desc"
                   name="cpnDesc"
-                  [(ngModel)]="context['couponForm'].description"
+                  [(ngModel)]="workspace.couponForm.description"
                   required
                 />
               </div>
@@ -138,7 +138,7 @@
                   id="cpn-from"
                   name="cpnFrom"
                   type="datetime-local"
-                  [(ngModel)]="context['couponForm'].validFrom"
+                  [(ngModel)]="workspace.couponForm.validFrom"
                   required
                 />
               </div>
@@ -148,17 +148,17 @@
                   id="cpn-until"
                   name="cpnUntil"
                   type="datetime-local"
-                  [(ngModel)]="context['couponForm'].validUntil"
+                  [(ngModel)]="workspace.couponForm.validUntil"
                   required
                 />
               </div>
             </div>
-            @if (context["editingCouponId"]() !== null) {
+            @if (workspace.editingCouponId() !== null) {
               <label class="coupon-active-toggle"
                 ><input
                   name="cpnActive"
                   type="checkbox"
-                  [(ngModel)]="context['couponForm'].active"
+                  [(ngModel)]="workspace.couponForm.active"
                 />
                 Coupon is active</label
               >
@@ -166,7 +166,7 @@
             <div class="form-actions">
               <button type="submit" class="btn btn-primary">
                 {{
-                  context["editingCouponId"]() === null
+                  workspace.editingCouponId() === null
                     ? "Create coupon"
                     : "Save changes"
                 }}
@@ -174,7 +174,7 @@
               <button
                 type="button"
                 class="btn btn-secondary"
-                (click)="context['cancelCouponForm']()"
+                (click)="workspace.cancelCouponForm()"
               >
                 Cancel
               </button>
@@ -196,7 +196,7 @@
           </tr>
         </thead>
         <tbody>
-          @if (context["couponsLoading"]()) {
+          @if (workspace.couponsLoading()) {
             <tr>
               <td colspan="6">
                 <span
@@ -206,28 +206,28 @@
                 ></span>
               </td>
             </tr>
-          } @else if (context["couponsError"]()) {
+          } @else if (workspace.couponsError()) {
             <tr>
               <td colspan="6">
                 <div class="refresh-alert" role="alert">
-                  <span>{{ context["couponsError"]() }}</span
+                  <span>{{ workspace.couponsError() }}</span
                   ><button
                     type="button"
                     class="btn btn-secondary"
-                    (click)="context['loadCoupons']()"
+                    (click)="workspace.loadCoupons()"
                   >
                     Retry
                   </button>
                 </div>
               </td>
             </tr>
-          } @else if (context["coupons"]().length === 0) {
+          } @else if (workspace.coupons().length === 0) {
             <tr>
               <td colspan="6" class="table-empty-cell">No coupons</td>
             </tr>
           } @else {
             @for (
-              cpn of context["filterAdminRows"](context["coupons"]());
+              cpn of workspace.filterAdminRows(workspace.coupons());
               track cpn.id
             ) {
               <tr>
@@ -255,7 +255,7 @@
                     <button
                       type="button"
                       class="btn btn-secondary"
-                      (click)="context['openEditCouponForm'](cpn)"
+                      (click)="workspace.openEditCouponForm(cpn)"
                     >
                       Edit
                     </button>
@@ -263,7 +263,7 @@
                       <button
                         type="button"
                         class="btn btn-danger"
-                        (click)="context['deactivateCoupon'](cpn.id)"
+                        (click)="workspace.deactivateCoupon(cpn.id)"
                       >
                         Deactivate
                       </button>
@@ -277,29 +277,29 @@
       </table>
     </div>
     @if (
-      !context["couponsLoading"]() &&
-      !context["couponsError"]() &&
-      context["couponTotalPages"]() > 1
+      !workspace.couponsLoading() &&
+      !workspace.couponsError() &&
+      workspace.couponTotalPages() > 1
     ) {
       <nav class="pagination" aria-label="Coupon pages">
         <div>
           <button
             type="button"
             class="btn btn-secondary"
-            [disabled]="context['couponPage']() === 0"
-            (click)="context['changeCouponPage'](context['couponPage']() - 1)"
+            [disabled]="workspace.couponPage() === 0"
+            (click)="workspace.changeCouponPage(workspace.couponPage() - 1)"
           >
             Previous</button
           ><span
-            >Page {{ context["couponPage"]() + 1 }} of
-            {{ context["couponTotalPages"]() }}</span
+            >Page {{ workspace.couponPage() + 1 }} of
+            {{ workspace.couponTotalPages() }}</span
           ><button
             type="button"
             class="btn btn-secondary"
             [disabled]="
-              context['couponPage']() + 1 >= context['couponTotalPages']()
+              workspace.couponPage() + 1 >= workspace.couponTotalPages()
             "
-            (click)="context['changeCouponPage'](context['couponPage']() + 1)"
+            (click)="workspace.changeCouponPage(workspace.couponPage() + 1)"
           >
             Next
           </button>

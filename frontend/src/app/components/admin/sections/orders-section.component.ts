@@ -1,5 +1,6 @@
 ﻿import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { AdminWorkspaceService } from '../admin-workspace.service';
 import { FormsModule } from '@angular/forms';
 import { AdminMobileTableLabelsDirective } from '../mobile-table-labels.directive';
 import { AdminRowActionsComponent } from '../row-actions.component';
@@ -22,5 +23,5 @@ import { StatusLabelPipe } from '../../shared/status-label.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminOrdersSectionComponent {
-  @Input({ required: true }) context!: Record<string, any>;
+  protected readonly workspace = inject(AdminWorkspaceService);
 }

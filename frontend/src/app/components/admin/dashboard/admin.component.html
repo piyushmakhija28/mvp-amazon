@@ -13,16 +13,16 @@
     }
   </header>
   @switch (activeTab()) {
-    @case ('overview') { <admin-overview-section [context]="sectionContext" /> }
-    @case ('products') { <admin-products-section [context]="sectionContext" /> }
-    @case ('orders') { <admin-orders-section [context]="sectionContext" /> }
-    @case ('users') { <admin-customers-section [context]="sectionContext" /> }
-    @case ('categories') { <admin-categories-section [context]="sectionContext" /> }
-    @case ('coupons') { <admin-coupons-section [context]="sectionContext" /> }
-    @case ('returns') { <admin-returns-section [context]="sectionContext" /> }
-    @case ('inventory-audit') { <admin-inventory-ledger-section [context]="sectionContext" /> }
-    @case ('reviews') { <admin-reviews-section [context]="sectionContext" /> }
-    @case ('tickets') { <admin-support-tickets-section [context]="sectionContext" /> }
+    @case ('overview') { <admin-overview-section /> }
+    @case ('products') { <admin-products-section /> }
+    @case ('orders') { <admin-orders-section /> }
+    @case ('users') { <admin-customers-section /> }
+    @case ('categories') { <admin-categories-section /> }
+    @case ('coupons') { <admin-coupons-section /> }
+    @case ('returns') { <admin-returns-section /> }
+    @case ('inventory-audit') { <admin-inventory-ledger-section /> }
+    @case ('reviews') { <admin-reviews-section /> }
+    @case ('tickets') { <admin-support-tickets-section /> }
   }
   @if (confirmation(); as pending) {
     <app-confirm-dialog

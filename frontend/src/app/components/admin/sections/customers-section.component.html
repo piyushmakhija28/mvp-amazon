@@ -1,18 +1,18 @@
 <section
   id="admin-panel-users"
   class="manager-panel"
-  [hidden]="context['activeTab']() !== 'users'"
+  [hidden]="workspace.activeTab() !== 'users'"
 >
-  @if (context["activeTab"]() === "users") {
+  @if (workspace.activeTab() === "users") {
     <div class="admin-list-toolbar">
       <label class="admin-list-search" for="admin-customer-search">
         <span class="sr-only">Search</span>
         <input id="admin-customer-search" type="search" placeholder="Search customers"
-          [ngModel]="context['adminSearch']()"
-          (ngModelChange)="context['setAdminSearch']($event)" />
+          [ngModel]="workspace.adminSearch()"
+          (ngModelChange)="workspace.setAdminSearch($event)" />
       </label>
-      <span class="count-pill">{{ context["userTotalElements"]() }} customers</span>
-      <button type="button" class="btn btn-primary" (click)="context['loadUsers']()">Refresh</button>
+      <span class="count-pill">{{ workspace.userTotalElements() }} customers</span>
+      <button type="button" class="btn btn-primary" (click)="workspace.loadUsers()">Refresh</button>
     </div>
     <div
       class="table-wrap"
@@ -31,7 +31,7 @@
           </tr>
         </thead>
         <tbody>
-          @if (context["usersLoading"]()) {
+          @if (workspace.usersLoading()) {
             <tr>
               <td colspan="5">
                 <span
@@ -41,26 +41,26 @@
                 ></span>
               </td>
             </tr>
-          } @else if (context["usersError"]()) {
+          } @else if (workspace.usersError()) {
             <tr>
               <td colspan="5" role="alert">
                 User accounts could not be loaded.
                 <button
                   type="button"
                   class="text-action"
-                  (click)="context['loadUsers']()"
+                  (click)="workspace.loadUsers()"
                 >
                   Retry
                 </button>
               </td>
             </tr>
-          } @else if (context["userTotalElements"]() === 0) {
+          } @else if (workspace.userTotalElements() === 0) {
             <tr>
               <td colspan="5" class="table-empty-cell">No customers</td>
             </tr>
           } @else {
             @for (
-              user of context["filterAdminRows"](context["users"]());
+              user of workspace.filterAdminRows(workspace.users());
               track user.id
             ) {
               <tr>
@@ -73,7 +73,7 @@
                   </app-badge>
                 </td>
                 <td class="actions-cell">
-                  @if (context["isCurrentAdmin"](user.id)) {
+                  @if (workspace.isCurrentAdmin(user.id)) {
                     <span class="badge badge-info">Signed-in admin</span>
                   } @else {
                     <admin-row-actions [label]="'Actions for ' + user.fullName">
@@ -81,7 +81,7 @@
                         type="button"
                         class="btn btn-secondary"
                         (click)="
-                          context['updateUser'](user.id, {
+                          workspace.updateUser(user.id, {
                             role: user.role === 'ADMIN' ? 'CUSTOMER' : 'ADMIN',
                           })
                         "
@@ -96,7 +96,7 @@
                         [class.btn-danger]="user.enabled"
                         [class.btn-primary]="!user.enabled"
                         (click)="
-                          context['updateUser'](user.id, {
+                          workspace.updateUser(user.id, {
                             role: user.role,
                             enabled: !user.enabled,
                           })
@@ -113,26 +113,26 @@
         </tbody>
       </table>
     </div>
-    @if (context["userTotalPages"]() > 1) {
+    @if (workspace.userTotalPages() > 1) {
       <nav class="pagination" aria-label="User account pages">
         <div>
           <button
             type="button"
             class="btn btn-secondary"
-            [disabled]="context['userPage']() === 0"
-            (click)="context['changeUserPage'](context['userPage']() - 1)"
+            [disabled]="workspace.userPage() === 0"
+            (click)="workspace.changeUserPage(workspace.userPage() - 1)"
           >
             Previous</button
           ><span
-            >Page {{ context["userPage"]() + 1 }} of
-            {{ context["userTotalPages"]() }}</span
+            >Page {{ workspace.userPage() + 1 }} of
+            {{ workspace.userTotalPages() }}</span
           ><button
             type="button"
             class="btn btn-secondary"
             [disabled]="
-              context['userPage']() + 1 >= context['userTotalPages']()
+              workspace.userPage() + 1 >= workspace.userTotalPages()
             "
-            (click)="context['changeUserPage'](context['userPage']() + 1)"
+            (click)="workspace.changeUserPage(workspace.userPage() + 1)"
           >
             Next
           </button>

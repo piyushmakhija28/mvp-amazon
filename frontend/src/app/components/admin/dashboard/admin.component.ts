@@ -35,17 +35,16 @@ import { ConfirmDialogComponent } from '../../shared/ui-primitives.component';
 })
 export class AdminComponent implements OnInit {
   private readonly workspace = inject(AdminWorkspaceService);
-  protected readonly sectionContext = this.workspace as unknown as Record<string, any>;
-  protected readonly analyticsRange = (this.workspace as any).analyticsRange;
-  protected readonly activeTab = (this.workspace as any).activeTab;
-  protected readonly confirmation = (this.workspace as any).confirmation;
+  protected readonly analyticsRange = this.workspace.analyticsRange;
+  protected readonly activeTab = this.workspace.activeTab;
+  protected readonly confirmation = this.workspace.confirmation;
 
   protected cancelConfirmation(): void {
-    (this.workspace as any).cancelConfirmation();
+    this.workspace.cancelConfirmation();
   }
 
   protected acceptConfirmation(): void {
-    (this.workspace as any).acceptConfirmation();
+    this.workspace.acceptConfirmation();
   }
 
   ngOnInit(): void {
@@ -53,11 +52,11 @@ export class AdminComponent implements OnInit {
   }
 
   protected sectionTitle(): string {
-    return (this.workspace as any).sectionTitle();
+    return this.workspace.sectionTitle();
   }
 
   protected setAnalyticsRange(range: '7d' | '30d' | '12m'): void {
-    (this.workspace as any).setAnalyticsRange(range);
+    this.workspace.setAnalyticsRange(range);
   }
 
   @HostListener('document:keydown', ['$event'])

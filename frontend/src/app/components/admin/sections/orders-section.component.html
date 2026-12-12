@@ -1,27 +1,27 @@
 <section
   id="admin-panel-orders"
   class="manager-panel"
-  [hidden]="context['activeTab']() !== 'orders'"
+  [hidden]="workspace.activeTab() !== 'orders'"
 >
-  @if (context["activeTab"]() === "orders") {
+  @if (workspace.activeTab() === "orders") {
     <div class="admin-list-toolbar">
       <label class="admin-list-search" for="admin-order-search">
         <span class="sr-only">Search</span>
         <input id="admin-order-search" type="search" placeholder="Search orders"
-          [ngModel]="context['adminSearch']()"
-          (ngModelChange)="context['setAdminSearch']($event)" />
+          [ngModel]="workspace.adminSearch()"
+          (ngModelChange)="workspace.setAdminSearch($event)" />
       </label>
       <label class="inline-filter" for="admin-order-filter">Status</label>
       <select class="shared-control" id="admin-order-filter"
-        [ngModel]="context['orderStatusFilter']"
-        (ngModelChange)="context['updateOrderFilter']($event)">
+        [ngModel]="workspace.orderStatusFilter"
+        (ngModelChange)="workspace.updateOrderFilter($event)">
         <option value="">All statuses</option>
-        @for (st of context["orderStatuses"]; track st) {
+        @for (st of workspace.orderStatuses; track st) {
           <option [value]="st">{{ st }}</option>
         }
       </select>
-      <span class="count-pill">{{ context["orderTotalElements"]() }} orders</span>
-      <button type="button" class="btn btn-primary" (click)="context['loadOrders']()">Refresh</button>
+      <span class="count-pill">{{ workspace.orderTotalElements() }} orders</span>
+      <button type="button" class="btn btn-primary" (click)="workspace.loadOrders()">Refresh</button>
     </div>
     <div
       class="table-wrap"
@@ -41,7 +41,7 @@
           </tr>
         </thead>
         <tbody>
-          @if (context["ordersLoading"]()) {
+          @if (workspace.ordersLoading()) {
             <tr>
               <td colspan="6">
                 <span
@@ -51,26 +51,26 @@
                 ></span>
               </td>
             </tr>
-          } @else if (context["ordersError"]()) {
+          } @else if (workspace.ordersError()) {
             <tr>
               <td colspan="6" role="alert">
                 Orders could not be loaded.
                 <button
                   type="button"
                   class="text-action"
-                  (click)="context['loadOrders']()"
+                  (click)="workspace.loadOrders()"
                 >
                   Retry
                 </button>
               </td>
             </tr>
-          } @else if (context["orderTotalElements"]() === 0) {
+          } @else if (workspace.orderTotalElements() === 0) {
             <tr>
               <td colspan="6" class="table-empty-cell">No orders</td>
             </tr>
           } @else {
             @for (
-              ord of context["filterAdminRows"](context["orders"]());
+              ord of workspace.filterAdminRows(workspace.orders());
               track ord.id
             ) {
               <tr>
@@ -103,7 +103,7 @@
                     <button
                       type="button"
                       class="btn btn-secondary"
-                      (click)="context['openOrderDrawer'](ord.id)"
+                      (click)="workspace.openOrderDrawer(ord.id)"
                     >
                       Manage
                     </button>
@@ -115,13 +115,13 @@
         </tbody>
       </table>
     </div>
-    @if (context["selectedOrder"](); as selectedOrder) {
+    @if (workspace.selectedOrder(); as selectedOrder) {
       <div class="admin-drawer-layer">
         <button
           type="button"
           class="admin-drawer-backdrop"
           aria-label="Close order details"
-          (click)="context['closeOrderDrawer']()"
+          (click)="workspace.closeOrderDrawer()"
         ></button>
         <aside
           class="admin-form-drawer"
@@ -135,7 +135,7 @@
             <button
               type="button"
               class="btn btn-secondary"
-              (click)="context['closeOrderDrawer']()"
+              (click)="workspace.closeOrderDrawer()"
             >
               Close
             </button>
@@ -176,11 +176,11 @@
                 "
                 [ngModel]="selectedOrder.status"
                 (ngModelChange)="
-                  context['updateOrderStatus'](selectedOrder.id, $event)
+                  workspace.updateOrderStatus(selectedOrder.id, $event)
                 "
               >
                 @for (
-                  st of context["orderStatusOptions"](selectedOrder.status);
+                  st of workspace.orderStatusOptions(selectedOrder.status);
                   track st
                 ) {
                   <option [value]="st">{{ st }}</option>
@@ -193,10 +193,10 @@
                   type="text"
                   maxlength="80"
                   [ngModel]="
-                    context['shipmentDraft'](selectedOrder.id).shippingCarrier
+                    workspace.shipmentDraft(selectedOrder.id).shippingCarrier
                   "
                   (ngModelChange)="
-                    context['setShipmentDraftField'](
+                    workspace.setShipmentDraftField(
                       selectedOrder.id,
                       'shippingCarrier',
                       $event
@@ -208,10 +208,10 @@
                   type="text"
                   maxlength="100"
                   [ngModel]="
-                    context['shipmentDraft'](selectedOrder.id).trackingNumber
+                    workspace.shipmentDraft(selectedOrder.id).trackingNumber
                   "
                   (ngModelChange)="
-                    context['setShipmentDraftField'](
+                    workspace.setShipmentDraftField(
                       selectedOrder.id,
                       'trackingNumber',
                       $event
@@ -223,10 +223,10 @@
                   type="url"
                   maxlength="500"
                   [ngModel]="
-                    context['shipmentDraft'](selectedOrder.id).trackingUrl
+                    workspace.shipmentDraft(selectedOrder.id).trackingUrl
                   "
                   (ngModelChange)="
-                    context['setShipmentDraftField'](
+                    workspace.setShipmentDraftField(
                       selectedOrder.id,
                       'trackingUrl',
                       $event
@@ -234,16 +234,16 @@
                   "
               /></label>
             }
-            @if (context["needsCodCollection"](selectedOrder)) {
+            @if (workspace.needsCodCollection(selectedOrder)) {
               <label
                 >Receipt reference<input
                   type="text"
                   maxlength="100"
                   [ngModel]="
-                    context['codCollectionReference'](selectedOrder.id)
+                    workspace.codCollectionReference(selectedOrder.id)
                   "
                   (ngModelChange)="
-                    context['setCodCollectionReference'](
+                    workspace.setCodCollectionReference(
                       selectedOrder.id,
                       $event
                     )
@@ -252,7 +252,7 @@
               <button
                 type="button"
                 class="btn btn-primary"
-                (click)="context['recordCodCollection'](selectedOrder.id)"
+                (click)="workspace.recordCodCollection(selectedOrder.id)"
               >
                 Record cash collected
               </button>
@@ -261,26 +261,26 @@
         </aside>
       </div>
     }
-    @if (context["orderTotalPages"]() > 1) {
+    @if (workspace.orderTotalPages() > 1) {
       <nav class="pagination" aria-label="Order pages">
         <div>
           <button
             type="button"
             class="btn btn-secondary"
-            [disabled]="context['orderPage']() === 0"
-            (click)="context['changeOrderPage'](context['orderPage']() - 1)"
+            [disabled]="workspace.orderPage() === 0"
+            (click)="workspace.changeOrderPage(workspace.orderPage() - 1)"
           >
             Previous</button
           ><span
-            >Page {{ context["orderPage"]() + 1 }} of
-            {{ context["orderTotalPages"]() }}</span
+            >Page {{ workspace.orderPage() + 1 }} of
+            {{ workspace.orderTotalPages() }}</span
           ><button
             type="button"
             class="btn btn-secondary"
             [disabled]="
-              context['orderPage']() + 1 >= context['orderTotalPages']()
+              workspace.orderPage() + 1 >= workspace.orderTotalPages()
             "
-            (click)="context['changeOrderPage'](context['orderPage']() + 1)"
+            (click)="workspace.changeOrderPage(workspace.orderPage() + 1)"
           >
             Next
           </button>

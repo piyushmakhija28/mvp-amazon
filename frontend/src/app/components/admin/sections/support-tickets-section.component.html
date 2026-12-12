@@ -1,23 +1,23 @@
 <section
   id="admin-panel-tickets"
   class="ticket-workspace"
-  [hidden]="context['activeTab']() !== 'tickets'"
+  [hidden]="workspace.activeTab() !== 'tickets'"
 >
-  @if (context["activeTab"]() === "tickets") {
+  @if (workspace.activeTab() === "tickets") {
     <div class="admin-list-toolbar">
       <label class="admin-list-search" for="admin-ticket-search">
         <span class="sr-only">Search</span>
         <input id="admin-ticket-search" type="search" placeholder="Search support tickets"
-          [ngModel]="context['adminSearch']()"
-          (ngModelChange)="context['setAdminSearch']($event)" />
+          [ngModel]="workspace.adminSearch()"
+          (ngModelChange)="workspace.setAdminSearch($event)" />
       </label>
       <div class="workspace-header-actions">
         <label class="inline-filter"
           >Status:
           <select
             class="shared-control"
-            [ngModel]="context['ticketStatusFilter']"
-            (ngModelChange)="context['updateTicketStatusFilter']($event)"
+            [ngModel]="workspace.ticketStatusFilter"
+            (ngModelChange)="workspace.updateTicketStatusFilter($event)"
           >
             <option value="">All</option>
             <option value="OPEN">OPEN</option>
@@ -31,8 +31,8 @@
           >Priority:
           <select
             class="shared-control"
-            [ngModel]="context['ticketPriorityFilter']"
-            (ngModelChange)="context['updateTicketPriorityFilter']($event)"
+            [ngModel]="workspace.ticketPriorityFilter"
+            (ngModelChange)="workspace.updateTicketPriorityFilter($event)"
           >
             <option value="">All</option>
             <option value="LOW">LOW</option>
@@ -42,8 +42,8 @@
           </select>
         </label>
       </div>
-      <span class="count-pill">{{ context["ticketTotalElements"]() }} {{ context["ticketTotalElements"]() === 1 ? 'ticket' : 'tickets' }}</span>
-      <button type="button" class="btn btn-primary" (click)="context['loadAdminTickets']()">Refresh</button>
+      <span class="count-pill">{{ workspace.ticketTotalElements() }} {{ workspace.ticketTotalElements() === 1 ? 'ticket' : 'tickets' }}</span>
+      <button type="button" class="btn btn-primary" (click)="workspace.loadAdminTickets()">Refresh</button>
     </div>
     <div class="table-wrap">
       <table class="data-table">
@@ -58,7 +58,7 @@
           </tr>
         </thead>
         <tbody>
-          @if (context["adminTicketsLoading"]()) {
+          @if (workspace.adminTicketsLoading()) {
             <tr>
               <td colspan="6">
                 <span
@@ -68,28 +68,28 @@
                 ></span>
               </td>
             </tr>
-          } @else if (context["adminTicketsError"]()) {
+          } @else if (workspace.adminTicketsError()) {
             <tr>
               <td colspan="6">
                 <div class="refresh-alert" role="alert">
-                  <span>{{ context["adminTicketsError"]() }}</span
+                  <span>{{ workspace.adminTicketsError() }}</span
                   ><button
                     type="button"
                     class="btn btn-secondary"
-                    (click)="context['loadAdminTickets']()"
+                    (click)="workspace.loadAdminTickets()"
                   >
                     Retry
                   </button>
                 </div>
               </td>
             </tr>
-          } @else if (context["adminTickets"]().length === 0) {
+          } @else if (workspace.adminTickets().length === 0) {
             <tr>
               <td colspan="6" class="table-empty-cell">No support tickets</td>
             </tr>
           } @else {
             @for (
-              tkt of context["filterAdminRows"](context["adminTickets"]());
+              tkt of workspace.filterAdminRows(workspace.adminTickets());
               track tkt.id
             ) {
               <tr>
@@ -114,7 +114,7 @@
                     <button
                       type="button"
                       class="btn btn-secondary"
-                      (click)="context['selectAdminTicket'](tkt.id)"
+                      (click)="workspace.selectAdminTicket(tkt.id)"
                     >
                       Open ticket
                     </button>
@@ -128,29 +128,29 @@
     </div>
 
     @if (
-      !context["adminTicketsLoading"]() &&
-      !context["adminTicketsError"]() &&
-      context["ticketTotalPages"]() > 1
+      !workspace.adminTicketsLoading() &&
+      !workspace.adminTicketsError() &&
+      workspace.ticketTotalPages() > 1
     ) {
       <nav class="pagination" aria-label="Support ticket pages">
         <div>
           <button
             type="button"
             class="btn btn-secondary"
-            [disabled]="context['ticketPage']() === 0"
-            (click)="context['changeTicketPage'](context['ticketPage']() - 1)"
+            [disabled]="workspace.ticketPage() === 0"
+            (click)="workspace.changeTicketPage(workspace.ticketPage() - 1)"
           >
             Previous</button
           ><span
-            >Page {{ context["ticketPage"]() + 1 }} of
-            {{ context["ticketTotalPages"]() }}</span
+            >Page {{ workspace.ticketPage() + 1 }} of
+            {{ workspace.ticketTotalPages() }}</span
           ><button
             type="button"
             class="btn btn-secondary"
             [disabled]="
-              context['ticketPage']() + 1 >= context['ticketTotalPages']()
+              workspace.ticketPage() + 1 >= workspace.ticketTotalPages()
             "
-            (click)="context['changeTicketPage'](context['ticketPage']() + 1)"
+            (click)="workspace.changeTicketPage(workspace.ticketPage() + 1)"
           >
             Next
           </button>
@@ -158,32 +158,32 @@
       </nav>
     }
 
-    @if (context["selectedAdminTicketLoading"]()) {
+    @if (workspace.selectedAdminTicketLoading()) {
       <div
         class="skeleton skeleton-line"
         role="status"
         aria-label="Loading"
       ></div>
     }
-    @if (context["selectedAdminTicketError"]()) {
+    @if (workspace.selectedAdminTicketError()) {
       <div class="refresh-alert" role="alert">
-        <span>{{ context["selectedAdminTicketError"]() }}</span
+        <span>{{ workspace.selectedAdminTicketError() }}</span
         ><button
           type="button"
           class="btn btn-secondary"
-          (click)="context['retrySelectedAdminTicket']()"
+          (click)="workspace.retrySelectedAdminTicket()"
         >
           Retry
         </button>
       </div>
     }
-    @if (context["selectedAdminTicket"](); as activeTicket) {
+    @if (workspace.selectedAdminTicket(); as activeTicket) {
       <div class="admin-drawer-layer">
         <button
           type="button"
           class="admin-drawer-backdrop"
           aria-label="Close ticket details"
-          (click)="context['selectedAdminTicket'].set(null)"
+          (click)="workspace.selectedAdminTicket.set(null)"
         ></button>
         <aside
           class="admin-form-drawer"
@@ -197,7 +197,7 @@
             <button
               type="button"
               class="btn btn-secondary"
-              (click)="context['selectedAdminTicket'].set(null)"
+              (click)="workspace.selectedAdminTicket.set(null)"
             >
               Close
             </button>
@@ -242,7 +242,7 @@
                   <input
                     name="adminTicketReply"
                     type="text"
-                    [(ngModel)]="context['adminTicketReply']"
+                    [(ngModel)]="workspace.adminTicketReply"
                     maxlength="2000"
                     placeholder="Write response to customer"
                   />
@@ -251,7 +251,7 @@
                   <button
                     type="button"
                     class="btn btn-primary"
-                    (click)="context['submitAdminTicketReply'](activeTicket.id)"
+                    (click)="workspace.submitAdminTicketReply(activeTicket.id)"
                   >
                     Send admin reply
                   </button>
@@ -265,7 +265,7 @@
                 <select
                   class="shared-control"
                   name="adminTicketStatusDraft"
-                  [(ngModel)]="context['adminTicketStatusDraft']"
+                  [(ngModel)]="workspace.adminTicketStatusDraft"
                 >
                   <option value="OPEN">OPEN</option>
                   <option value="IN_PROGRESS">IN_PROGRESS</option>
@@ -281,7 +281,7 @@
                 <input
                   name="adminTicketResolutionNote"
                   type="text"
-                  [(ngModel)]="context['adminTicketResolutionNote']"
+                  [(ngModel)]="workspace.adminTicketResolutionNote"
                   maxlength="500"
                   placeholder="Resolution summary"
                 />
@@ -290,7 +290,7 @@
                 <button
                   type="button"
                   class="btn btn-secondary"
-                  (click)="context['updateAdminTicket'](activeTicket.id)"
+                  (click)="workspace.updateAdminTicket(activeTicket.id)"
                 >
                   Update ticket status
                 </button>

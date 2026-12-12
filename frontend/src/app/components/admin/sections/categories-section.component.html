@@ -1,26 +1,26 @@
 <section
   id="admin-panel-categories"
   class="manager-panel"
-  [hidden]="context['activeTab']() !== 'categories'"
+  [hidden]="workspace.activeTab() !== 'categories'"
 >
-  @if (context["activeTab"]() === "categories") {
+  @if (workspace.activeTab() === "categories") {
     <div class="admin-list-toolbar">
       <label class="admin-list-search" for="admin-category-search">
         <span class="sr-only">Search</span>
         <input id="admin-category-search" type="search" placeholder="Search categories"
-          [ngModel]="context['adminSearch']()"
-          (ngModelChange)="context['setAdminSearch']($event)" />
+          [ngModel]="workspace.adminSearch()"
+          (ngModelChange)="workspace.setAdminSearch($event)" />
       </label>
-      <span class="count-pill">{{ context["adminCategories"]().length }} {{ context["adminCategories"]().length === 1 ? 'category' : 'categories' }}</span>
-      <button type="button" class="btn btn-primary" (click)="context['openNewCategoryForm']()">Add category</button>
+      <span class="count-pill">{{ workspace.adminCategories().length }} {{ workspace.adminCategories().length === 1 ? 'category' : 'categories' }}</span>
+      <button type="button" class="btn btn-primary" (click)="workspace.openNewCategoryForm()">Add category</button>
     </div>
-    @if (context["showCategoryForm"]()) {
+    @if (workspace.showCategoryForm()) {
       <div class="admin-drawer-layer">
         <button
           type="button"
           class="admin-drawer-backdrop"
           aria-label="Close category editor"
-          (click)="context['showCategoryForm'].set(false)"
+          (click)="workspace.showCategoryForm.set(false)"
         ></button>
         <aside
           class="admin-form-drawer"
@@ -33,7 +33,7 @@
             <div>
               <h2 id="category-drawer-title">
                 {{
-                  context["editingCategoryId"]() !== null
+                  workspace.editingCategoryId() !== null
                     ? "Edit category"
                     : "New category"
                 }}
@@ -42,15 +42,15 @@
             <button
               type="button"
               class="btn btn-secondary"
-              (click)="context['showCategoryForm'].set(false)"
+              (click)="workspace.showCategoryForm.set(false)"
             >
               Close
             </button>
           </header>
-          <form class="product-form" (ngSubmit)="context['saveCategory']()">
+          <form class="product-form" (ngSubmit)="workspace.saveCategory()">
             <h3 class="sr-only">
               {{
-                context["editingCategoryId"]() !== null
+                workspace.editingCategoryId() !== null
                   ? "Edit Category"
                   : "Create Category"
               }}
@@ -61,7 +61,7 @@
                 ><input
                   id="cat-name"
                   name="catName"
-                  [(ngModel)]="context['categoryForm'].name"
+                  [(ngModel)]="workspace.categoryForm.name"
                   required
                 />
               </div>
@@ -70,7 +70,7 @@
                 ><input
                   id="cat-slug"
                   name="catSlug"
-                  [(ngModel)]="context['categoryForm'].slug"
+                  [(ngModel)]="workspace.categoryForm.slug"
                 />
               </div>
               <div class="form-field">
@@ -80,7 +80,7 @@
                   name="catOrder"
                   type="number"
                   min="0"
-                  [(ngModel)]="context['categoryForm'].displayOrder"
+                  [(ngModel)]="workspace.categoryForm.displayOrder"
                 />
               </div>
             </div>
@@ -89,7 +89,7 @@
               ><input
                 id="cat-desc"
                 name="catDesc"
-                [(ngModel)]="context['categoryForm'].description"
+                [(ngModel)]="workspace.categoryForm.description"
               />
             </div>
             <div class="form-actions">
@@ -99,7 +99,7 @@
               <button
                 type="button"
                 class="btn btn-secondary"
-                (click)="context['showCategoryForm'].set(false)"
+                (click)="workspace.showCategoryForm.set(false)"
               >
                 Cancel
               </button>
@@ -121,7 +121,7 @@
           </tr>
         </thead>
         <tbody>
-          @if (context["categoriesLoading"]()) {
+          @if (workspace.categoriesLoading()) {
             <tr>
               <td colspan="6">
                 <span
@@ -131,16 +131,16 @@
                 ></span>
               </td>
             </tr>
-          } @else if (context["categoriesError"]()) {
+          } @else if (workspace.categoriesError()) {
             <tr>
               <td colspan="6" role="alert">
                 Categories could not be loaded.
-                <button type="button" class="text-action" (click)="context['loadAdminCategories']()">Retry</button>
+                <button type="button" class="text-action" (click)="workspace.loadAdminCategories()">Retry</button>
               </td>
             </tr>
           } @else {
             @for (
-              cat of context["filterAdminRows"](context["adminCategories"]());
+              cat of workspace.filterAdminRows(workspace.adminCategories());
               track cat.id
             ) {
               <tr>
@@ -160,14 +160,14 @@
                     <button
                       type="button"
                       class="btn btn-secondary"
-                      (click)="context['editCategory'](cat)"
+                      (click)="workspace.editCategory(cat)"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       class="btn btn-danger"
-                      (click)="context['archiveOrDeleteCategory'](cat.id)"
+                      (click)="workspace.archiveOrDeleteCategory(cat.id)"
                     >
                       Archive / Delete
                     </button>

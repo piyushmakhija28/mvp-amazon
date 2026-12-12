@@ -1,36 +1,36 @@
 <section
   id="admin-panel-inventory-audit"
   class="manager-panel"
-  [hidden]="context['activeTab']() !== 'inventory-audit'"
+  [hidden]="workspace.activeTab() !== 'inventory-audit'"
 >
-  @if (context["activeTab"]() === "inventory-audit") {
+  @if (workspace.activeTab() === "inventory-audit") {
     <div class="admin-list-toolbar">
       <label class="admin-list-search" for="admin-inventory-search">
         <span class="sr-only">Search</span>
         <input id="admin-inventory-search" type="search" placeholder="Search inventory ledger"
-          [ngModel]="context['adminSearch']()"
-          (ngModelChange)="context['setAdminSearch']($event)" />
+          [ngModel]="workspace.adminSearch()"
+          (ngModelChange)="workspace.setAdminSearch($event)" />
       </label>
       <label class="inline-filter" for="admin-inventory-filter">Product</label>
       <select class="shared-control" id="admin-inventory-filter"
-          [ngModel]="context['inventoryProductFilter']"
-          (ngModelChange)="context['updateInventoryFilter']($event)">
+          [ngModel]="workspace.inventoryProductFilter"
+          (ngModelChange)="workspace.updateInventoryFilter($event)">
           <option value="">All products</option>
-          @for (item of context["products"](); track item.id) {
+          @for (item of workspace.products(); track item.id) {
             <option [value]="item.id">{{ item.sku }} — {{ item.title }}</option>
           }
       </select>
-      <span class="count-pill">{{ context["inventoryTotalElements"]() }} {{ context["inventoryTotalElements"]() === 1 ? 'entry' : 'entries' }}</span>
-      <button type="button" class="btn btn-primary" (click)="context['openInventoryAdjustmentForm']()">Record adjustment</button>
+      <span class="count-pill">{{ workspace.inventoryTotalElements() }} {{ workspace.inventoryTotalElements() === 1 ? 'entry' : 'entries' }}</span>
+      <button type="button" class="btn btn-primary" (click)="workspace.openInventoryAdjustmentForm()">Record adjustment</button>
     </div>
 
-    @if (context["showInventoryAdjustmentForm"]()) {
+    @if (workspace.showInventoryAdjustmentForm()) {
       <div class="admin-drawer-layer">
         <button
           type="button"
           class="admin-drawer-backdrop"
           aria-label="Close inventory adjustment"
-          (click)="context['showInventoryAdjustmentForm'].set(false)"
+          (click)="workspace.showInventoryAdjustmentForm.set(false)"
         ></button>
         <aside
           class="admin-form-drawer"
@@ -46,14 +46,14 @@
             <button
               type="button"
               class="btn btn-secondary"
-              (click)="context['showInventoryAdjustmentForm'].set(false)"
+              (click)="workspace.showInventoryAdjustmentForm.set(false)"
             >
               Close
             </button>
           </header>
           <form
             class="product-form"
-            (ngSubmit)="context['submitInventoryAdjustment']()"
+            (ngSubmit)="workspace.submitInventoryAdjustment()"
           >
             <div class="form-grid">
               <label
@@ -61,10 +61,10 @@
                 <select
                   class="shared-control"
                   name="adjustmentProductId"
-                  [(ngModel)]="context['adjustmentProductId']"
+                  [(ngModel)]="workspace.adjustmentProductId"
                   required
                 >
-                  @for (item of context["products"](); track item.id) {
+                  @for (item of workspace.products(); track item.id) {
                     <option [ngValue]="item.id">
                       {{ item.sku }} — {{ item.title }} (Stock:
                       {{ item.stockQuantity }})
@@ -77,11 +77,11 @@
                 <select
                   class="shared-control"
                   name="adjustmentReasonCode"
-                  [(ngModel)]="context['adjustmentReasonCode']"
+                  [(ngModel)]="workspace.adjustmentReasonCode"
                   required
                 >
                   @for (
-                    reason of context["adjustmentReasonCodes"];
+                    reason of workspace.adjustmentReasonCodes;
                     track reason
                   ) {
                     <option [value]="reason">{{ reason }}</option>
@@ -94,7 +94,7 @@
                   name="adjustmentDelta"
                   type="number"
                   step="1"
-                  [(ngModel)]="context['adjustmentDelta']"
+                  [(ngModel)]="workspace.adjustmentDelta"
                   required
                 />
               </label>
@@ -104,7 +104,7 @@
                   name="adjustmentNote"
                   type="text"
                   maxlength="300"
-                  [(ngModel)]="context['adjustmentNote']"
+                  [(ngModel)]="workspace.adjustmentNote"
                   placeholder="Supplier batch, cycle count, or damage note"
                 />
               </label>
@@ -116,7 +116,7 @@
               <button
                 type="button"
                 class="btn btn-secondary"
-                (click)="context['showInventoryAdjustmentForm'].set(false)"
+                (click)="workspace.showInventoryAdjustmentForm.set(false)"
               >
                 Cancel
               </button>
@@ -140,7 +140,7 @@
           </tr>
         </thead>
         <tbody>
-          @if (context["inventoryAdjustmentsLoading"]()) {
+          @if (workspace.inventoryAdjustmentsLoading()) {
             <tr>
               <td colspan="7">
                 <span
@@ -150,29 +150,29 @@
                 ></span>
               </td>
             </tr>
-          } @else if (context["inventoryAdjustmentsError"]()) {
+          } @else if (workspace.inventoryAdjustmentsError()) {
             <tr>
               <td colspan="7">
                 <div class="refresh-alert" role="alert">
-                  <span>{{ context["inventoryAdjustmentsError"]() }}</span
+                  <span>{{ workspace.inventoryAdjustmentsError() }}</span
                   ><button
                     type="button"
                     class="btn btn-secondary"
-                    (click)="context['loadInventoryAdjustments']()"
+                    (click)="workspace.loadInventoryAdjustments()"
                   >
                     Retry
                   </button>
                 </div>
               </td>
             </tr>
-          } @else if (context["inventoryAdjustments"]().length === 0) {
+          } @else if (workspace.inventoryAdjustments().length === 0) {
             <tr>
               <td colspan="7" class="table-empty-cell">No inventory entries</td>
             </tr>
           } @else {
             @for (
-              entry of context["filterAdminRows"](
-                context["inventoryAdjustments"]()
+              entry of workspace.filterAdminRows(
+                workspace.inventoryAdjustments()
               );
               track entry.id
             ) {
@@ -209,32 +209,32 @@
       </table>
     </div>
     @if (
-      !context["inventoryAdjustmentsLoading"]() &&
-      !context["inventoryAdjustmentsError"]() &&
-      context["inventoryTotalPages"]() > 1
+      !workspace.inventoryAdjustmentsLoading() &&
+      !workspace.inventoryAdjustmentsError() &&
+      workspace.inventoryTotalPages() > 1
     ) {
       <nav class="pagination" aria-label="Inventory audit pages">
         <div>
           <button
             type="button"
             class="btn btn-secondary"
-            [disabled]="context['inventoryPage']() === 0"
+            [disabled]="workspace.inventoryPage() === 0"
             (click)="
-              context['changeInventoryPage'](context['inventoryPage']() - 1)
+              workspace.changeInventoryPage(workspace.inventoryPage() - 1)
             "
           >
             Previous</button
           ><span
-            >Page {{ context["inventoryPage"]() + 1 }} of
-            {{ context["inventoryTotalPages"]() }}</span
+            >Page {{ workspace.inventoryPage() + 1 }} of
+            {{ workspace.inventoryTotalPages() }}</span
           ><button
             type="button"
             class="btn btn-secondary"
             [disabled]="
-              context['inventoryPage']() + 1 >= context['inventoryTotalPages']()
+              workspace.inventoryPage() + 1 >= workspace.inventoryTotalPages()
             "
             (click)="
-              context['changeInventoryPage'](context['inventoryPage']() + 1)
+              workspace.changeInventoryPage(workspace.inventoryPage() + 1)
             "
           >
             Next
