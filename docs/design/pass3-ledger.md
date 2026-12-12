@@ -19,7 +19,7 @@
 - [x] T17 Type the sections — Proof: Angular build passed; `ui:lint` passed (115 files); unit tests passed (56/56); fixture screenshots passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-admin-overview.png` and `mobile-admin-overview.png`. All section components inject `AdminWorkspaceService` and templates bind typed properties; removed `Record<string, any>` context plumbing. Decision: retained the shared route-driven `AdminComponent` section switch because `admin/:section` is resolved through its workspace service and owns confirmation/range controls. Critic: overview action hierarchy is clear; no mobile horizontal overflow. Weakest: mobile KPI cards stack unevenly; below-fold panels require scrolling.
 - [ ] T18 Split admin workspace service
 - [ ] T19 Kill the .global.scss files
-- [ ] T20 Profile component
+- [x] T20 Profile component — Proof: inline profile template/styles moved to `profile.component.html` and `.scss`; Angular build passed; `ui:lint` passed (117 files); 56/56 unit tests passed; fixture screenshots passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-account.png` and `mobile-account.png`. Pure template/style move; account form behavior unchanged. Critic: Save action is clear; no mobile clipping or horizontal overflow. Weakest: account navigation scrolls horizontally; desktop page continues far below first viewport.
 - [ ] T21 Extend ui:lint
 - [ ] T22 Final screenshots + report
 
