@@ -1,7 +1,7 @@
 .product-page {
   display: grid;
   gap: 24px;
-  padding-block: 20px 72px;
+  padding-block: 24px 72px;
 
 .breadcrumbs {
   display: flex;
@@ -32,9 +32,9 @@
 
 .product-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.8fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
   align-items: start;
-  gap: clamp(28px, 5vw, 72px);
+  gap: 48px;
 }
 
 .gallery-column {

@@ -6,7 +6,7 @@
 - [x] T4 One category UI — Proof: Angular build passed; `ui:lint` passed (114 files); screenshot fixture E2E passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-home.png`, `mobile-home.png`. Critic: primary catalog is clear; spacing aligned; no 390px overflow. Weakest: rating stars remain hollow (T5); product cards lack reserved empty rating rows (T6).
 - [x] T5 Real rating star — Proof: Angular build passed; `ui:lint` passed; screenshot fixture tests passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-home.png`, `mobile-home.png`. Rated products show one filled amber star and value/count; no 390px overflow. Weakest: unrated cards have no reserved row yet (T6); card heights differ; Add controls still rely on hover/visibility on desktop.
 - [x] T6 Even cards — Proof: Angular build passed; `ui:lint` passed; fixture screenshot tests passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-home.png`, `mobile-home.png`. Rating rows show “New” for unreviewed items, status space is reserved, and Add controls align. No mobile horizontal overflow. Weakest: second row continues below viewport; unavailable Add stays visible but disabled; heart controls are still wishlist vocabulary (T8).
-- [ ] T7 PDP spacing
+- [x] T7 PDP spacing — Proof: Angular build passed; `ui:lint` passed; fixture screenshot tests passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-product-detail.png`, `mobile-product-detail.png`. 24px top spacing and 48px column gap visible; duplicate image values remain deduplicated and thumbnail row appears for 2 images. No mobile horizontal overflow. Weakest: breadcrumb text wraps if category names grow; mobile thumbnails sit below image; gallery thumbnails are small.
 - [ ] T8 One vocabulary
 - [ ] T9 One control style
 - [ ] T10 Unique icons
@@ -22,6 +22,7 @@
 - [ ] T20 Profile component
 - [ ] T21 Extend ui:lint
 - [ ] T22 Final screenshots + report
+
 
 
 
