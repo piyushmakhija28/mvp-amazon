@@ -3,7 +3,7 @@
 - [x] T1 Real stepper — Proof: Angular build passed; `ui:lint` passed (114 source files); fixture screenshots opened: `docs/design/screenshots/after/desktop-checkout.png`, `mobile-checkout.png`. Critic: primary action yes; no horizontal overflow at 390px. Weakest remaining: intro copy is generic; textarea resize affordance is browser native; later steps need their own screenshot review.
 - [x] T2 Summary polish — Proof: Angular build passed; `ui:lint` passed (114 source files); screenshots opened: `docs/design/screenshots/after/desktop-cart.png`, `mobile-cart.png`, `desktop-orders.png`, `mobile-orders.png`, `desktop-checkout.png`, `mobile-checkout.png`. Critic: main totals are clear; mobile screenshots have no horizontal overflow. Weakest remaining: saved-items copy still says “Wishlist”; order details list tax lines separately.
 - [x] T3 One container — Proof: Angular build passed; `ui:lint` passed (114 source files); fixture E2E screenshot run passed (1440, 1920, 390); opened `docs/design/screenshots/after/desktop-home.png` and `wide-home.png`. Logo/content left edges align at 1440 and 1920; 390 has no horizontal overflow. Weakest remaining: home rail still occupies space (T4); category nav wraps on narrow widths; visible star treatment remains outline (T5).
-- [ ] T4 One category UI
+- [x] T4 One category UI — Proof: Angular build passed; `ui:lint` passed (114 files); screenshot fixture E2E passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-home.png`, `mobile-home.png`. Critic: primary catalog is clear; spacing aligned; no 390px overflow. Weakest: rating stars remain hollow (T5); product cards lack reserved empty rating rows (T6).
 - [ ] T5 Real rating star
 - [ ] T6 Even cards
 - [ ] T7 PDP spacing
@@ -22,5 +22,6 @@
 - [ ] T20 Profile component
 - [ ] T21 Extend ui:lint
 - [ ] T22 Final screenshots + report
+
 
 

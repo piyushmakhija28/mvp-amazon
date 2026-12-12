@@ -23,7 +23,6 @@ import {
   PRODUCT_PRICE_FILTER_PRESETS,
   PRODUCT_PRICE_FILTER_STEP
 } from '../../../config/store-policy';
-import { catchError, forkJoin, map, of } from 'rxjs';
 
 /**
  * Storefront catalog with category navigation, filters, sorting, and pagination.
@@ -49,9 +48,6 @@ export class HomeComponent implements OnInit {
 
   protected readonly products = signal<readonly ProductSummaryDto[]>([]);
   protected readonly categories = signal<readonly CategoryDto[]>([]);
-  protected readonly categoryTiles = signal<readonly CategoryTile[]>([]);
-  protected readonly categoriesLoading = signal<boolean>(true);
-  protected readonly categoryError = signal<string | null>(null);
   protected readonly pagination = signal<PageMetadata | null>(null);
   protected readonly loading = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -149,22 +145,10 @@ export class HomeComponent implements OnInit {
   }
 
   protected loadCategories(): void {
-    this.categoriesLoading.set(true);
-    this.categoryError.set(null);
     this.productService.listCategories().subscribe({
-      next: (cats) => {
-        this.categories.set(cats);
-        this.categoriesLoading.set(false);
-        if (!cats.length) { this.categoryTiles.set([]); return; }
-        forkJoin(cats.map((category) => this.productService.listProducts({ categoryId: category.id, page: 0, size: 1 }).pipe(
-          map((page) => ({ category, imageUrl: page.content[0]?.imageUrl })),
-          catchError(() => of({ category }))
-        ))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((tiles) => this.categoryTiles.set(tiles));
-      },
-      error: (err: Error) => {
+      next: (categories) => this.categories.set(categories),
+      error: () => {
         this.categories.set([]);
-        this.categoriesLoading.set(false);
-        this.categoryError.set(err.message || 'Categories could not be loaded.');
       }
     });
   }
@@ -364,7 +348,3 @@ export class HomeComponent implements OnInit {
   }
 }
 
-interface CategoryTile {
-  readonly category: CategoryDto;
-  readonly imageUrl?: string;
-}
