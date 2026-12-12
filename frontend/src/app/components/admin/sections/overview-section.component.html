@@ -19,6 +19,7 @@
           @if (data.revenue.changePercent !== null) {
             <span class="kpi-trend" [class.trend-down]="data.revenue.changePercent < 0">
               {{ data.revenue.changePercent > 0 ? '+' : '' }}{{ data.revenue.changePercent }}%
+              vs previous {{ data.range === '12m' ? '12 months' : data.range === '7d' ? '7 days' : '30 days' }}
             </span>
           }
         }
@@ -33,17 +34,9 @@
           @if (data.orders.changePercent !== null) {
             <span class="kpi-trend" [class.trend-down]="data.orders.changePercent < 0">
               {{ data.orders.changePercent > 0 ? '+' : '' }}{{ data.orders.changePercent }}%
+              vs previous {{ data.range === '12m' ? '12 months' : data.range === '7d' ? '7 days' : '30 days' }}
             </span>
           }
-        }
-      </article>
-
-      <article class="kpi-card">
-        <span class="kpi-label">Conversion</span>
-        @if (context['analytics']()?.conversionTrackingAvailable && context['analytics']()?.conversionRatePercent !== null) {
-          <strong class="kpi-value">{{ context['analytics']()?.conversionRatePercent }}%</strong>
-        } @else {
-          <strong class="kpi-value">&mdash;</strong>
         }
       </article>
 
@@ -56,6 +49,7 @@
           @if (data.activeCustomers.changePercent !== null) {
             <span class="kpi-trend" [class.trend-down]="data.activeCustomers.changePercent < 0">
               {{ data.activeCustomers.changePercent > 0 ? '+' : '' }}{{ data.activeCustomers.changePercent }}%
+              vs previous {{ data.range === '12m' ? '12 months' : data.range === '7d' ? '7 days' : '30 days' }}
             </span>
           }
         }
@@ -106,8 +100,12 @@
         <article class="workspace-card span-8" aria-labelledby="revenue-title">
           <div class="section-heading">
             <h2 id="revenue-title">Captured revenue</h2>
+            <strong class="chart-total">{{ data.revenue.current | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
             @if (data.revenue.changePercent !== null) {
-              <span class="change-note">{{ data.revenue.changePercent }}%</span>
+              <span class="change-note">
+                {{ data.revenue.changePercent > 0 ? '+' : '' }}{{ data.revenue.changePercent }}%
+                vs previous {{ data.range === '12m' ? '12 months' : data.range === '7d' ? '7 days' : '30 days' }}
+              </span>
             }
           </div>
           @if (data.series.length > 0) {
@@ -182,15 +180,6 @@
                 </tbody>
               </table>
             </div>
-          } @else {
-            <span class="panel-empty">&mdash;</span>
-          }
-        </article>
-
-        <article class="workspace-card span-4" aria-labelledby="conversion-title">
-          <div class="section-heading"><h2 id="conversion-title">Conversion rate</h2></div>
-          @if (data.conversionTrackingAvailable && data.conversionRatePercent !== null) {
-            <strong class="conversion-value">{{ data.conversionRatePercent }}%</strong>
           } @else {
             <span class="panel-empty">&mdash;</span>
           }
