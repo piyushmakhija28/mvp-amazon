@@ -9,12 +9,12 @@
         [class.filled]="isFilled(star)"
         [attr.aria-label]="'Rate ' + star + ' out of 5 stars'"
         (click)="selectStar(star)">
-        <app-icon name="star" [size]="18" />
+        <app-icon name="star" [size]="18" [filled]="isFilled(star)" />
       </button>
     }
   } @else {
+    <app-icon class="rating-star" name="star" [size]="14" [filled]="true" />
     <span class="rating-value tabular-nums">{{ rating().toFixed(1) }}</span>
-    <app-icon class="rating-star" name="star" [size]="14" />
     @if (reviewCount() !== null) {
       <span class="review-count tabular-nums">({{ reviewCount() }})</span>
     }

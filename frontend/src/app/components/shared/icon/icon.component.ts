@@ -46,6 +46,7 @@ export type IconName =
       class="icon"
       [attr.width]="size()"
       [attr.height]="size()"
+      [attr.fill]="filled() ? 'currentColor' : 'none'"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -202,4 +203,5 @@ export class IconComponent {
   readonly size = input<number, string | number>(20, {
     transform: numberAttribute,
   });
+  readonly filled = input(false);
 }

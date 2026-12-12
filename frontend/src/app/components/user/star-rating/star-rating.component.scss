@@ -9,7 +9,7 @@
 }
 
 .rating-value { font-weight: 600; }
-.rating-star { color: var(--color-warning); }
+.rating-star { color: #B7791F; }
 .review-count { color: var(--color-muted); }
 
 .star-btn {
@@ -24,4 +24,4 @@
   cursor: pointer;
 }
 
-.star-btn.filled { color: var(--color-warning); }
+.star-btn.filled { color: #B7791F; }
