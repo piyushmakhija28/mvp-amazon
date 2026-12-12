@@ -4,14 +4,15 @@
   [hidden]="context['activeTab']() !== 'coupons'"
 >
   @if (context["activeTab"]() === "coupons") {
-    <div class="panel-header panel-header--actions-only">
-      <button
-        type="button"
-        class="btn btn-primary"
-        (click)="context['openNewCouponForm']()"
-      >
-        Add coupon
-      </button>
+    <div class="admin-list-toolbar">
+      <label class="admin-list-search" for="admin-coupon-search">
+        <span class="sr-only">Search</span>
+        <input id="admin-coupon-search" type="search" placeholder="Search coupons"
+          [ngModel]="context['adminSearch']()"
+          (ngModelChange)="context['setAdminSearch']($event)" />
+      </label>
+      <span class="count-pill">{{ context["couponTotalElements"]() }} {{ context["couponTotalElements"]() === 1 ? 'coupon' : 'coupons' }}</span>
+      <button type="button" class="btn btn-primary" (click)="context['openNewCouponForm']()">Add coupon</button>
     </div>
     @if (context["showCouponForm"]()) {
       <div class="admin-drawer-layer">
@@ -182,14 +183,6 @@
         </aside>
       </div>
     }
-    <label class="admin-list-search"
-      >Search<input
-        type="search"
-        aria-label="Search coupons"
-        placeholder="Search coupons"
-        [ngModel]="context['adminSearch']()"
-        (ngModelChange)="context['setAdminSearch']($event)"
-    /></label>
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -230,7 +223,7 @@
             </tr>
           } @else if (context["coupons"]().length === 0) {
             <tr>
-              <td colspan="6">&mdash;</td>
+              <td colspan="6" class="table-empty-cell">No coupons</td>
             </tr>
           } @else {
             @for (
@@ -253,9 +246,9 @@
                 </td>
                 <td>{{ cpn.usedCount }} / {{ cpn.usageLimit ?? "∞" }}</td>
                 <td>
-                  <span class="badge" [class.badge-info]="cpn.active">{{
-                    cpn.active ? "Active" : "Inactive"
-                  }}</span>
+                  <app-badge [status]="cpn.active ? 'ACTIVE' : 'INACTIVE'">
+                    {{ cpn.active ? "Active" : "Inactive" }}
+                  </app-badge>
                 </td>
                 <td class="actions-cell">
                   <admin-row-actions [label]="'Actions for coupon ' + cpn.code">
@@ -286,7 +279,7 @@
     @if (
       !context["couponsLoading"]() &&
       !context["couponsError"]() &&
-      context["couponTotalPages"]() > 0
+      context["couponTotalPages"]() > 1
     ) {
       <nav class="pagination" aria-label="Coupon pages">
         <div>

@@ -4,7 +4,13 @@
   [hidden]="context['activeTab']() !== 'tickets'"
 >
   @if (context["activeTab"]() === "tickets") {
-    <div class="panel-header">
+    <div class="admin-list-toolbar">
+      <label class="admin-list-search" for="admin-ticket-search">
+        <span class="sr-only">Search</span>
+        <input id="admin-ticket-search" type="search" placeholder="Search support tickets"
+          [ngModel]="context['adminSearch']()"
+          (ngModelChange)="context['setAdminSearch']($event)" />
+      </label>
       <div class="workspace-header-actions">
         <label class="inline-filter"
           >Status:
@@ -36,16 +42,9 @@
           </select>
         </label>
       </div>
+      <span class="count-pill">{{ context["ticketTotalElements"]() }} {{ context["ticketTotalElements"]() === 1 ? 'ticket' : 'tickets' }}</span>
+      <button type="button" class="btn btn-primary" (click)="context['loadAdminTickets']()">Refresh</button>
     </div>
-
-    <label class="admin-list-search"
-      >Search<input
-        type="search"
-        aria-label="Search support tickets"
-        placeholder="Search support tickets"
-        [ngModel]="context['adminSearch']()"
-        (ngModelChange)="context['setAdminSearch']($event)"
-    /></label>
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -86,7 +85,7 @@
             </tr>
           } @else if (context["adminTickets"]().length === 0) {
             <tr>
-              <td colspan="6">&mdash;</td>
+              <td colspan="6" class="table-empty-cell">No support tickets</td>
             </tr>
           } @else {
             @for (
@@ -131,7 +130,7 @@
     @if (
       !context["adminTicketsLoading"]() &&
       !context["adminTicketsError"]() &&
-      context["ticketTotalPages"]() > 0
+      context["ticketTotalPages"]() > 1
     ) {
       <nav class="pagination" aria-label="Support ticket pages">
         <div>

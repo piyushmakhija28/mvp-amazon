@@ -4,14 +4,15 @@
   [hidden]="context['activeTab']() !== 'categories'"
 >
   @if (context["activeTab"]() === "categories") {
-    <div class="panel-header panel-header--actions-only">
-      <button
-        type="button"
-        class="btn btn-primary"
-        (click)="context['openNewCategoryForm']()"
-      >
-        Add category
-      </button>
+    <div class="admin-list-toolbar">
+      <label class="admin-list-search" for="admin-category-search">
+        <span class="sr-only">Search</span>
+        <input id="admin-category-search" type="search" placeholder="Search categories"
+          [ngModel]="context['adminSearch']()"
+          (ngModelChange)="context['setAdminSearch']($event)" />
+      </label>
+      <span class="count-pill">{{ context["adminCategories"]().length }} {{ context["adminCategories"]().length === 1 ? 'category' : 'categories' }}</span>
+      <button type="button" class="btn btn-primary" (click)="context['openNewCategoryForm']()">Add category</button>
     </div>
     @if (context["showCategoryForm"]()) {
       <div class="admin-drawer-layer">
@@ -107,14 +108,6 @@
         </aside>
       </div>
     }
-    <label class="admin-list-search"
-      >Search<input
-        type="search"
-        aria-label="Search categories"
-        placeholder="Search categories"
-        [ngModel]="context['adminSearch']()"
-        (ngModelChange)="context['setAdminSearch']($event)"
-    /></label>
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -138,6 +131,13 @@
                 ></span>
               </td>
             </tr>
+          } @else if (context["categoriesError"]()) {
+            <tr>
+              <td colspan="6" role="alert">
+                Categories could not be loaded.
+                <button type="button" class="text-action" (click)="context['loadAdminCategories']()">Retry</button>
+              </td>
+            </tr>
           } @else {
             @for (
               cat of context["filterAdminRows"](context["adminCategories"]());
@@ -151,11 +151,9 @@
                 <td>{{ cat.displayOrder ?? 0 }}</td>
                 <td>{{ cat.productCount }}</td>
                 <td>
-                  <span
-                    class="badge"
-                    [class.badge-info]="cat.active !== false"
-                    >{{ cat.active === false ? "Archived" : "Active" }}</span
-                  >
+                  <app-badge [status]="cat.active === false ? 'ARCHIVED' : 'ACTIVE'">
+                    {{ cat.active === false ? "Archived" : "Active" }}
+                  </app-badge>
                 </td>
                 <td class="actions-cell">
                   <admin-row-actions [label]="'Actions for ' + cat.name">
@@ -176,6 +174,8 @@
                   </admin-row-actions>
                 </td>
               </tr>
+            } @empty {
+              <tr><td colspan="6" class="table-empty-cell">No categories</td></tr>
             }
           }
         </tbody>

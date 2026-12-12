@@ -4,29 +4,16 @@
   [hidden]="context['activeTab']() !== 'users'"
 >
   @if (context["activeTab"]() === "users") {
-    <div class="toolbar">
-      <div>
-        <h2>
-          User accounts
-          <span class="count-pill">{{ context["userTotalElements"]() }}</span>
-        </h2>
-      </div>
-      <button
-        type="button"
-        class="btn btn-secondary"
-        (click)="context['loadUsers']()"
-      >
-        Refresh
-      </button>
+    <div class="admin-list-toolbar">
+      <label class="admin-list-search" for="admin-customer-search">
+        <span class="sr-only">Search</span>
+        <input id="admin-customer-search" type="search" placeholder="Search customers"
+          [ngModel]="context['adminSearch']()"
+          (ngModelChange)="context['setAdminSearch']($event)" />
+      </label>
+      <span class="count-pill">{{ context["userTotalElements"]() }} customers</span>
+      <button type="button" class="btn btn-primary" (click)="context['loadUsers']()">Refresh</button>
     </div>
-    <label class="admin-list-search"
-      >Search<input
-        type="search"
-        aria-label="Search users"
-        placeholder="Search users"
-        [ngModel]="context['adminSearch']()"
-        (ngModelChange)="context['setAdminSearch']($event)"
-    /></label>
     <div
       class="table-wrap"
       role="region"
@@ -69,7 +56,7 @@
             </tr>
           } @else if (context["userTotalElements"]() === 0) {
             <tr>
-              <td colspan="5">&mdash;</td>
+              <td colspan="5" class="table-empty-cell">No customers</td>
             </tr>
           } @else {
             @for (
@@ -81,12 +68,9 @@
                 <td>{{ user.email || "—" }}</td>
                 <td>{{ user.role }}</td>
                 <td>
-                  <span
-                    class="badge"
-                    [class.badge-success]="user.enabled"
-                    [class.badge-warning]="!user.enabled"
-                    >{{ user.enabled ? "Enabled" : "Disabled" }}</span
-                  >
+                  <app-badge [status]="user.enabled ? 'ENABLED' : 'DISABLED'">
+                    {{ user.enabled ? "Enabled" : "Disabled" }}
+                  </app-badge>
                 </td>
                 <td class="actions-cell">
                   @if (context["isCurrentAdmin"](user.id)) {
@@ -129,7 +113,7 @@
         </tbody>
       </table>
     </div>
-    @if (context["userTotalElements"]() > 0) {
+    @if (context["userTotalPages"]() > 1) {
       <nav class="pagination" aria-label="User account pages">
         <div>
           <button

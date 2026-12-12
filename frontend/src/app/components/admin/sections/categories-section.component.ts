@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminMobileTableLabelsDirective } from '../mobile-table-labels.directive';
 import { AdminRowActionsComponent } from '../row-actions.component';
+import { BadgeComponent } from '../../shared/ui-primitives.component';
 
 @Component({
   selector: 'admin-categories-section',
@@ -11,6 +12,7 @@ import { AdminRowActionsComponent } from '../row-actions.component';
     FormsModule,
     AdminMobileTableLabelsDirective,
     AdminRowActionsComponent,
+    BadgeComponent,
   ],
   templateUrl: './categories-section.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

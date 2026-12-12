@@ -4,34 +4,25 @@
   [hidden]="context['activeTab']() !== 'orders'"
 >
   @if (context["activeTab"]() === "orders") {
-    <div class="toolbar">
-      <div>
-        <h2>{{ context["orderTotalElements"]() }} orders</h2>
-      </div>
-      <div class="filter-inline">
-        <label for="admin-order-filter">Filter:</label>
-        <select
-          class="shared-control"
-          id="admin-order-filter"
-          [ngModel]="context['orderStatusFilter']"
-          (ngModelChange)="context['updateOrderFilter']($event)"
-        >
-          <option value="">All Statuses</option>
-          @for (st of context["orderStatuses"]; track st) {
-            <option [value]="st">{{ st }}</option>
-          }
-        </select>
-      </div>
+    <div class="admin-list-toolbar">
+      <label class="admin-list-search" for="admin-order-search">
+        <span class="sr-only">Search</span>
+        <input id="admin-order-search" type="search" placeholder="Search orders"
+          [ngModel]="context['adminSearch']()"
+          (ngModelChange)="context['setAdminSearch']($event)" />
+      </label>
+      <label class="inline-filter" for="admin-order-filter">Status</label>
+      <select class="shared-control" id="admin-order-filter"
+        [ngModel]="context['orderStatusFilter']"
+        (ngModelChange)="context['updateOrderFilter']($event)">
+        <option value="">All statuses</option>
+        @for (st of context["orderStatuses"]; track st) {
+          <option [value]="st">{{ st }}</option>
+        }
+      </select>
+      <span class="count-pill">{{ context["orderTotalElements"]() }} orders</span>
+      <button type="button" class="btn btn-primary" (click)="context['loadOrders']()">Refresh</button>
     </div>
-
-    <label class="admin-list-search"
-      >Search<input
-        type="search"
-        aria-label="Search orders"
-        placeholder="Search orders"
-        [ngModel]="context['adminSearch']()"
-        (ngModelChange)="context['setAdminSearch']($event)"
-    /></label>
     <div
       class="table-wrap"
       role="region"
@@ -75,7 +66,7 @@
             </tr>
           } @else if (context["orderTotalElements"]() === 0) {
             <tr>
-              <td colspan="6">&mdash;</td>
+              <td colspan="6" class="table-empty-cell">No orders</td>
             </tr>
           } @else {
             @for (
@@ -270,7 +261,7 @@
         </aside>
       </div>
     }
-    @if (context["orderTotalElements"]() > 0) {
+    @if (context["orderTotalPages"]() > 1) {
       <nav class="pagination" aria-label="Order pages">
         <div>
           <button

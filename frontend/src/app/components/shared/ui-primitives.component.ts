@@ -17,7 +17,7 @@ const STATUS_TONES: Readonly<Record<string, BadgeTone>> = {
   REQUESTED: 'warning', OPEN: 'warning', IN_PROGRESS: 'warning',
   WAITING_ON_CUSTOMER: 'warning', PAYMENT_PENDING: 'warning', PLACED: 'warning',
   LOW: 'warning', MEDIUM: 'warning', PENDING: 'warning',
-  ARCHIVED: 'neutral', CANCELLED: 'danger', DECLINED: 'danger', HIDDEN: 'danger', DISABLED: 'danger',
+  ARCHIVED: 'neutral', INACTIVE: 'neutral', CANCELLED: 'danger', DECLINED: 'danger', HIDDEN: 'danger', DISABLED: 'danger',
   URGENT: 'danger', HIGH: 'danger', OUT_OF_STOCK: 'danger', FAILED: 'danger',
 };
 

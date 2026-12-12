@@ -4,15 +4,17 @@
   [hidden]="context['activeTab']() !== 'returns'"
 >
   @if (context["activeTab"]() === "returns") {
-    <div class="panel-header">
-      <div><h2>Returns &amp; refunds</h2></div>
-      <label class="inline-filter"
-        >Filter:
-        <select
-          class="shared-control"
+    <div class="admin-list-toolbar">
+      <label class="admin-list-search" for="admin-return-search">
+        <span class="sr-only">Search</span>
+        <input id="admin-return-search" type="search" placeholder="Search returns"
+          [ngModel]="context['adminSearch']()"
+          (ngModelChange)="context['setAdminSearch']($event)" />
+      </label>
+      <label class="inline-filter" for="admin-return-filter">Status</label>
+      <select class="shared-control" id="admin-return-filter"
           [ngModel]="context['returnStatusFilter']"
-          (ngModelChange)="context['updateReturnFilter']($event)"
-        >
+          (ngModelChange)="context['updateReturnFilter']($event)">
           <option value="">All statuses</option>
           <option value="REQUESTED">REQUESTED</option>
           <option value="APPROVED">APPROVED</option>
@@ -21,17 +23,10 @@
           <option value="EXCHANGED">EXCHANGED</option>
           <option value="DECLINED">DECLINED</option>
           <option value="CANCELLED">CANCELLED</option>
-        </select>
-      </label>
+      </select>
+      <span class="count-pill">{{ context["returnTotalElements"]() }} {{ context["returnTotalElements"]() === 1 ? 'return' : 'returns' }}</span>
+      <button type="button" class="btn btn-primary" (click)="context['loadReturns']()">Refresh</button>
     </div>
-    <label class="admin-list-search"
-      >Search<input
-        type="search"
-        aria-label="Search returns"
-        placeholder="Search returns"
-        [ngModel]="context['adminSearch']()"
-        (ngModelChange)="context['setAdminSearch']($event)"
-    /></label>
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -73,7 +68,7 @@
             </tr>
           } @else if (context["returns"]().length === 0) {
             <tr>
-              <td colspan="7">&mdash;</td>
+              <td colspan="7" class="table-empty-cell">No returns</td>
             </tr>
           } @else {
             @for (
@@ -160,7 +155,7 @@
     @if (
       !context["returnsLoading"]() &&
       !context["returnsError"]() &&
-      context["returnTotalPages"]() > 0
+      context["returnTotalPages"]() > 1
     ) {
       <nav class="pagination" aria-label="Return request pages">
         <div>

@@ -4,29 +4,24 @@
   [hidden]="context['activeTab']() !== 'reviews'"
 >
   @if (context["activeTab"]() === "reviews") {
-    <div class="panel-header">
-      <div><h2>Customer review moderation</h2></div>
-      <label class="inline-filter"
-        >Visibility:
-        <select
-          class="shared-control"
+    <div class="admin-list-toolbar">
+      <label class="admin-list-search" for="admin-review-search">
+        <span class="sr-only">Search</span>
+        <input id="admin-review-search" type="search" placeholder="Search reviews"
+          [ngModel]="context['adminSearch']()"
+          (ngModelChange)="context['setAdminSearch']($event)" />
+      </label>
+      <label class="inline-filter" for="admin-review-filter">Visibility</label>
+      <select class="shared-control" id="admin-review-filter"
           [ngModel]="context['reviewHiddenFilter']"
-          (ngModelChange)="context['updateReviewFilter']($event)"
-        >
+          (ngModelChange)="context['updateReviewFilter']($event)">
           <option value="all">All reviews</option>
           <option value="visible">Visible only</option>
           <option value="hidden">Hidden only</option>
-        </select>
-      </label>
+      </select>
+      <span class="count-pill">{{ context["reviewTotalElements"]() }} {{ context["reviewTotalElements"]() === 1 ? 'review' : 'reviews' }}</span>
+      <button type="button" class="btn btn-primary" (click)="context['loadAdminReviews']()">Refresh</button>
     </div>
-    <label class="admin-list-search"
-      >Search<input
-        type="search"
-        aria-label="Search reviews"
-        placeholder="Search reviews"
-        [ngModel]="context['adminSearch']()"
-        (ngModelChange)="context['setAdminSearch']($event)"
-    /></label>
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -67,7 +62,7 @@
             </tr>
           } @else if (context["adminReviews"]().length === 0) {
             <tr>
-              <td colspan="6">&mdash;</td>
+              <td colspan="6" class="table-empty-cell">No reviews</td>
             </tr>
           } @else {
             @for (
@@ -142,7 +137,7 @@
     @if (
       !context["adminReviewsLoading"]() &&
       !context["adminReviewsError"]() &&
-      context["reviewTotalPages"]() > 0
+      context["reviewTotalPages"]() > 1
     ) {
       <nav class="pagination" aria-label="Customer review pages">
         <div>

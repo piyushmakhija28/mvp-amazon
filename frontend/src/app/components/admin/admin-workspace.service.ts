@@ -161,6 +161,7 @@ export class AdminWorkspaceService {
   );
   protected readonly adminCategories = signal<readonly CategoryDto[]>([]);
   protected readonly categoriesLoading = signal(false);
+  protected readonly categoriesError = signal<string | null>(null);
   protected readonly showCategoryForm = signal(false);
   protected readonly editingCategoryId = signal<number | null>(null);
   protected categoryForm: CategoryForm = {
@@ -476,6 +477,7 @@ export class AdminWorkspaceService {
 
   protected loadAdminCategories(): void {
     this.categoriesLoading.set(true);
+    this.categoriesError.set(null);
     this.adminService.listCategories().subscribe({
       next: (cats) => {
         this.adminCategories.set(cats);
@@ -483,6 +485,7 @@ export class AdminWorkspaceService {
         this.categoriesLoading.set(false);
       },
       error: (err: Error) => {
+        this.categoriesError.set(err.message || 'Categories could not be loaded.');
         this.categoriesLoading.set(false);
         this.toastService.showError(err.message);
       },

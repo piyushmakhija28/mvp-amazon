@@ -4,28 +4,24 @@
   [hidden]="context['activeTab']() !== 'inventory-audit'"
 >
   @if (context["activeTab"]() === "inventory-audit") {
-    <div class="panel-header">
-      <div><h2>Stock changes</h2></div>
-      <button
-        type="button"
-        class="btn btn-primary"
-        (click)="context['openInventoryAdjustmentForm']()"
-      >
-        Record adjustment
-      </button>
-      <label class="inline-filter"
-        >Filter by product:
-        <select
-          class="shared-control"
+    <div class="admin-list-toolbar">
+      <label class="admin-list-search" for="admin-inventory-search">
+        <span class="sr-only">Search</span>
+        <input id="admin-inventory-search" type="search" placeholder="Search inventory ledger"
+          [ngModel]="context['adminSearch']()"
+          (ngModelChange)="context['setAdminSearch']($event)" />
+      </label>
+      <label class="inline-filter" for="admin-inventory-filter">Product</label>
+      <select class="shared-control" id="admin-inventory-filter"
           [ngModel]="context['inventoryProductFilter']"
-          (ngModelChange)="context['updateInventoryFilter']($event)"
-        >
+          (ngModelChange)="context['updateInventoryFilter']($event)">
           <option value="">All products</option>
           @for (item of context["products"](); track item.id) {
             <option [value]="item.id">{{ item.sku }} — {{ item.title }}</option>
           }
-        </select>
-      </label>
+      </select>
+      <span class="count-pill">{{ context["inventoryTotalElements"]() }} {{ context["inventoryTotalElements"]() === 1 ? 'entry' : 'entries' }}</span>
+      <button type="button" class="btn btn-primary" (click)="context['openInventoryAdjustmentForm']()">Record adjustment</button>
     </div>
 
     @if (context["showInventoryAdjustmentForm"]()) {
@@ -130,14 +126,6 @@
       </div>
     }
 
-    <label class="admin-list-search"
-      >Search<input
-        type="search"
-        aria-label="Search inventory audit"
-        placeholder="Search inventory audit"
-        [ngModel]="context['adminSearch']()"
-        (ngModelChange)="context['setAdminSearch']($event)"
-    /></label>
     <div class="table-wrap">
       <table class="data-table">
         <thead>
@@ -179,7 +167,7 @@
             </tr>
           } @else if (context["inventoryAdjustments"]().length === 0) {
             <tr>
-              <td colspan="7">&mdash;</td>
+              <td colspan="7" class="table-empty-cell">No inventory entries</td>
             </tr>
           } @else {
             @for (
@@ -223,7 +211,7 @@
     @if (
       !context["inventoryAdjustmentsLoading"]() &&
       !context["inventoryAdjustmentsError"]() &&
-      context["inventoryTotalPages"]() > 0
+      context["inventoryTotalPages"]() > 1
     ) {
       <nav class="pagination" aria-label="Inventory audit pages">
         <div>
