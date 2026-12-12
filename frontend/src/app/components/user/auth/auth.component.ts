@@ -398,7 +398,7 @@ export class AuthComponent implements OnInit {
       },
       error: (err: Error) => {
         // Retain the same merge key and payload so a later sign-in retry cannot duplicate a committed merge.
-        this.toastService.showError(`Signed in, but the guest cart could not sync yet: ${err.message}`);
+        this.toastService.showError(`Signed in, but the bag could not sync yet: ${err.message}`);
         this.finishSignIn();
       }
     });

@@ -3,7 +3,7 @@
     <section class="card cart-items-panel" aria-label="Shopping cart items">
       <header class="cart-heading">
         <div>
-          <h1>Shopping cart</h1>
+          <h1>Your bag</h1>
           <p class="cart-intro"></p>
         </div>
         @if (cartService.cart(); as cart) {
@@ -20,7 +20,7 @@
             <span class="empty-cart-mark" aria-hidden="true">
               <app-icon name="bag" aria-hidden="true" />
             </span>
-            <h2>Your cart is empty</h2>
+            <h2>Your bag is empty</h2>
             <p></p>
             <a routerLink="/" class="btn btn-primary">Shop products</a>
           </div>
@@ -133,7 +133,7 @@
         }
       } @else if (cartService.cartLoadError()) {
         <div class="cart-load-error" role="alert">
-          <h2>We couldn't load your cart</h2>
+          <h2>We couldn't load your bag</h2>
           <p>Your items are safe. Check your connection, then try again.</p>
           <button
             type="button"
@@ -145,7 +145,7 @@
         </div>
       } @else {
         <div class="cart-loading" role="status" aria-busy="true">
-          <span class="sr-only">Loading your cart</span>
+          <span class="sr-only">Loading your bag</span>
           <div class="skeleton skeleton-title" aria-hidden="true"></div>
           <div class="skeleton skeleton-row" aria-hidden="true"></div>
           <div class="skeleton skeleton-row" aria-hidden="true"></div>
@@ -217,7 +217,7 @@
         }
       } @else if (cartService.cartLoadError()) {
         <p class="summary-unavailable">
-          Order totals will appear when your cart loads.
+          Order totals will appear when your bag loads.
         </p>
       } @else {
         <div class="summary-skeleton" aria-hidden="true">
@@ -232,9 +232,9 @@
   <section
     id="saved-items"
     class="card wishlist-panel"
-    aria-label="Saved for later and wishlist"
+    aria-label="Saved items"
   >
-    <h2>Saved for Later / Wishlist ({{ wishlistService.wishlistCount() }})</h2>
+    <h2>Saved items</h2>
     @if (wishlistService.loading() && wishlistService.items().length === 0) {
       <div class="wishlist-loading" role="status" aria-busy="true">
         <span class="sr-only">Loading saved items</span>
@@ -256,7 +256,10 @@
         </button>
       </div>
     } @else if (wishlistService.items().length === 0) {
-      <p class="muted-text">No items saved in your wishlist yet.</p>
+      <div class="saved-empty empty-state">
+        <app-icon name="heart" [size]="24" />
+        <a routerLink="/" class="btn btn-secondary">Browse products</a>
+      </div>
     } @else {
       <div class="wishlist-grid">
         @for (w of wishlistService.items(); track w.id) {
@@ -291,7 +294,7 @@
                 (click)="moveToCart(w.product.id)"
               >
                 {{
-                  isWishlistItemBusy(w.product.id) ? "Moving…" : "Move to cart"
+                  isWishlistItemBusy(w.product.id) ? "Moving…" : "Move to bag"
                 }}
               </button>
               <button

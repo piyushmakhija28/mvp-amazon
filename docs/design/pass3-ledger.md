@@ -7,7 +7,7 @@
 - [x] T5 Real rating star — Proof: Angular build passed; `ui:lint` passed; screenshot fixture tests passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-home.png`, `mobile-home.png`. Rated products show one filled amber star and value/count; no 390px overflow. Weakest: unrated cards have no reserved row yet (T6); card heights differ; Add controls still rely on hover/visibility on desktop.
 - [x] T6 Even cards — Proof: Angular build passed; `ui:lint` passed; fixture screenshot tests passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-home.png`, `mobile-home.png`. Rating rows show “New” for unreviewed items, status space is reserved, and Add controls align. No mobile horizontal overflow. Weakest: second row continues below viewport; unavailable Add stays visible but disabled; heart controls are still wishlist vocabulary (T8).
 - [x] T7 PDP spacing — Proof: Angular build passed; `ui:lint` passed; fixture screenshot tests passed at 1440×900 and 390×844; opened `docs/design/screenshots/after/desktop-product-detail.png`, `mobile-product-detail.png`. 24px top spacing and 48px column gap visible; duplicate image values remain deduplicated and thumbnail row appears for 2 images. No mobile horizontal overflow. Weakest: breadcrumb text wraps if category names grow; mobile thumbnails sit below image; gallery thumbnails are small.
-- [ ] T8 One vocabulary
+- [x] T8 One vocabulary — Proof: Angular build passed; `ui:lint` passed; 56/56 unit tests passed; fixture E2E screenshot tests passed at 1440×900 and 390×844; opened `desktop/mobile-cart`, `desktop/mobile-checkout`, and `desktop/mobile-product-detail` screenshots in `docs/design/screenshots/after/`. Bag labels and Saved items empty state verified, loading content uses skeletons, no 390px horizontal overflow. Weakest: saved-items icon is visually small; empty-state CTA is low on a desktop page; checkbox/toggle aria names in older screens still need an audit.
 - [ ] T9 One control style
 - [ ] T10 Unique icons
 - [ ] T11 Kill the “Overview ×4”
@@ -22,6 +22,7 @@
 - [ ] T20 Profile component
 - [ ] T21 Extend ui:lint
 - [ ] T22 Final screenshots + report
+
 
 
 

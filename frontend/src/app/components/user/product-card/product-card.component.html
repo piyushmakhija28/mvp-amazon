@@ -25,7 +25,7 @@
       class="wishlist-btn"
       [class.active]="inWishlist()"
       [attr.aria-pressed]="inWishlist()"
-      [attr.aria-label]="inWishlist() ? 'Remove ' + product().title + ' from wishlist' : 'Save ' + product().title + ' to wishlist'"
+      [attr.aria-label]="inWishlist() ? 'Remove ' + product().title + ' from saved items' : 'Save ' + product().title + ' for later'"
       (click)="onToggleWishlist()">
       <app-icon name="heart" />
     </button>
@@ -73,7 +73,7 @@
       [attr.aria-label]="'Add ' + product().title + ' to bag'"
       (click)="onAddToCart()">
       @if (addingToCart()) { <span class="button-spinner" aria-hidden="true"></span> }
-      Add
+      Add to bag
     </button>
   </div>
 </article>

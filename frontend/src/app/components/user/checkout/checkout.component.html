@@ -43,8 +43,8 @@
         </div>
 
         @if (addressesLoading()) {
-          <div class="checkout-inline-state" role="status" aria-busy="true">
-            Loading your saved addresses…
+          <div class="checkout-inline-state" role="status" aria-label="Loading saved addresses" aria-busy="true">
+            <span class="skeleton skeleton-line" aria-hidden="true"></span>
           </div>
         } @else if (addressesLoadError()) {
           <div class="checkout-inline-error" role="alert">
@@ -270,8 +270,8 @@
 
         <div class="payment-panel">
           @if (paymentConfigurationLoading()) {
-            <p class="checkout-inline-state" role="status" aria-busy="true">
-              Loading secure payment options…
+            <p class="checkout-inline-state" role="status" aria-label="Loading payment options" aria-busy="true">
+              <span class="skeleton skeleton-line" aria-hidden="true"></span>
             </p>
           } @else if (paymentConfigurationError()) {
             <div class="checkout-inline-error" role="alert">
@@ -400,8 +400,8 @@
     <aside class="card order-summary" aria-label="Checkout order summary">
       <h2>Order Summary</h2>
       @if (cartService.cartLoading()) {
-        <p class="checkout-inline-state" role="status" aria-busy="true">
-          Loading your cart…
+        <p class="checkout-inline-state" role="status" aria-label="Loading bag" aria-busy="true">
+          <span class="skeleton skeleton-line" aria-hidden="true"></span>
         </p>
       } @else if (cartService.cartLoadError()) {
         <div class="checkout-inline-error" role="alert">
@@ -412,14 +412,14 @@
         </div>
       } @else if (cartService.cart(); as cart) {
         @if (cart.items.length === 0) {
-          <p>Your cart is empty.</p>
+          <p>Your bag is empty.</p>
           <a routerLink="/" class="btn btn-secondary full-btn"
             >Continue shopping</a
           >
         } @else {
           @if (hasUnavailableItems(cart)) {
             <p class="field-error" role="alert">
-              Remove unavailable items from your cart before placing this order.
+              Remove unavailable items from your bag before placing this order.
             </p>
           }
           <div class="coupon-box">
@@ -531,7 +531,7 @@
         </button>
       } @else {
         <p>
-          Your cart isn't available right now. Refresh checkout after
+          Your bag isn't available right now. Refresh checkout after
           reconnecting.
         </p>
       }

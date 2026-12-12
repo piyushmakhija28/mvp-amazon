@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -41,21 +41,21 @@ describe('CartComponent loading and empty states', () => {
     });
 
     let page = fixture.nativeElement as HTMLElement;
-    expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading your cart');
-    expect(page.textContent).not.toContain('Your cart is empty');
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading your bag');
+    expect(page.textContent).not.toContain('Your bag is empty');
 
     cartRequest.flush({ success: true, status: 200, message: 'ok', timestamp: '', data: emptyCart });
     fixture.detectChanges();
     page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector('[role="status"]')).toBeNull();
-    expect(page.querySelector('.empty-cart h2')?.textContent?.trim()).toBe('Your cart is empty');
+    expect(page.querySelector('.empty-cart h2')?.textContent?.trim()).toBe('Your bag is empty');
     expect(page.querySelector('.empty-cart a')?.textContent?.trim()).toBe('Shop products');
     const summary = page.querySelector('.summary-panel')?.textContent?.replace(/\s+/g, '');
-    expect(summary).toContain('Items(0):₹0.00');
-    expect(summary).toContain('EstimatedGST:₹0.00');
+    expect(summary).toContain('Subtotal(0items)\u20b90.00');
+    expect(summary).toContain('EstimatedGST\u20b90.00');
     expect(summary).toContain('DeliveryFREE');
-    expect(summary).toContain('OrderTotal:₹0.00');
+    expect(summary).toContain('Total\u20b90.00');
     expect((page.querySelector('.summary-panel button') as HTMLButtonElement).disabled).toBeTrue();
   });
 
@@ -98,9 +98,9 @@ describe('CartComponent loading and empty states', () => {
 
     const page = fixture.nativeElement as HTMLElement;
     const summary = page.querySelector('.summary-panel')?.textContent?.replace(/\s+/g, '');
-    expect(summary).toContain('Delivery₹49.00');
-    expect(summary).toContain('Add₹399moreforfreedelivery.');
-    expect(summary).toContain('OrderTotal:₹167.00');
+    expect(summary).toContain('Delivery\u20b949.00');
+    expect(summary).toContain('Add\u20b9399moreforfreedelivery.');
+    expect(summary).toContain('Total\u20b9167.00');
     expect((page.querySelector('.summary-panel button') as HTMLButtonElement).disabled).toBeFalse();
   });
 
@@ -121,16 +121,18 @@ describe('CartComponent loading and empty states', () => {
     fixture.detectChanges();
 
     const page = fixture.nativeElement as HTMLElement;
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain("We couldn't load your cart");
-    expect(page.textContent).not.toContain('Your cart is empty');
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain("We couldn't load your bag");
+    expect(page.textContent).not.toContain('Your bag is empty');
     const retryButton = page.querySelector('.cart-load-error button') as HTMLButtonElement;
     expect(retryButton?.textContent?.trim()).toBe('Try again');
     retryButton.click();
     fixture.detectChanges();
 
-    expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading your cart');
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading your bag');
     http.expectOne('/api/v1/cart').flush({ success: true, status: 200, message: 'ok', timestamp: '', data: emptyCart });
     fixture.detectChanges();
-    expect(page.querySelector('.empty-cart h2')?.textContent?.trim()).toBe('Your cart is empty');
+    expect(page.querySelector('.empty-cart h2')?.textContent?.trim()).toBe('Your bag is empty');
   });
 });
+
+

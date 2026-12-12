@@ -42,7 +42,7 @@ import { ToastService } from '../../../services/shared/toast.service';
         <a href="#profile-settings" aria-current="page">Profile</a>
         <a href="#addresses">Addresses</a>
         <a href="#support">Support tickets</a>
-        <a routerLink="/cart" [queryParams]="{ tab: 'wishlist' }">Wishlist</a>
+        <a routerLink="/cart" [queryParams]="{ tab: 'wishlist' }">Saved items</a>
         <a routerLink="/orders">Orders</a>
       </nav>
       <main class="account-content">

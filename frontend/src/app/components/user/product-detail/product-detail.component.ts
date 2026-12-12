@@ -171,10 +171,10 @@ export class ProductDetailComponent implements OnInit {
         if (navigateToCheckout) {
           void this.router.navigate(['/checkout']);
         } else {
-          this.toastService.showSuccess('Added to your cart. Sign in to sync it across devices.');
+          this.toastService.showSuccess('Added to your bag. Sign in to sync it across devices.');
         }
       } else {
-        this.toastService.showError('This item is unavailable or the cart quantity limit was reached.');
+        this.toastService.showError('This item is unavailable or the bag quantity limit was reached.');
       }
       return;
     }
@@ -186,7 +186,7 @@ export class ProductDetailComponent implements OnInit {
         if (navigateToCheckout) {
           void this.router.navigate(['/checkout']);
         } else {
-          this.toastService.showSuccess('Added to cart.');
+          this.toastService.showSuccess('Added to your bag.');
         }
       },
       error: (err: Error) => {
@@ -211,12 +211,12 @@ export class ProductDetailComponent implements OnInit {
 
     if (this.wishlistService.isInWishlist(prod.id)) {
       this.wishlistService.removeFromWishlist(prod.id).subscribe({
-        next: () => this.toastService.showInfo('Removed from wishlist.'),
+        next: () => this.toastService.showInfo('Removed from saved items.'),
         error: (err: Error) => this.toastService.showError(err.message)
       });
     } else {
       this.wishlistService.addToWishlist(prod.id).subscribe({
-        next: () => this.toastService.showSuccess('Added to wishlist.'),
+        next: () => this.toastService.showSuccess('Saved for later.'),
         error: (err: Error) => this.toastService.showError(err.message)
       });
     }

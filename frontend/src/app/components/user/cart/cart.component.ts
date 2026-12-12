@@ -111,7 +111,7 @@ export class CartComponent implements OnInit {
     this.cartService.removeItem(itemId).pipe(
       finalize(() => this.setBusy(this.busyCartItems, itemId, false))
     ).subscribe({
-      next: () => this.toastService.showInfo('Item removed from cart.'),
+      next: () => this.toastService.showInfo('Item removed from your bag.'),
       error: (err: Error) => this.toastService.showError(err.message)
     });
   }
@@ -129,9 +129,9 @@ export class CartComponent implements OnInit {
       .pipe(finalize(() => this.setBusy(this.busyCartItems, item.id, false)))
       .subscribe({
         next: () => {
-          this.toastService.showSuccess('Saved for later in your wishlist.');
+          this.toastService.showSuccess('Saved for later.');
           this.wishlistService.loadWishlist().subscribe({
-            error: () => this.toastService.showInfo('The item was saved. Refresh the wishlist to view it.')
+            error: () => this.toastService.showInfo('The item was saved. Refresh saved items to view it.')
           });
         },
         error: (err: Error) => this.toastService.showError(err.message)
@@ -149,7 +149,7 @@ export class CartComponent implements OnInit {
     this.wishlistService.moveToCart(productId).pipe(
       finalize(() => this.setBusy(this.busyWishlistItems, productId, false))
     ).subscribe({
-      next: () => this.toastService.showSuccess('Moved to your shopping cart.'),
+      next: () => this.toastService.showSuccess('Moved to your bag.'),
       error: (err: Error) => this.toastService.showError(err.message)
     });
   }
@@ -165,7 +165,7 @@ export class CartComponent implements OnInit {
     this.wishlistService.removeFromWishlist(productId).pipe(
       finalize(() => this.setBusy(this.busyWishlistItems, productId, false))
     ).subscribe({
-      next: () => this.toastService.showInfo('Removed from wishlist.'),
+      next: () => this.toastService.showInfo('Removed from saved items.'),
       error: (err: Error) => this.toastService.showError(err.message)
     });
   }

@@ -35,7 +35,7 @@ describe('ProductCardComponent inventory availability', () => {
     const card = fixture.nativeElement as HTMLElement;
     expect(card.querySelector('.badge-error')?.textContent?.trim()).toBe('Out of stock');
     expect((card.querySelector('.add-cart-btn') as HTMLButtonElement).disabled).toBeTrue();
-    expect(card.querySelector('.add-cart-btn')?.textContent?.trim()).toBe('Add');
+    expect(card.querySelector('.add-cart-btn')?.textContent?.trim()).toBe('Add to bag');
   });
 
   it('shows the remaining sellable units rather than physical stock', () => {
@@ -90,7 +90,7 @@ describe('ProductCardComponent inventory availability', () => {
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector('.wishlist-btn') as HTMLButtonElement;
-    expect(button.getAttribute('aria-label')).toBe('Remove Reservation-aware product from wishlist');
+    expect(button.getAttribute('aria-label')).toBe('Remove Reservation-aware product from saved items');
     expect(button.getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -103,7 +103,7 @@ describe('ProductCardComponent inventory availability', () => {
     const button = fixture.nativeElement.querySelector('.add-cart-btn') as HTMLButtonElement;
     expect(button.disabled).toBeTrue();
     expect(button.getAttribute('aria-busy')).toBe('true');
-    expect(button.textContent?.trim()).toBe('Add');
+    expect(button.textContent?.trim()).toBe('Add to bag');
     expect(button.querySelector('.button-spinner')).not.toBeNull();
   });
 });
