@@ -343,31 +343,31 @@
             <div class="totals-box tabular-nums">
               <h3>GST and order total</h3>
               <div class="tot-row">
-                <span>Subtotal:</span
+                <span>Subtotal ({{ order.items.length }} items)</span
                 ><span>{{
                   order.subtotal | currency: "INR" : "symbol" : "1.2-2"
                 }}</span>
               </div>
               <div class="tot-row">
-                <span>CGST:</span
+                <span>CGST</span
                 ><span>{{
                   order.cgstAmount | currency: "INR" : "symbol" : "1.2-2"
                 }}</span>
               </div>
               <div class="tot-row">
-                <span>SGST:</span
+                <span>SGST</span
                 ><span>{{
                   order.sgstAmount | currency: "INR" : "symbol" : "1.2-2"
                 }}</span>
               </div>
               <div class="tot-row">
-                <span>IGST:</span
+                <span>IGST</span
                 ><span>{{
                   order.igstAmount | currency: "INR" : "symbol" : "1.2-2"
                 }}</span>
               </div>
               <div class="tot-row">
-                <span>Shipping:</span
+                <span>Delivery</span
                 ><span>{{
                   order.shippingFee | currency: "INR" : "symbol" : "1.2-2"
                 }}</span>
@@ -384,7 +384,7 @@
                 </div>
               }
               <div class="tot-row grand">
-                <span>Grand Total:</span
+                <span>Total</span
                 ><span>{{
                   order.grandTotal | currency: "INR" : "symbol" : "1.2-2"
                 }}</span>

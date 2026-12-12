@@ -463,21 +463,21 @@
             }
           </div>
           <div class="summary-line tabular-nums">
-            <span>Items ({{ cart.totalItems }}):</span>
+            <span>Subtotal ({{ cart.totalItems }} items)</span>
             <span>{{
               appliedQuote()?.subtotal ?? cart.subtotal
                 | currency: "INR" : "symbol" : "1.2-2"
             }}</span>
           </div>
           <div class="summary-line tabular-nums">
-            <span>Estimated GST:</span>
+            <span>Estimated GST</span>
             <span>{{
               appliedQuote()?.gstAmount ?? cart.estimatedGst
                 | currency: "INR" : "symbol" : "1.2-2"
             }}</span>
           </div>
           <div class="summary-line tabular-nums">
-            <span>Delivery:</span>
+            <span>Delivery</span>
             <span>{{
               (appliedQuote()?.shippingFee ?? cart.deliveryFee) === 0
                 ? "FREE"
@@ -497,7 +497,7 @@
           }
           <hr class="divider" />
           <div class="summary-total tabular-nums">
-            <span>Order Total:</span>
+            <span>Total</span>
             <span>{{
               appliedQuote()?.grandTotal ?? cart.grandTotal
                 | currency: "INR" : "symbol" : "1.2-2"

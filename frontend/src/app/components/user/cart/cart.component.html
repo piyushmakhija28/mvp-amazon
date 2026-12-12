@@ -157,13 +157,13 @@
       @if (cartService.cart(); as cart) {
         <h2>Order summary</h2>
         <div class="summary-line tabular-nums">
-          <span>Items ({{ cart.totalItems }}):</span>
+          <span>Subtotal ({{ cart.totalItems }} items)</span>
           <span>{{
             cart.subtotal | currency: "INR" : "symbol" : "1.2-2"
           }}</span>
         </div>
         <div class="summary-line tabular-nums">
-          <span>Estimated GST:</span>
+          <span>Estimated GST</span>
           <span>{{
             cart.estimatedGst | currency: "INR" : "symbol" : "1.2-2"
           }}</span>
@@ -192,7 +192,7 @@
         }
         <hr class="divider" />
         <div class="summary-total tabular-nums">
-          <span>Order Total:</span>
+          <span>Total</span>
           <span>{{
             cart.grandTotal | currency: "INR" : "symbol" : "1.2-2"
           }}</span>
