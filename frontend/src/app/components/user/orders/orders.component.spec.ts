@@ -1,4 +1,4 @@
-﻿import { TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import type { OrderDto, OrderSummaryDto, PageDto } from '../../../dto/shared';
@@ -92,8 +92,8 @@ describe('OrdersComponent customer history states', () => {
     (root.querySelector('.orders-state button') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(root.textContent).toContain('Your orders will show up here');
-    expect(root.textContent).toContain('Browse the collection');
+    expect(root.textContent).toContain('No orders yet');
+    expect(root.textContent).toContain('Shop products');
     expect(ordersApi.listMyOrders.calls.count()).toBe(2);
   });
 
@@ -106,7 +106,8 @@ describe('OrdersComponent customer history states', () => {
     let root = fixture.nativeElement as HTMLElement;
 
     expect(root.textContent).toContain('ORD-2026-00031');
-    expect(root.textContent).toContain('UPI · SUCCEEDED');
+    expect(root.textContent).toContain('UPI');
+    expect(root.textContent).toContain('SUCCEEDED');
     expect(root.textContent).toContain('12 Market Road');
     expect(root.textContent).toContain('GST and order total');
 

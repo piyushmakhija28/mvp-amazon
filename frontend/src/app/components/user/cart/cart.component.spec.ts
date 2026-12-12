@@ -50,7 +50,7 @@ describe('CartComponent loading and empty states', () => {
 
     expect(page.querySelector('[role="status"]')).toBeNull();
     expect(page.querySelector('.empty-cart h2')?.textContent?.trim()).toBe('Your cart is empty');
-    expect(page.querySelector('.empty-cart a')?.textContent?.trim()).toBe('Continue shopping');
+    expect(page.querySelector('.empty-cart a')?.textContent?.trim()).toBe('Shop products');
     const summary = page.querySelector('.summary-panel')?.textContent?.replace(/\s+/g, '');
     expect(summary).toContain('Items(0):₹0.00');
     expect(summary).toContain('EstimatedGST:₹0.00');

@@ -41,7 +41,7 @@ import { ToastService } from '../../../services/shared/toast.service';
         <h2 id="profile-title">Your account settings</h2>
         <p>Update your name, contact number, and sign-in verification preference.</p>
         @if (loading()) {
-          <p role="status" aria-live="polite">Loading account settings…</p>
+          <p role="status" aria-live="polite"></p>
         } @else if (profileError()) {
           <div class="inline-error" role="alert"><p>{{ profileError() }}</p><button class="btn btn-secondary" type="button" (click)="loadProfile()">Try again</button></div>
         } @else {
@@ -400,7 +400,8 @@ import { ToastService } from '../../../services/shared/toast.service';
     @media (max-width: 640px) {
       .profile-page { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
       .profile-page-heading, .account-nav, .account-content { grid-column: 1; }
-      .account-nav { position: static; display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: 1px solid var(--brand-border); padding-bottom: var(--space-2); }
+      .account-nav { position: static; display: flex; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; border-bottom: 1px solid var(--brand-border); padding-bottom: var(--space-2); }
+      .account-nav a { flex: 0 0 auto; white-space: nowrap; }
       .account-nav a { padding-inline: var(--space-2); }
       .account-content { gap: var(--space-5); }
       .profile-card, .address-card { padding: var(--space-4); }

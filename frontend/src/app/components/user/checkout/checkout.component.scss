@@ -10,3 +10,5 @@
 @media(max-width:768px){.checkout-page{padding-block:var(--space-5) var(--space-8)}.checkout-progress{margin-block:var(--space-3) var(--space-5)}.checkout-progress li{flex-direction:column;justify-content:center;gap:var(--space-1);min-height:72px;padding-inline:0;font-size:var(--text-xs)}.checkout-progress li>span{width:24px;height:24px;flex-basis:24px}.checkout-header{flex-direction:column}.ssl-badge{align-self:flex-start}.order-summary{position:static;order:-1;padding:var(--space-4)}.checkout-steps>.card{padding-bottom:var(--space-5)}.payment-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pay-tab{justify-content:flex-start;padding-inline:var(--space-2)}.qa-buttons{grid-template-columns:1fr}.gw-close{flex:0 0 44px}}
 
 
+
+@media (min-width: 1024px) { .order-summary { position: sticky; top: 112px; } }

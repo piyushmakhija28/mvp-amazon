@@ -24,18 +24,39 @@ const buyer: UserDto = {
 
 const emptyCart: CartDto = {
   id: 1,
-  items: [],
-  totalItems: 0,
-  subtotal: 0,
-  estimatedGst: 0,
+  items: [
+    { id: 101, productId: 16, title: 'Tri-Ply Steel Kadai', imageUrl: illustration('#e8e2d7', '#315d53', 'kadai'), unitPrice: 1499, quantity: 1, lineTotal: 1499, availableStockQuantity: 18, inStock: true },
+    { id: 102, productId: 17, title: 'Cast Iron Cookware Set', imageUrl: illustration('#e7ded0', '#8c5d37', 'cookware'), unitPrice: 2399, quantity: 1, lineTotal: 2399, availableStockQuantity: 4, inStock: true }
+  ],
+  totalItems: 2,
+  subtotal: 3898,
+  estimatedGst: 701.64,
   deliveryFee: 0,
-  grandTotal: 0
+  grandTotal: 4599.64
 };
 
 const emptyPage: PageDto<never> = {
   content: [],
   pagination: { page: 0, size: 20, totalElements: 0, totalPages: 0, last: true }
 };
+
+const sampleOrders: PageDto<import('../../src/app/dto/shared').OrderSummaryDto> = {
+  content: [{ id: 701, orderNumber: 'ML-2026-0701', status: 'SHIPPED', itemCount: 2, grandTotal: 4599.64, createdAt: '2026-12-04T10:30:00Z', paymentMethod: 'UPI', paymentStatus: 'SUCCEEDED', primaryItemTitle: 'Tri-Ply Steel Kadai', primaryItemImageUrl: illustration('#e8e2d7', '#315d53', 'kadai') }],
+  pagination: { page: 0, size: 20, totalElements: 1, totalPages: 1, last: true }
+};
+
+const sampleOrderDetail = {
+  id: 701, orderNumber: 'ML-2026-0701', status: 'SHIPPED', subtotal: 3898, cgstAmount: 350.82, sgstAmount: 350.82, igstAmount: 0, shippingFee: 0, grandTotal: 4599.64,
+  shippingFullName: 'Marketlane customer', shippingPhone: '+919876543210', shippingLine1: '12 Lake View Road', shippingCity: 'Pune', shippingState: 'Maharashtra', shippingPostalCode: '411001', shippingCountry: 'India',
+  shippingCarrier: 'Blue Dart', trackingNumber: 'BD4820195', shippedAt: '2026-12-06T10:30:00Z',
+  items: [
+    { id: 101, productId: 16, productTitle: 'Tri-Ply Steel Kadai', imageUrl: illustration('#e8e2d7', '#315d53', 'kadai'), sku: 'ML-KIT-016', quantity: 1, unitPrice: 1499, gstAmount: 269.82, lineTotal: 1499 },
+    { id: 102, productId: 17, productTitle: 'Cast Iron Cookware Set', imageUrl: illustration('#e7ded0', '#8c5d37', 'cookware'), sku: 'ML-KIT-017', quantity: 1, unitPrice: 2399, gstAmount: 431.82, lineTotal: 2399 }
+  ],
+  timeline: [{ status: 'PLACED', note: 'Order placed', changedAt: '2026-12-04T10:30:00Z' }, { status: 'SHIPPED', note: 'Handed to Blue Dart', changedAt: '2026-12-06T10:30:00Z' }], createdAt: '2026-12-04T10:30:00Z'
+};
+
+const sampleAddress = { id: 501, fullName: 'Marketlane customer', phone: '+919876543210', line1: '12 Lake View Road', city: 'Pune', state: 'Maharashtra', postalCode: '411001', country: 'India', isDefault: true };
 
 const dashboard: AdminDashboardDto = {
   totalRevenue: 0,
@@ -168,7 +189,8 @@ export async function installScreenshotFixtures(page: Page, seedAuth = true): Pr
 
     if (path === '/auth/me') data = buyer;
     else if (path === '/cart') data = emptyCart;
-    else if (path === '/wishlist' || path === '/addresses' || path === '/admin/categories') data = [];
+    else if (path === '/wishlist' || path === '/admin/categories') data = [];
+    else if (path === '/addresses') data = [sampleAddress];
     else if (path === '/products/categories') data = categories;
     else if (path === '/products/suggest') {
       const query = (requestUrl.searchParams.get('q') ?? '').toLowerCase();
@@ -201,8 +223,10 @@ export async function installScreenshotFixtures(page: Page, seedAuth = true): Pr
     else if (path === '/payments/config') data = paymentConfig;
     else if (path === '/admin/dashboard') data = dashboard;
     else if (path === '/admin/dashboard/analytics') data = analytics;
-    else if (path.startsWith('/admin/') || path === '/orders' || path === '/returns' || path === '/tickets' || path === '/users/me/notifications') data = emptyPage;
-    else if (path === '/orders/quote') data = { subtotal: 0, gstAmount: 0, shippingFee: 0, discountAmount: 0, grandTotal: 0 };
+    else if (path === '/orders') data = sampleOrders;
+    else if (/^\/orders\/\d+$/.test(path)) data = sampleOrderDetail;
+    else if (path.startsWith('/admin/') || path === '/returns' || path === '/tickets' || path === '/users/me/notifications') data = emptyPage;
+    else if (path === '/orders/quote') data = { subtotal: 3898, gstAmount: 701.64, shippingFee: 0, discountAmount: 0, grandTotal: 4599.64 };
     else {
       await route.continue();
       return;

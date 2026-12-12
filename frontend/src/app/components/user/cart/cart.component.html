@@ -5,7 +5,7 @@
         <div>
           
           <h1>Shopping cart</h1>
-          <p class="cart-intro">Review your picks and make any last changes.</p>
+          <p class="cart-intro"></p>
         </div>
         @if (cartService.cart(); as cart) {
           <span class="cart-count">{{ cart.totalItems }} {{ cart.totalItems === 1 ? 'item' : 'items' }}</span>
@@ -19,8 +19,8 @@
               <app-icon name="bag" aria-hidden="true" />
             </span>
             <h2>Your cart is empty</h2>
-            <p>Find something you love and it will be waiting here.</p>
-            <a routerLink="/" class="btn btn-primary">Continue shopping</a>
+            <p></p>
+            <a routerLink="/" class="btn btn-primary">Shop products</a>
           </div>
         } @else {
           <div class="cart-list">
@@ -98,7 +98,7 @@
 
     <aside class="card summary-panel" aria-label="Order subtotal">
       @if (cartService.cart(); as cart) {
-        <h2>Order Summary</h2>
+        <h2>Order summary</h2>
         <div class="summary-line tabular-nums">
           <span>Items ({{ cart.totalItems }}):</span>
           <span>{{ cart.subtotal | currency: 'INR' : 'symbol' : '1.2-2' }}</span>
@@ -127,7 +127,7 @@
           class="btn btn-primary full-btn"
           [disabled]="cart.items.length === 0 || cartHasUnavailableItems(cart.items) || cartService.cartLoading()"
           (click)="proceedToCheckout()">
-          Proceed to Checkout
+          Continue to checkout
         </button>
         @if (cartHasUnavailableItems(cart.items)) {
           <p class="checkout-blocked" role="status">Update unavailable items before checkout.</p>
