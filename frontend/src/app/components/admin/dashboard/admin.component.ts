@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from '@angular/core';
-import { AdminSectionStylesComponent } from '../admin-section-styles.component';
 import { AdminOverviewSectionComponent } from '../sections/overview-section.component';
 import { AdminProductsSectionComponent } from '../sections/products-section.component';
 import { AdminOrdersSectionComponent } from '../sections/orders-section.component';
@@ -11,12 +10,13 @@ import { AdminInventoryLedgerSectionComponent } from '../sections/inventory-ledg
 import { AdminReviewsSectionComponent } from '../sections/reviews-section.component';
 import { AdminSupportTicketsSectionComponent } from '../sections/support-tickets-section.component';
 import { AdminWorkspaceService } from '../admin-workspace.service';
+import { ConfirmDialogComponent } from '../../shared/ui-primitives.component';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
   imports: [
-    AdminSectionStylesComponent,
+    ConfirmDialogComponent,
     AdminOverviewSectionComponent,
     AdminProductsSectionComponent,
     AdminOrdersSectionComponent,
@@ -37,6 +37,15 @@ export class AdminComponent implements OnInit {
   private readonly workspace = inject(AdminWorkspaceService);
   protected readonly sectionContext = this.workspace as unknown as Record<string, any>;
   protected readonly activeTab = (this.workspace as any).activeTab;
+  protected readonly confirmation = (this.workspace as any).confirmation;
+
+  protected cancelConfirmation(): void {
+    (this.workspace as any).cancelConfirmation();
+  }
+
+  protected acceptConfirmation(): void {
+    (this.workspace as any).acceptConfirmation();
+  }
 
   ngOnInit(): void {
     this.workspace.initialize();

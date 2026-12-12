@@ -1,81 +1,255 @@
-<section id="admin-panel-inventory-audit" class="card manager-panel" [hidden]="context['activeTab']() !== 'inventory-audit'">
-      @if (context['activeTab']() === 'inventory-audit') {
-        <div class="panel-header">
-          <div><h2>Inventory audit ledger</h2></div>
-          <button type="button" class="btn btn-primary" (click)="context['openInventoryAdjustmentForm']()">Record adjustment</button>
-          <label class="inline-filter">Filter by product:
-            <select [ngModel]="context['inventoryProductFilter']" (ngModelChange)="context['updateInventoryFilter']($event)">
-              <option value="">All products</option>
-              @for (item of context['products'](); track item.id) {
-                <option [value]="item.id">{{ item.sku }} — {{ item.title }}</option>
-              }
-            </select>
-          </label>
-        </div>
+<section
+  id="admin-panel-inventory-audit"
+  class="manager-panel"
+  [hidden]="context['activeTab']() !== 'inventory-audit'"
+>
+  @if (context["activeTab"]() === "inventory-audit") {
+    <div class="panel-header">
+      <div><h2>Stock changes</h2></div>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="context['openInventoryAdjustmentForm']()"
+      >
+        Record adjustment
+      </button>
+      <label class="inline-filter"
+        >Filter by product:
+        <select
+          [ngModel]="context['inventoryProductFilter']"
+          (ngModelChange)="context['updateInventoryFilter']($event)"
+        >
+          <option value="">All products</option>
+          @for (item of context["products"](); track item.id) {
+            <option [value]="item.id">{{ item.sku }} — {{ item.title }}</option>
+          }
+        </select>
+      </label>
+    </div>
 
-        @if (context['showInventoryAdjustmentForm']()) {
-        <div class="admin-drawer-layer">
-        <button type="button" class="admin-drawer-backdrop" aria-label="Close inventory adjustment" (click)="context['showInventoryAdjustmentForm'].set(false)"></button>
-        <aside class="admin-form-drawer" role="dialog" aria-modal="true" aria-labelledby="inventory-drawer-title" tabindex="-1">
-        <header class="admin-drawer-heading"><div><p>Catalog</p><h2 id="inventory-drawer-title">Record stock adjustment</h2></div><button type="button" class="btn btn-secondary" (click)="context['showInventoryAdjustmentForm'].set(false)">Close</button></header>
-        <form class="product-form" (ngSubmit)="context['submitInventoryAdjustment']()">
-          <div class="form-grid">
-            <label>Product
-              <select name="adjustmentProductId" [(ngModel)]="context['adjustmentProductId']" required>
-                @for (item of context['products'](); track item.id) {
-                  <option [ngValue]="item.id">{{ item.sku }} — {{ item.title }} (Stock: {{ item.stockQuantity }})</option>
-                }
-              </select>
-            </label>
-            <label>Reason code
-              <select name="adjustmentReasonCode" [(ngModel)]="context['adjustmentReasonCode']" required>
-                @for (reason of context['adjustmentReasonCodes']; track reason) {
-                  <option [value]="reason">{{ reason }}</option>
-                }
-              </select>
-            </label>
-            <label>Quantity delta
-              <input name="adjustmentDelta" type="number" step="1" [(ngModel)]="context['adjustmentDelta']" required />
-            </label>
-            <label>Audit note (optional)
-              <input name="adjustmentNote" type="text" maxlength="300" [(ngModel)]="context['adjustmentNote']" placeholder="Supplier batch, cycle count, or damage note" />
-            </label>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Record stock adjustment</button>
-            <button type="button" class="btn btn-secondary" (click)="context['showInventoryAdjustmentForm'].set(false)">Cancel</button>
-          </div>
-        </form>
+    @if (context["showInventoryAdjustmentForm"]()) {
+      <div class="admin-drawer-layer">
+        <button
+          type="button"
+          class="admin-drawer-backdrop"
+          aria-label="Close inventory adjustment"
+          (click)="context['showInventoryAdjustmentForm'].set(false)"
+        ></button>
+        <aside
+          class="admin-form-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="inventory-drawer-title"
+          tabindex="-1"
+        >
+          <header class="admin-drawer-heading">
+            <div>
+              <h2 id="inventory-drawer-title">Record stock adjustment</h2>
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="context['showInventoryAdjustmentForm'].set(false)"
+            >
+              Close
+            </button>
+          </header>
+          <form
+            class="product-form"
+            (ngSubmit)="context['submitInventoryAdjustment']()"
+          >
+            <div class="form-grid">
+              <label
+                >Product
+                <select
+                  name="adjustmentProductId"
+                  [(ngModel)]="context['adjustmentProductId']"
+                  required
+                >
+                  @for (item of context["products"](); track item.id) {
+                    <option [ngValue]="item.id">
+                      {{ item.sku }} — {{ item.title }} (Stock:
+                      {{ item.stockQuantity }})
+                    </option>
+                  }
+                </select>
+              </label>
+              <label
+                >Reason code
+                <select
+                  name="adjustmentReasonCode"
+                  [(ngModel)]="context['adjustmentReasonCode']"
+                  required
+                >
+                  @for (
+                    reason of context["adjustmentReasonCodes"];
+                    track reason
+                  ) {
+                    <option [value]="reason">{{ reason }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                >Quantity delta
+                <input
+                  name="adjustmentDelta"
+                  type="number"
+                  step="1"
+                  [(ngModel)]="context['adjustmentDelta']"
+                  required
+                />
+              </label>
+              <label
+                >Audit note (optional)
+                <input
+                  name="adjustmentNote"
+                  type="text"
+                  maxlength="300"
+                  [(ngModel)]="context['adjustmentNote']"
+                  placeholder="Supplier batch, cycle count, or damage note"
+                />
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                Record stock adjustment
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="context['showInventoryAdjustmentForm'].set(false)"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
         </aside>
-        </div>
-        }
+      </div>
+    }
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>When</th><th>Product</th><th>Reason</th><th>Delta</th><th>Before → After</th><th>Actor</th><th>Note</th></tr></thead>
-            <tbody>
-              @if (context['inventoryAdjustmentsLoading']()) {
-                <tr><td colspan="7" role="status">Loading inventory audit ledger…</td></tr>
-              } @else if (context['inventoryAdjustmentsError']()) {
-                <tr><td colspan="7"><div class="refresh-alert" role="alert"><span>{{ context['inventoryAdjustmentsError']() }}</span><button type="button" class="btn btn-secondary" (click)="context['loadInventoryAdjustments']()">Retry</button></div></td></tr>
-              } @else if (context['inventoryAdjustments']().length === 0) {
-                <tr><td colspan="7">No inventory adjustments recorded yet.</td></tr>
-              } @else { @for (entry of context['inventoryAdjustments'](); track entry.id) {
-                <tr>
-                  <td class="tabular-nums">{{ entry.createdAt | date: 'short' }}</td>
-                  <td><strong>{{ entry.sku }}</strong><br /><small class="muted-text">{{ entry.productTitle }}</small></td>
-                  <td><span class="badge badge-info">{{ entry.reasonCode }}</span></td>
-                  <td class="tabular-nums"><strong>{{ entry.quantityDelta > 0 ? '+' + entry.quantityDelta : entry.quantityDelta }}</strong></td>
-                  <td class="tabular-nums">{{ entry.previousQuantity }} → {{ entry.newQuantity }}</td>
-                  <td>{{ entry.actorName }}</td>
-                  <td>{{ entry.note || '—' }}</td>
-                </tr>
-              } }
-            </tbody>
-          </table>
+    <label class="admin-list-search"
+      >Search<input
+        type="search"
+        aria-label="Search inventory audit"
+        placeholder="Search inventory audit"
+        [ngModel]="context['adminSearch']()"
+        (ngModelChange)="context['setAdminSearch']($event)"
+    /></label>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Product</th>
+            <th>Reason</th>
+            <th>Delta</th>
+            <th>Before / after</th>
+            <th>Actor</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (context["inventoryAdjustmentsLoading"]()) {
+            <tr>
+              <td colspan="7">
+                <span
+                  class="skeleton skeleton-line"
+                  role="status"
+                  aria-label="Loading"
+                ></span>
+              </td>
+            </tr>
+          } @else if (context["inventoryAdjustmentsError"]()) {
+            <tr>
+              <td colspan="7">
+                <div class="refresh-alert" role="alert">
+                  <span>{{ context["inventoryAdjustmentsError"]() }}</span
+                  ><button
+                    type="button"
+                    class="btn btn-secondary"
+                    (click)="context['loadInventoryAdjustments']()"
+                  >
+                    Retry
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else if (context["inventoryAdjustments"]().length === 0) {
+            <tr>
+              <td colspan="7">&mdash;</td>
+            </tr>
+          } @else {
+            @for (
+              entry of context["filterAdminRows"](
+                context["inventoryAdjustments"]()
+              );
+              track entry.id
+            ) {
+              <tr>
+                <td class="tabular-nums">
+                  {{ entry.createdAt | date: "short" }}
+                </td>
+                <td>
+                  <strong>{{ entry.sku }}</strong
+                  ><br /><small class="muted-text">{{
+                    entry.productTitle
+                  }}</small>
+                </td>
+                <td>
+                  <span class="badge badge-info">{{ entry.reasonCode }}</span>
+                </td>
+                <td class="tabular-nums">
+                  <strong>{{
+                    entry.quantityDelta > 0
+                      ? "+" + entry.quantityDelta
+                      : entry.quantityDelta
+                  }}</strong>
+                </td>
+                <td class="tabular-nums">
+                  Before: {{ entry.previousQuantity }}; after:
+                  {{ entry.newQuantity }}
+                </td>
+                <td>{{ entry.actorName }}</td>
+                <td>{{ entry.note || "—" }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (
+      !context["inventoryAdjustmentsLoading"]() &&
+      !context["inventoryAdjustmentsError"]() &&
+      context["inventoryTotalPages"]() > 0
+    ) {
+      <nav class="pagination" aria-label="Inventory audit pages">
+        <div>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="context['inventoryPage']() === 0"
+            (click)="
+              context['changeInventoryPage'](context['inventoryPage']() - 1)
+            "
+          >
+            Previous</button
+          ><span
+            >Page {{ context["inventoryPage"]() + 1 }} of
+            {{ context["inventoryTotalPages"]() }}</span
+          ><button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="
+              context['inventoryPage']() + 1 >= context['inventoryTotalPages']()
+            "
+            (click)="
+              context['changeInventoryPage'](context['inventoryPage']() + 1)
+            "
+          >
+            Next
+          </button>
         </div>
-        @if (!context['inventoryAdjustmentsLoading']() && !context['inventoryAdjustmentsError']() && context['inventoryTotalPages']() > 0) {
-          <nav class="pagination" aria-label="Inventory audit pages"><span>Showing {{ context['inventoryPage']() * context['pageSize'] + 1 }}–{{ context['inventoryPage']() * context['pageSize'] + context['inventoryAdjustments']().length }} of {{ context['inventoryTotalElements']() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="context['inventoryPage']() === 0" (click)="context['changeInventoryPage'](context['inventoryPage']() - 1)">Previous</button><span>Page {{ context['inventoryPage']() + 1 }} of {{ context['inventoryTotalPages']() }}</span><button type="button" class="btn btn-secondary" [disabled]="context['inventoryPage']() + 1 >= context['inventoryTotalPages']()" (click)="context['changeInventoryPage'](context['inventoryPage']() + 1)">Next</button></div></nav>
-        }
-      }
-    </section>
+      </nav>
+    }
+  }
+</section>

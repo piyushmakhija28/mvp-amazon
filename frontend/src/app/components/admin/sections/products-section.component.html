@@ -1,101 +1,256 @@
-<section id="admin-panel-products" class="card manager-panel" [hidden]="context['activeTab']() !== 'products'">
-      @if (context['activeTab']() === 'products') {
-      <div class="toolbar">
-        <div><h2>Manage products <span class="count-pill">{{ context['productTotalElements']() }}</span></h2></div>
-        <div class="filter-inline">
-          <label for="admin-product-filter">Show:</label>
-          <select id="admin-product-filter" [ngModel]="context['productActiveFilter']" (ngModelChange)="context['updateProductFilter']($event)">
-            <option value="all">Active and archived</option>
-            <option value="active">Active</option>
-            <option value="archived">Archived</option>
-          </select>
-          <button type="button" class="btn btn-primary" (click)="context['openNewProductForm']()">+ Add New Product</button>
-        </div>
+<section
+  id="admin-panel-products"
+  class="manager-panel"
+  [hidden]="context['activeTab']() !== 'products'"
+>
+  @if (context["activeTab"]() === "products") {
+    <div class="toolbar">
+      <div class="result-count">
+        {{ context["productTotalElements"]() }} products
       </div>
+      <div class="filter-inline">
+        <label for="admin-product-filter">Show:</label>
+        <select
+          id="admin-product-filter"
+          [ngModel]="context['productActiveFilter']"
+          (ngModelChange)="context['updateProductFilter']($event)"
+        >
+          <option value="all">Active and archived</option>
+          <option value="active">Active</option>
+          <option value="archived">Archived</option>
+        </select>
+        <label class="admin-list-search"
+          >Search
+          <input
+            type="search"
+            aria-label="Search products"
+            placeholder="Search products"
+            [ngModel]="context['adminSearch']()"
+            (ngModelChange)="context['setAdminSearch']($event)"
+          />
+        </label>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="context['openNewProductForm']()"
+        >
+          Add product
+        </button>
+      </div>
+    </div>
 
-      @if (context['showProductForm']()) {
-        <div class="admin-drawer-layer">
-        <button type="button" class="admin-drawer-backdrop" aria-label="Close product editor" (click)="context['showProductForm'].set(false)"></button>
-        <aside class="admin-form-drawer" role="dialog" aria-modal="true" aria-labelledby="product-drawer-title" tabindex="-1">
-        <header class="admin-drawer-heading"><div><p>Catalog</p><h2 id="product-drawer-title">{{ context['editingProductId']() !== null ? 'Edit product' : 'New product' }}</h2></div><button type="button" class="btn btn-secondary" (click)="context['showProductForm'].set(false)">Close</button></header>
-        <form class="product-form" (ngSubmit)="context['saveProduct']()">
-          <h3 class="sr-only">{{ context['editingProductId']() !== null ? 'Edit Product' : 'Create New Product' }}</h3>
-          <div class="grid-3">
-            <div class="form-field">
-              <label for="p-sku">SKU</label>
-              <input id="p-sku" type="text" [(ngModel)]="context['productForm'].sku" name="sku" [disabled]="context['editingProductId']() !== null" required />
+    @if (context["showProductForm"]()) {
+      <div class="admin-drawer-layer">
+        <button
+          type="button"
+          class="admin-drawer-backdrop"
+          aria-label="Close product editor"
+          (click)="context['showProductForm'].set(false)"
+        ></button>
+        <aside
+          class="admin-form-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="product-drawer-title"
+          tabindex="-1"
+        >
+          <header class="admin-drawer-heading">
+            <div>
+              <h2 id="product-drawer-title">
+                {{
+                  context["editingProductId"]() !== null
+                    ? "Edit product"
+                    : "New product"
+                }}
+              </h2>
             </div>
-            <div class="form-field">
-              <label for="p-title">Title</label>
-              <input id="p-title" type="text" [(ngModel)]="context['productForm'].title" name="title" required />
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="context['showProductForm'].set(false)"
+            >
+              Close
+            </button>
+          </header>
+          <form class="product-form" (ngSubmit)="context['saveProduct']()">
+            <h3 class="sr-only">
+              {{
+                context["editingProductId"]() !== null
+                  ? "Edit Product"
+                  : "Create New Product"
+              }}
+            </h3>
+            <div class="grid-3">
+              <div class="form-field">
+                <label for="p-sku">SKU</label>
+                <input
+                  id="p-sku"
+                  type="text"
+                  [(ngModel)]="context['productForm'].sku"
+                  name="sku"
+                  [disabled]="context['editingProductId']() !== null"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label for="p-title">Title</label>
+                <input
+                  id="p-title"
+                  type="text"
+                  [(ngModel)]="context['productForm'].title"
+                  name="title"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label for="p-brand">Brand</label>
+                <input
+                  id="p-brand"
+                  type="text"
+                  [(ngModel)]="context['productForm'].brand"
+                  name="brand"
+                />
+              </div>
             </div>
-            <div class="form-field">
-              <label for="p-brand">Brand</label>
-              <input id="p-brand" type="text" [(ngModel)]="context['productForm'].brand" name="brand" />
-            </div>
-          </div>
 
-          <div class="grid-4">
-            <div class="form-field">
-              <label for="p-cat">Category</label>
-              <select id="p-cat" [(ngModel)]="context['productForm'].categoryId" name="categoryId">
-                @for (cat of context['categories'](); track cat.id) {
-                  <option [value]="cat.id">{{ cat.name }}</option>
-                }
-              </select>
+            <div class="grid-4">
+              <div class="form-field">
+                <label for="p-cat">Category</label>
+                <select
+                  id="p-cat"
+                  [(ngModel)]="context['productForm'].categoryId"
+                  name="categoryId"
+                >
+                  @for (cat of context["categories"](); track cat.id) {
+                    <option [value]="cat.id">{{ cat.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="p-price">Price (INR)</label>
+                <input
+                  id="p-price"
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="context['productForm'].price"
+                  name="price"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label for="p-mrp">MRP (INR)</label>
+                <input
+                  id="p-mrp"
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="context['productForm'].mrp"
+                  name="mrp"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label for="p-stock">Stock</label>
+                <input
+                  id="p-stock"
+                  type="number"
+                  [(ngModel)]="context['productForm'].stockQuantity"
+                  name="stockQuantity"
+                  required
+                />
+              </div>
             </div>
-            <div class="form-field">
-              <label for="p-price">Price (INR)</label>
-              <input id="p-price" type="number" step="0.01" [(ngModel)]="context['productForm'].price" name="price" required />
-            </div>
-            <div class="form-field">
-              <label for="p-mrp">MRP (INR)</label>
-              <input id="p-mrp" type="number" step="0.01" [(ngModel)]="context['productForm'].mrp" name="mrp" required />
-            </div>
-            <div class="form-field">
-              <label for="p-stock">Stock</label>
-              <input id="p-stock" type="number" [(ngModel)]="context['productForm'].stockQuantity" name="stockQuantity" required />
-            </div>
-          </div>
 
-          <div class="grid-2">
-            <div class="form-field">
-              <label for="p-gst">GST rate (%)</label>
-              <input id="p-gst" type="number" min="0" max="100" step="0.01" [(ngModel)]="context['productForm'].gstRatePercent" name="gstRatePercent" required />
+            <div class="grid-2">
+              <div class="form-field">
+                <label for="p-gst">GST rate (%)</label>
+                <input
+                  id="p-gst"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  [(ngModel)]="context['productForm'].gstRatePercent"
+                  name="gstRatePercent"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label for="p-hsn">HSN code (4, 6, or 8 digits)</label>
+                <input
+                  id="p-hsn"
+                  type="text"
+                  maxlength="8"
+                  pattern="([0-9]{4}|[0-9]{6}|[0-9]{8})"
+                  [(ngModel)]="context['productForm'].hsnCode"
+                  name="hsnCode"
+                />
+              </div>
             </div>
+
             <div class="form-field">
-              <label for="p-hsn">HSN code (4, 6, or 8 digits)</label>
-              <input id="p-hsn" type="text" maxlength="8" pattern="([0-9]{4}|[0-9]{6}|[0-9]{8})" [(ngModel)]="context['productForm'].hsnCode" name="hsnCode" />
+              <label for="p-img">Image URL</label>
+              <input
+                id="p-img"
+                type="url"
+                [(ngModel)]="context['productForm'].imageUrl"
+                name="imageUrl"
+              />
             </div>
-          </div>
 
-          <div class="form-field">
-            <label for="p-img">Image URL</label>
-            <input id="p-img" type="url" [(ngModel)]="context['productForm'].imageUrl" name="imageUrl" />
-          </div>
+            <div class="form-field">
+              <label for="p-desc">Description</label>
+              <textarea
+                id="p-desc"
+                rows="3"
+                [(ngModel)]="context['productForm'].description"
+                name="description"
+                required
+              ></textarea>
+            </div>
 
-          <div class="form-field">
-            <label for="p-desc">Description</label>
-            <textarea id="p-desc" rows="3" [(ngModel)]="context['productForm'].description" name="description" required></textarea>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save Product</button>
-            <button type="button" class="btn btn-secondary" (click)="context['showProductForm'].set(false)">Cancel</button>
-          </div>
-        </form>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                Save Product
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="context['showProductForm'].set(false)"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
         </aside>
-        </div>
-      }
+      </div>
+    }
 
-      @if (context['productsLoading']()) {
-        <p class="table-state" role="status">Loading products…</p>
-      } @else if (context['productsError']()) {
-        <div class="table-state table-error" role="alert"><p>Products could not be loaded: {{ context['productsError']() }}</p><button type="button" class="btn btn-secondary" (click)="context['loadProducts']()">Retry</button></div>
-      } @else if (context['productTotalElements']() === 0) {
-        <div class="table-state table-empty"><h3>No products in this view</h3><p>Add your first product or change the active/archive filter.</p><button type="button" class="btn btn-primary" (click)="context['openNewProductForm']()">Add product</button></div>
-      } @else {
-      <div class="table-wrap" role="region" aria-label="Product catalog table. Scroll to view all columns." tabindex="0">
+    @if (context["productsLoading"]()) {
+      <div
+        class="skeleton skeleton-line"
+        role="status"
+        aria-label="Loading"
+      ></div>
+    } @else if (context["productsError"]()) {
+      <div class="table-state table-error" role="alert">
+        <p>Products could not be loaded: {{ context["productsError"]() }}</p>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="context['loadProducts']()"
+        >
+          Retry
+        </button>
+      </div>
+    } @else if (context["productTotalElements"]() === 0) {
+      <div class="table-state table-empty"><h3>No products</h3></div>
+    } @else {
+      <div
+        class="table-wrap"
+        role="region"
+        aria-label="Product catalog table. Scroll to view all columns."
+        tabindex="0"
+      >
         <table class="data-table">
           <thead>
             <tr>
@@ -108,25 +263,59 @@
             </tr>
           </thead>
           <tbody>
-            @for (p of context['products'](); track p.id) {
+            @for (
+              p of context["filterAdminRows"](context["products"]());
+              track p.id
+            ) {
               <tr>
                 <td class="tabular-nums">{{ p.sku }}</td>
                 <td>{{ p.title }}</td>
-                <td>{{ p.category?.name || '—' }}</td>
-                <td class="tabular-nums">{{ p.price | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                <td>{{ p.category?.name || "—" }}</td>
                 <td class="tabular-nums">
-                  <span class="badge" [class.badge-warning]="p.stockQuantity <= 5" [class.badge-success]="p.stockQuantity > 5">
+                  {{ p.price | currency: "INR" : "symbol" : "1.0-0" }}
+                </td>
+                <td class="tabular-nums">
+                  <span
+                    class="badge"
+                    [class.badge-warning]="p.stockQuantity <= 5"
+                    [class.badge-success]="p.stockQuantity > 5"
+                  >
                     {{ p.stockQuantity }}
                   </span>
                 </td>
                 <td class="actions-cell">
-                  @if (!p.active) { <span class="badge badge-warning">Archived</span> }
-                  <button type="button" class="btn btn-secondary" [attr.aria-label]="'Edit product ' + p.title" (click)="context['editProduct'](p.id)">Edit</button>
-                  @if (p.active) {
-                    <button type="button" class="btn btn-danger" [attr.aria-label]="'Archive product ' + p.title" (click)="context['deleteProduct'](p.id)">Archive</button>
-                  } @else {
-                    <button type="button" class="btn btn-primary" [attr.aria-label]="'Restore product ' + p.title" (click)="context['setProductActive'](p.id, true)">Restore</button>
+                  @if (!p.active) {
+                    <span class="badge badge-warning">Archived</span>
                   }
+                  <admin-row-actions [label]="'Actions for ' + p.title">
+                    <button
+                      type="button"
+                      class="btn btn-secondary"
+                      [attr.aria-label]="'Edit product ' + p.title"
+                      (click)="context['editProduct'](p.id)"
+                    >
+                      Edit
+                    </button>
+                    @if (p.active) {
+                      <button
+                        type="button"
+                        class="btn btn-danger"
+                        [attr.aria-label]="'Archive product ' + p.title"
+                        (click)="context['deleteProduct'](p.id)"
+                      >
+                        Archive
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        [attr.aria-label]="'Restore product ' + p.title"
+                        (click)="context['setProductActive'](p.id, true)"
+                      >
+                        Restore
+                      </button>
+                    }
+                  </admin-row-actions>
                 </td>
               </tr>
             }
@@ -134,9 +323,36 @@
         </table>
       </div>
       <nav class="pagination" aria-label="Product pages">
-        <span>Showing {{ context['productPage']() * context['pageSize'] + 1 }}–{{ context['productPage']() * context['pageSize'] + context['products']().length }} of {{ context['productTotalElements']() }}</span>
-        <div><button type="button" class="btn btn-secondary" [disabled]="context['productPage']() === 0" (click)="context['changeProductPage'](context['productPage']() - 1)">Previous</button><span>Page {{ context['productPage']() + 1 }} of {{ context['productTotalPages']() }}</span><button type="button" class="btn btn-secondary" [disabled]="context['productPage']() + 1 >= context['productTotalPages']()" (click)="context['changeProductPage'](context['productPage']() + 1)">Next</button></div>
+        <span
+          >Showing {{ context["productPage"]() * context["pageSize"] + 1 }}–{{
+            context["productPage"]() * context["pageSize"] +
+              context["products"]().length
+          }}
+          of {{ context["productTotalElements"]() }}</span
+        >
+        <div>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="context['productPage']() === 0"
+            (click)="context['changeProductPage'](context['productPage']() - 1)"
+          >
+            Previous</button
+          ><span
+            >Page {{ context["productPage"]() + 1 }} of
+            {{ context["productTotalPages"]() }}</span
+          ><button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="
+              context['productPage']() + 1 >= context['productTotalPages']()
+            "
+            (click)="context['changeProductPage'](context['productPage']() + 1)"
+          >
+            Next
+          </button>
+        </div>
       </nav>
-      }
-      }
-    </section>
+    }
+  }
+</section>

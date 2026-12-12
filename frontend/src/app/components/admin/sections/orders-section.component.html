@@ -1,112 +1,302 @@
-<section id="admin-panel-orders" class="card manager-panel" [hidden]="context['activeTab']() !== 'orders'">
-      @if (context['activeTab']() === 'orders') {
-      <div class="toolbar">
-        <div><h2>Manage orders <span class="count-pill">{{ context['orderTotalElements']() }}</span></h2></div>
-        <div class="filter-inline">
-          <label for="admin-order-filter">Filter:</label>
-          <select id="admin-order-filter" [ngModel]="context['orderStatusFilter']" (ngModelChange)="context['updateOrderFilter']($event)">
-            <option value="">All Statuses</option>
-            @for (st of context['orderStatuses']; track st) {
-              <option [value]="st">{{ st }}</option>
-            }
-          </select>
-        </div>
+<section
+  id="admin-panel-orders"
+  class="manager-panel"
+  [hidden]="context['activeTab']() !== 'orders'"
+>
+  @if (context["activeTab"]() === "orders") {
+    <div class="toolbar">
+      <div>
+        <h2>{{ context["orderTotalElements"]() }} orders</h2>
       </div>
+      <div class="filter-inline">
+        <label for="admin-order-filter">Filter:</label>
+        <select
+          id="admin-order-filter"
+          [ngModel]="context['orderStatusFilter']"
+          (ngModelChange)="context['updateOrderFilter']($event)"
+        >
+          <option value="">All Statuses</option>
+          @for (st of context["orderStatuses"]; track st) {
+            <option [value]="st">{{ st }}</option>
+          }
+        </select>
+      </div>
+    </div>
 
-      <div class="table-wrap" role="region" aria-label="Orders table. Scroll to view all columns." tabindex="0">
-        <table class="data-table">
-          <thead>
+    <label class="admin-list-search"
+      >Search<input
+        type="search"
+        aria-label="Search orders"
+        placeholder="Search orders"
+        [ngModel]="context['adminSearch']()"
+        (ngModelChange)="context['setAdminSearch']($event)"
+    /></label>
+    <div
+      class="table-wrap"
+      role="region"
+      aria-label="Orders table. Scroll to view all columns."
+      tabindex="0"
+    >
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Date</th>
+            <th>Items</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (context["ordersLoading"]()) {
             <tr>
-              <th>Order #</th>
-              <th>Date</th>
-              <th>Items</th>
-              <th>Total</th>
-              <th>Status</th>
-              <th>Update Fulfillment</th>
+              <td colspan="6">
+                <span
+                  class="skeleton skeleton-line"
+                  role="status"
+                  aria-label="Loading"
+                ></span>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            @if (context['ordersLoading']()) {
-              <tr><td colspan="6" role="status">Loading orders…</td></tr>
-            } @else if (context['ordersError']()) {
-              <tr><td colspan="6" role="alert">Orders could not be loaded. <button type="button" class="text-action" (click)="context['loadOrders']()">Retry</button></td></tr>
-            } @else if (context['orderTotalElements']() === 0) {
-              <tr><td colspan="6">No orders match this status filter.</td></tr>
-            } @else { @for (ord of context['orders'](); track ord.id) {
+          } @else if (context["ordersError"]()) {
+            <tr>
+              <td colspan="6" role="alert">
+                Orders could not be loaded.
+                <button
+                  type="button"
+                  class="text-action"
+                  (click)="context['loadOrders']()"
+                >
+                  Retry
+                </button>
+              </td>
+            </tr>
+          } @else if (context["orderTotalElements"]() === 0) {
+            <tr>
+              <td colspan="6">&mdash;</td>
+            </tr>
+          } @else {
+            @for (
+              ord of context["filterAdminRows"](context["orders"]());
+              track ord.id
+            ) {
               <tr>
-                <td class="tabular-nums"><strong>{{ ord.orderNumber }}</strong></td>
-                <td>{{ ord.createdAt | date: 'mediumDate' }}</td>
+                <td class="tabular-nums">
+                  <strong>{{ ord.orderNumber }}</strong>
+                </td>
+                <td>{{ ord.createdAt | date: "mediumDate" }}</td>
                 <td class="tabular-nums">{{ ord.itemCount }}</td>
-                <td class="tabular-nums">{{ ord.grandTotal | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
+                <td class="tabular-nums">
+                  {{ ord.grandTotal | currency: "INR" : "symbol" : "1.2-2" }}
+                </td>
                 <td>
-                  <span class="badge badge-info">{{ ord.status }}</span>
+                  <span
+                    class="badge"
+                    [class]="'badge ' + context['statusTone'](ord.status)"
+                    >{{ ord.status }}</span
+                  >
                   @if (ord.paymentMethod && ord.paymentStatus) {
-                    <small class="payment-summary">{{ ord.paymentMethod }} · {{ ord.paymentStatus }}</small>
+                    <small class="payment-summary"
+                      >{{ ord.paymentMethod }} · {{ ord.paymentStatus }}</small
+                    >
                   }
                   @if (ord.trackingNumber || ord.shippingCarrier) {
-                    <small class="payment-summary">{{ ord.shippingCarrier || 'Courier' }} · {{ ord.trackingNumber }}</small>
+                    <small class="payment-summary"
+                      >{{ ord.shippingCarrier || "Courier" }} ·
+                      {{ ord.trackingNumber || "—" }}</small
+                    >
                   }
                 </td>
-                <td>
-                  <select
-                    [attr.aria-label]="'Update status for order ' + ord.orderNumber"
-                    [ngModel]="ord.status"
-                    (ngModelChange)="context['updateOrderStatus'](ord.id, $event)">
-                    @for (st of context['orderStatusOptions'](ord.status); track st) {
-                      <option [value]="st">{{ st }}</option>
-                    }
-                  </select>
-                  @if (ord.status === 'CONFIRMED') {
-                    <div class="shipment-draft-fields">
-                      <input
-                        type="text"
-                        maxlength="80"
-                        [attr.aria-label]="'Shipping carrier for order ' + ord.orderNumber"
-                        placeholder="Carrier (e.g. Delhivery)"
-                        [ngModel]="context['shipmentDraft'](ord.id).shippingCarrier"
-                        (ngModelChange)="context['setShipmentDraftField'](ord.id, 'shippingCarrier', $event)" />
-                      <input
-                        type="text"
-                        maxlength="100"
-                        [attr.aria-label]="'Tracking number for order ' + ord.orderNumber"
-                        placeholder="Tracking number"
-                        [ngModel]="context['shipmentDraft'](ord.id).trackingNumber"
-                        (ngModelChange)="context['setShipmentDraftField'](ord.id, 'trackingNumber', $event)" />
-                      <input
-                        type="url"
-                        maxlength="500"
-                        [attr.aria-label]="'Tracking URL for order ' + ord.orderNumber"
-                        placeholder="https://tracking.example/..."
-                        [ngModel]="context['shipmentDraft'](ord.id).trackingUrl"
-                        (ngModelChange)="context['setShipmentDraftField'](ord.id, 'trackingUrl', $event)" />
-                    </div>
-                  }
-                  @if (context['needsCodCollection'](ord)) {
-                    <div class="cod-collection-action">
-                      <input
-                        type="text"
-                        maxlength="100"
-                        [attr.aria-label]="'COD receipt reference for order ' + ord.orderNumber"
-                        placeholder="Optional receipt reference"
-                        [ngModel]="context['codCollectionReference'](ord.id)"
-                        (ngModelChange)="context['setCodCollectionReference'](ord.id, $event)" />
-                      <button
-                        type="button"
-                        class="btn btn-primary"
-                        [attr.aria-label]="'Record COD collection for order ' + ord.orderNumber"
-                        (click)="context['recordCodCollection'](ord.id)">
-                        Record cash collected
-                      </button>
-                    </div>
-                  }
+                <td class="actions-cell">
+                  <admin-row-actions
+                    [label]="'Actions for order ' + ord.orderNumber"
+                  >
+                    <button
+                      type="button"
+                      class="btn btn-secondary"
+                      (click)="context['openOrderDrawer'](ord.id)"
+                    >
+                      Manage
+                    </button>
+                  </admin-row-actions>
                 </td>
               </tr>
-            } }
-          </tbody>
-        </table>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (context["selectedOrder"](); as selectedOrder) {
+      <div class="admin-drawer-layer">
+        <button
+          type="button"
+          class="admin-drawer-backdrop"
+          aria-label="Close order details"
+          (click)="context['closeOrderDrawer']()"
+        ></button>
+        <aside
+          class="admin-form-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-drawer-title"
+          tabindex="-1"
+        >
+          <header class="admin-drawer-heading">
+            <h2 id="order-drawer-title">{{ selectedOrder.orderNumber }}</h2>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="context['closeOrderDrawer']()"
+            >
+              Close
+            </button>
+          </header>
+          <dl class="order-detail-list">
+            <div>
+              <dt>Placed</dt>
+              <dd>{{ selectedOrder.createdAt | date: "mediumDate" }}</dd>
+            </div>
+            <div>
+              <dt>Items</dt>
+              <dd>{{ selectedOrder.itemCount }}</dd>
+            </div>
+            <div>
+              <dt>Total</dt>
+              <dd>
+                {{
+                  selectedOrder.grandTotal
+                    | currency: "INR" : "symbol" : "1.2-2"
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Payment</dt>
+              <dd>
+                {{ selectedOrder.paymentMethod || "—" }} /
+                {{ selectedOrder.paymentStatus || "—" }}
+              </dd>
+            </div>
+          </dl>
+          <div class="product-form">
+            <label
+              >Order status
+              <select
+                [attr.aria-label]="
+                  'Update status for order ' + selectedOrder.orderNumber
+                "
+                [ngModel]="selectedOrder.status"
+                (ngModelChange)="
+                  context['updateOrderStatus'](selectedOrder.id, $event)
+                "
+              >
+                @for (
+                  st of context["orderStatusOptions"](selectedOrder.status);
+                  track st
+                ) {
+                  <option [value]="st">{{ st }}</option>
+                }
+              </select>
+            </label>
+            @if (selectedOrder.status === "CONFIRMED") {
+              <label
+                >Shipping carrier<input
+                  type="text"
+                  maxlength="80"
+                  [ngModel]="
+                    context['shipmentDraft'](selectedOrder.id).shippingCarrier
+                  "
+                  (ngModelChange)="
+                    context['setShipmentDraftField'](
+                      selectedOrder.id,
+                      'shippingCarrier',
+                      $event
+                    )
+                  "
+              /></label>
+              <label
+                >Tracking number<input
+                  type="text"
+                  maxlength="100"
+                  [ngModel]="
+                    context['shipmentDraft'](selectedOrder.id).trackingNumber
+                  "
+                  (ngModelChange)="
+                    context['setShipmentDraftField'](
+                      selectedOrder.id,
+                      'trackingNumber',
+                      $event
+                    )
+                  "
+              /></label>
+              <label
+                >Tracking URL<input
+                  type="url"
+                  maxlength="500"
+                  [ngModel]="
+                    context['shipmentDraft'](selectedOrder.id).trackingUrl
+                  "
+                  (ngModelChange)="
+                    context['setShipmentDraftField'](
+                      selectedOrder.id,
+                      'trackingUrl',
+                      $event
+                    )
+                  "
+              /></label>
+            }
+            @if (context["needsCodCollection"](selectedOrder)) {
+              <label
+                >Receipt reference<input
+                  type="text"
+                  maxlength="100"
+                  [ngModel]="
+                    context['codCollectionReference'](selectedOrder.id)
+                  "
+                  (ngModelChange)="
+                    context['setCodCollectionReference'](
+                      selectedOrder.id,
+                      $event
+                    )
+                  "
+              /></label>
+              <button
+                type="button"
+                class="btn btn-primary"
+                (click)="context['recordCodCollection'](selectedOrder.id)"
+              >
+                Record cash collected
+              </button>
+            }
+          </div>
+        </aside>
       </div>
-      @if (context['orderTotalElements']() > 0) {
-        <nav class="pagination" aria-label="Order pages"><span>Showing {{ context['orderPage']() * context['pageSize'] + 1 }}–{{ context['orderPage']() * context['pageSize'] + context['orders']().length }} of {{ context['orderTotalElements']() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="context['orderPage']() === 0" (click)="context['changeOrderPage'](context['orderPage']() - 1)">Previous</button><span>Page {{ context['orderPage']() + 1 }} of {{ context['orderTotalPages']() }}</span><button type="button" class="btn btn-secondary" [disabled]="context['orderPage']() + 1 >= context['orderTotalPages']()" (click)="context['changeOrderPage'](context['orderPage']() + 1)">Next</button></div></nav>
-      }
-      }
-    </section>
+    }
+    @if (context["orderTotalElements"]() > 0) {
+      <nav class="pagination" aria-label="Order pages">
+        <div>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="context['orderPage']() === 0"
+            (click)="context['changeOrderPage'](context['orderPage']() - 1)"
+          >
+            Previous</button
+          ><span
+            >Page {{ context["orderPage"]() + 1 }} of
+            {{ context["orderTotalPages"]() }}</span
+          ><button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="
+              context['orderPage']() + 1 >= context['orderTotalPages']()
+            "
+            (click)="context['changeOrderPage'](context['orderPage']() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </nav>
+    }
+  }
+</section>

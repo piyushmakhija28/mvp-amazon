@@ -1,4 +1,3 @@
-<admin-section-styles />
 <div class="admin-page admin-section-content">
   <h1 class="admin-page-title">{{ sectionTitle() }}</h1>
   @switch (activeTab()) {
@@ -12,5 +11,14 @@
     @case ('inventory-audit') { <admin-inventory-ledger-section [context]="sectionContext" /> }
     @case ('reviews') { <admin-reviews-section [context]="sectionContext" /> }
     @case ('tickets') { <admin-support-tickets-section [context]="sectionContext" /> }
+  }
+  @if (confirmation(); as pending) {
+    <app-confirm-dialog
+      [open]="true"
+      [heading]="pending.heading"
+      [detail]="pending.detail"
+      [confirmLabel]="pending.confirmLabel"
+      (cancel)="cancelConfirmation()"
+      (confirm)="acceptConfirmation()" />
   }
 </div>

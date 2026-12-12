@@ -1,10 +1,13 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../dto/admin/admin-dashboard.dto';
+import type {
+  AdminDashboardAnalyticsDto,
+  AdminDashboardDto,
+} from '../../dto/admin/admin-dashboard.dto';
 import type {
   AdminReviewDto,
   InventoryAdjustmentDto,
-  InventoryAdjustmentReason
+  InventoryAdjustmentReason,
 } from '../../dto/admin/admin-operations.dto';
 import type {
   CategoryDto,
@@ -18,16 +21,32 @@ import type {
   SupportTicketPriority,
   SupportTicketStatus,
   UserRole,
-  UserSummaryDto
+  UserSummaryDto,
 } from '../../dto/shared';
-import type { CategoryForm, CouponForm } from '../../forms/admin/category-coupon.form';
-import type { ProductCreateForm, ProductUpdateForm } from '../../forms/admin/product.form';
+import type {
+  CategoryForm,
+  CouponForm,
+} from '../../forms/admin/category-coupon.form';
+import type {
+  ProductCreateForm,
+  ProductUpdateForm,
+} from '../../forms/admin/product.form';
 import { AdminService } from '../../services/admin/admin.service';
 import { ProductService } from '../../services/shared/product.service';
 import { AuthService } from '../../services/user/auth.service';
 import { ToastService } from '../../services/shared/toast.service';
 
-type AdminSection = 'overview' | 'products' | 'inventory-audit' | 'categories' | 'coupons' | 'orders' | 'returns' | 'reviews' | 'tickets' | 'users';
+type AdminSection =
+  | 'overview'
+  | 'products'
+  | 'inventory-audit'
+  | 'categories'
+  | 'coupons'
+  | 'orders'
+  | 'returns'
+  | 'reviews'
+  | 'tickets'
+  | 'users';
 
 /**
  * Store administrator portal for KPI monitoring, catalog CRUD, and order fulfillment updates.
@@ -40,9 +59,49 @@ export class AdminWorkspaceService {
   private readonly productService = inject(ProductService);
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
+  protected readonly confirmation = signal<{
+    readonly heading: string;
+    readonly detail: string;
+    readonly confirmLabel: string;
+    readonly action: () => void;
+  } | null>(null);
+  protected readonly adminSearch = signal('');
+
+  protected setAdminSearch(value: string): void {
+    this.adminSearch.set(value);
+  }
+
+  protected filterAdminRows<T>(rows: readonly T[]): readonly T[] {
+    const query = this.adminSearch().trim().toLocaleLowerCase();
+    if (!query) return rows;
+    return rows.filter((row) =>
+      JSON.stringify(row).toLocaleLowerCase().includes(query),
+    );
+  }
+
+  protected requestConfirmation(
+    heading: string,
+    detail: string,
+    action: () => void,
+    confirmLabel = 'Confirm',
+  ): void {
+    this.confirmation.set({ heading, detail, action, confirmLabel });
+  }
+
+  protected cancelConfirmation(): void {
+    this.confirmation.set(null);
+  }
+
+  protected acceptConfirmation(): void {
+    const pending = this.confirmation();
+    this.confirmation.set(null);
+    pending?.action();
+  }
 
   protected readonly dashboard = signal<AdminDashboardDto | null>(null);
-  protected readonly analytics = signal<AdminDashboardAnalyticsDto | null>(null);
+  protected readonly analytics = signal<AdminDashboardAnalyticsDto | null>(
+    null,
+  );
   protected readonly analyticsLoading = signal(false);
   protected readonly analyticsError = signal<string | null>(null);
   protected readonly analyticsRange = signal<'7d' | '30d' | '12m'>('30d');
@@ -64,12 +123,24 @@ export class AdminWorkspaceService {
   protected readonly orderPage = signal(0);
   protected readonly orderTotalElements = signal(0);
   protected readonly orderTotalPages = signal(0);
+  protected readonly selectedOrderId = signal<number | null>(null);
   protected readonly userPage = signal(0);
   protected readonly userTotalElements = signal(0);
   protected readonly userTotalPages = signal(0);
-  protected readonly codCollectionReferences = signal<Readonly<Record<number, string>>>({});
+  protected readonly codCollectionReferences = signal<
+    Readonly<Record<number, string>>
+  >({});
   protected readonly shipmentDrafts = signal<
-    Readonly<Record<number, { readonly shippingCarrier: string; readonly trackingNumber: string; readonly trackingUrl: string }>>
+    Readonly<
+      Record<
+        number,
+        {
+          readonly shippingCarrier: string;
+          readonly trackingNumber: string;
+          readonly trackingUrl: string;
+        }
+      >
+    >
   >({});
   protected readonly pageSize = 50;
   protected readonly activeTab = signal<
@@ -85,12 +156,20 @@ export class AdminWorkspaceService {
     | 'users'
   >('overview');
   protected readonly mobileSidebarOpen = signal(false);
-  protected readonly mobileSidebarViewport = signal(typeof window !== 'undefined' && window.innerWidth <= 820);
+  protected readonly mobileSidebarViewport = signal(
+    typeof window !== 'undefined' && window.innerWidth <= 820,
+  );
   protected readonly adminCategories = signal<readonly CategoryDto[]>([]);
   protected readonly categoriesLoading = signal(false);
   protected readonly showCategoryForm = signal(false);
   protected readonly editingCategoryId = signal<number | null>(null);
-  protected categoryForm: CategoryForm = { name: '', slug: '', description: '', displayOrder: 0, active: true };
+  protected categoryForm: CategoryForm = {
+    name: '',
+    slug: '',
+    description: '',
+    displayOrder: 0,
+    active: true,
+  };
 
   protected readonly coupons = signal<readonly CouponDto[]>([]);
   protected readonly couponsLoading = signal(false);
@@ -110,7 +189,9 @@ export class AdminWorkspaceService {
   protected readonly returnTotalPages = signal(0);
   protected returnStatusFilter: ReturnStatus | '' = '';
 
-  protected readonly inventoryAdjustments = signal<readonly InventoryAdjustmentDto[]>([]);
+  protected readonly inventoryAdjustments = signal<
+    readonly InventoryAdjustmentDto[]
+  >([]);
   protected readonly inventoryAdjustmentsLoading = signal(false);
   protected readonly inventoryAdjustmentsError = signal<string | null>(null);
   protected readonly inventoryPage = signal(0);
@@ -122,13 +203,8 @@ export class AdminWorkspaceService {
   protected adjustmentDelta = 1;
   protected adjustmentNote = '';
   protected readonly showInventoryAdjustmentForm = signal(false);
-  protected readonly adjustmentReasonCodes: readonly InventoryAdjustmentReason[] = [
-    'RESTOCK',
-    'DAMAGED',
-    'SHRINKAGE',
-    'RETURN_RESTOCK',
-    'CORRECTION'
-  ];
+  protected readonly adjustmentReasonCodes: readonly InventoryAdjustmentReason[] =
+    ['RESTOCK', 'DAMAGED', 'SHRINKAGE', 'RETURN_RESTOCK', 'CORRECTION'];
 
   protected readonly adminReviews = signal<readonly AdminReviewDto[]>([]);
   protected readonly adminReviewsLoading = signal(false);
@@ -137,7 +213,9 @@ export class AdminWorkspaceService {
   protected readonly reviewTotalElements = signal(0);
   protected readonly reviewTotalPages = signal(0);
   protected reviewHiddenFilter: 'all' | 'visible' | 'hidden' = 'all';
-  protected readonly reviewModerationReasons = signal<Readonly<Record<number, string>>>({});
+  protected readonly reviewModerationReasons = signal<
+    Readonly<Record<number, string>>
+  >({});
 
   protected readonly adminTickets = signal<readonly SupportTicketDto[]>([]);
   protected readonly adminTicketsLoading = signal(false);
@@ -148,7 +226,9 @@ export class AdminWorkspaceService {
   protected readonly selectedAdminTicketLoading = signal(false);
   protected readonly selectedAdminTicketError = signal<string | null>(null);
   protected readonly selectedAdminTicketId = signal<number | null>(null);
-  protected readonly selectedAdminTicket = signal<SupportTicketDto | null>(null);
+  protected readonly selectedAdminTicket = signal<SupportTicketDto | null>(
+    null,
+  );
   protected ticketStatusFilter: SupportTicketStatus | '' = '';
   protected ticketPriorityFilter: SupportTicketPriority | '' = '';
   protected adminTicketReply = '';
@@ -166,19 +246,26 @@ export class AdminWorkspaceService {
     'CONFIRMED',
     'SHIPPED',
     'DELIVERED',
-    'CANCELLED'
+    'CANCELLED',
   ];
 
   /** Restricts the editor to transitions accepted by the backend state machine. */
   protected orderStatusOptions(current: OrderStatus): readonly OrderStatus[] {
     switch (current) {
-      case 'PLACED': return ['PLACED', 'PAYMENT_PENDING', 'CANCELLED'];
-      case 'PAYMENT_PENDING': return ['PAYMENT_PENDING', 'CANCELLED'];
-      case 'PAID': return ['PAID', 'CONFIRMED', 'CANCELLED'];
-      case 'CONFIRMED': return ['CONFIRMED', 'SHIPPED', 'CANCELLED'];
-      case 'SHIPPED': return ['SHIPPED', 'DELIVERED'];
-      case 'DELIVERED': return ['DELIVERED'];
-      case 'CANCELLED': return ['CANCELLED'];
+      case 'PLACED':
+        return ['PLACED', 'PAYMENT_PENDING', 'CANCELLED'];
+      case 'PAYMENT_PENDING':
+        return ['PAYMENT_PENDING', 'CANCELLED'];
+      case 'PAID':
+        return ['PAID', 'CONFIRMED', 'CANCELLED'];
+      case 'CONFIRMED':
+        return ['CONFIRMED', 'SHIPPED', 'CANCELLED'];
+      case 'SHIPPED':
+        return ['SHIPPED', 'DELIVERED'];
+      case 'DELIVERED':
+        return ['DELIVERED'];
+      case 'CANCELLED':
+        return ['CANCELLED'];
     }
   }
 
@@ -206,15 +293,76 @@ export class AdminWorkspaceService {
 
   protected sectionTitle(): string {
     const titles: Record<AdminSection, string> = {
-      overview: 'Overview', products: 'Products', 'inventory-audit': 'Inventory ledger', categories: 'Categories',
-      coupons: 'Coupons', orders: 'Orders', returns: 'Returns', reviews: 'Reviews', tickets: 'Support tickets', users: 'Customers'
+      overview: 'Overview',
+      products: 'Products',
+      'inventory-audit': 'Inventory ledger',
+      categories: 'Categories',
+      coupons: 'Coupons',
+      orders: 'Orders',
+      returns: 'Returns',
+      reviews: 'Reviews',
+      tickets: 'Support tickets',
+      users: 'Customers',
     };
     return titles[this.activeTab()];
   }
 
+  protected statusTone(
+    status: string,
+  ): 'badge-success' | 'badge-warning' | 'badge-error' | 'badge-info' {
+    const value = status.toUpperCase();
+    if (
+      [
+        'DELIVERED',
+        'PAID',
+        'REFUNDED',
+        'EXCHANGED',
+        'RESOLVED',
+        'CLOSED',
+        'VISIBLE',
+        'ENABLED',
+        'APPROVED',
+        'ACTIVE',
+      ].includes(value)
+    ) {
+      return 'badge-success';
+    }
+    if (
+      [
+        'REQUESTED',
+        'OPEN',
+        'IN_PROGRESS',
+        'WAITING_ON_CUSTOMER',
+        'PAYMENT_PENDING',
+        'PLACED',
+        'LOW',
+        'MEDIUM',
+      ].includes(value)
+    ) {
+      return 'badge-warning';
+    }
+    if (
+      [
+        'CANCELLED',
+        'DECLINED',
+        'HIDDEN',
+        'DISABLED',
+        'URGENT',
+        'HIGH',
+        'OUT_OF_STOCK',
+      ].includes(value)
+    ) {
+      return 'badge-error';
+    }
+    return 'badge-info';
+  }
+
   /** Formats an exclusive API end date as the final included calendar day for display. */
   protected inclusivePeriodEnd(exclusiveDate: string): Date {
-    const [year, month, day] = exclusiveDate.slice(0, 10).split('-').map(Number);
+    const [year, month, day] = exclusiveDate
+      .slice(0, 10)
+      .split('-')
+      .map(Number);
     return new Date(Date.UTC(year, month - 1, day - 1, 12));
   }
 
@@ -229,8 +377,12 @@ export class AdminWorkspaceService {
     if (alreadyThere) this.activateSection(section);
   }
 
-  protected toggleMobileSidebar(): void { this.mobileSidebarOpen.update((open) => !open); }
-  protected closeMobileSidebar(): void { this.mobileSidebarOpen.set(false); }
+  protected toggleMobileSidebar(): void {
+    this.mobileSidebarOpen.update((open) => !open);
+  }
+  protected closeMobileSidebar(): void {
+    this.mobileSidebarOpen.set(false);
+  }
   protected updateMobileSidebarViewport(): void {
     this.mobileSidebarViewport.set(window.innerWidth <= 820);
     if (!this.mobileSidebarViewport()) this.closeMobileSidebar();
@@ -242,38 +394,80 @@ export class AdminWorkspaceService {
     this.showCategoryForm.set(false);
     this.showCouponForm.set(false);
     this.showInventoryAdjustmentForm.set(false);
+    this.selectedOrderId.set(null);
+    this.selectedAdminTicket.set(null);
+    this.cancelConfirmation();
   }
 
   private activateSection(section: AdminSection): void {
     this.activeTab.set(section);
+    this.adminSearch.set('');
+    this.selectedOrderId.set(null);
     switch (section) {
       case 'overview':
-        if (this.orderStatusFilter !== '') { this.orderStatusFilter = ''; this.orderPage.set(0); this.loadOrders(); }
+        if (this.orderStatusFilter !== '') {
+          this.orderStatusFilter = '';
+          this.orderPage.set(0);
+          this.loadOrders();
+        }
         break;
-      case 'categories': this.loadAdminCategories(); break;
-      case 'coupons': this.loadCoupons(); break;
+      case 'categories':
+        this.loadAdminCategories();
+        break;
+      case 'coupons':
+        this.loadCoupons();
+        break;
       case 'inventory-audit':
-        if (this.adjustmentProductId === null && this.products().length > 0) this.adjustmentProductId = this.products()[0].id;
+        if (this.adjustmentProductId === null && this.products().length > 0)
+          this.adjustmentProductId = this.products()[0].id;
         this.loadInventoryAdjustments();
         break;
-      case 'returns': this.loadReturns(); break;
-      case 'reviews': this.loadAdminReviews(); break;
-      case 'tickets': this.loadAdminTickets(); break;
+      case 'returns':
+        this.loadReturns();
+        break;
+      case 'reviews':
+        this.loadAdminReviews();
+        break;
+      case 'tickets':
+        this.loadAdminTickets();
+        break;
     }
   }
 
   private sectionFromSlug(slug: string | null): AdminSection | null {
     if (slug === null) return 'overview';
     const sections: Record<string, AdminSection> = {
-      products: 'products', 'inventory-ledger': 'inventory-audit', 'inventory-audit': 'inventory-audit', categories: 'categories', coupons: 'coupons',
-      orders: 'orders', returns: 'returns', reviews: 'reviews', 'support-tickets': 'tickets', tickets: 'tickets', customers: 'users', users: 'users'
+      products: 'products',
+      'inventory-ledger': 'inventory-audit',
+      'inventory-audit': 'inventory-audit',
+      categories: 'categories',
+      coupons: 'coupons',
+      orders: 'orders',
+      returns: 'returns',
+      reviews: 'reviews',
+      'support-tickets': 'tickets',
+      tickets: 'tickets',
+      customers: 'users',
+      users: 'users',
     };
     return sections[slug] ?? null;
   }
 
   private slugForSection(section: AdminSection): string {
-    return ({ overview: '', products: 'products', 'inventory-audit': 'inventory-ledger', categories: 'categories', coupons: 'coupons',
-      orders: 'orders', returns: 'returns', reviews: 'reviews', tickets: 'support-tickets', users: 'customers' } as const)[section];
+    return (
+      {
+        overview: '',
+        products: 'products',
+        'inventory-audit': 'inventory-ledger',
+        categories: 'categories',
+        coupons: 'coupons',
+        orders: 'orders',
+        returns: 'returns',
+        reviews: 'reviews',
+        tickets: 'support-tickets',
+        users: 'customers',
+      } as const
+    )[section];
   }
 
   protected openCategoriesTab(): void {
@@ -291,13 +485,19 @@ export class AdminWorkspaceService {
       error: (err: Error) => {
         this.categoriesLoading.set(false);
         this.toastService.showError(err.message);
-      }
+      },
     });
   }
 
   protected openNewCategoryForm(): void {
     this.editingCategoryId.set(null);
-    this.categoryForm = { name: '', slug: '', description: '', displayOrder: 0, active: true };
+    this.categoryForm = {
+      name: '',
+      slug: '',
+      description: '',
+      displayOrder: 0,
+      active: true,
+    };
     this.showCategoryForm.set(true);
   }
 
@@ -308,33 +508,45 @@ export class AdminWorkspaceService {
       slug: category.slug,
       description: category.description ?? '',
       displayOrder: category.displayOrder ?? 0,
-      active: category.active ?? true
+      active: category.active ?? true,
     };
     this.showCategoryForm.set(true);
   }
 
   protected saveCategory(): void {
     const editingId = this.editingCategoryId();
-    const request$ = editingId !== null
-      ? this.adminService.updateCategory(editingId, this.categoryForm)
-      : this.adminService.createCategory(this.categoryForm);
+    const request$ =
+      editingId !== null
+        ? this.adminService.updateCategory(editingId, this.categoryForm)
+        : this.adminService.createCategory(this.categoryForm);
     request$.subscribe({
       next: () => {
         this.showCategoryForm.set(false);
         this.loadAdminCategories();
-        this.toastService.showSuccess(editingId !== null ? 'Category updated.' : 'Category created.');
+        this.toastService.showSuccess(
+          editingId !== null ? 'Category updated.' : 'Category created.',
+        );
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
   protected archiveOrDeleteCategory(categoryId: number): void {
+    this.requestConfirmation(
+      'Archive category',
+      'The category will no longer appear in the storefront.',
+      () => this.archiveCategory(categoryId),
+      'Archive',
+    );
+  }
+
+  private archiveCategory(categoryId: number): void {
     this.adminService.deleteCategory(categoryId).subscribe({
       next: () => {
         this.loadAdminCategories();
         this.toastService.showInfo('Category archived or deleted.');
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
@@ -350,20 +562,24 @@ export class AdminWorkspaceService {
     this.returnsLoading.set(true);
     this.returnsError.set(null);
     const status = this.returnStatusFilter || undefined;
-    this.adminService.listReturns(status, this.returnPage(), this.pageSize).subscribe({
-      next: (page) => {
-        this.returns.set(page.content);
-        this.returnPage.set(page.pagination.page);
-        this.returnTotalElements.set(page.pagination.totalElements);
-        this.returnTotalPages.set(page.pagination.totalPages);
-        this.returnsLoading.set(false);
-      },
-      error: (err: Error) => {
-        this.returnsError.set(err.message || 'Return requests could not be loaded.');
-        this.returnsLoading.set(false);
-        this.toastService.showError(err.message);
-      }
-    });
+    this.adminService
+      .listReturns(status, this.returnPage(), this.pageSize)
+      .subscribe({
+        next: (page) => {
+          this.returns.set(page.content);
+          this.returnPage.set(page.pagination.page);
+          this.returnTotalElements.set(page.pagination.totalElements);
+          this.returnTotalPages.set(page.pagination.totalPages);
+          this.returnsLoading.set(false);
+        },
+        error: (err: Error) => {
+          this.returnsError.set(
+            err.message || 'Return requests could not be loaded.',
+          );
+          this.returnsLoading.set(false);
+          this.toastService.showError(err.message);
+        },
+      });
   }
 
   protected changeReturnPage(page: number): void {
@@ -378,18 +594,41 @@ export class AdminWorkspaceService {
     this.loadReturns();
   }
 
-  protected processReturn(returnId: number, status: ReturnStatus, restock = false): void {
-    this.adminService.processReturnDecision(returnId, { status, restock }).subscribe({
-      next: () => {
-        this.loadReturns();
-        if (restock) {
-          this.loadProducts();
-          this.loadDashboard();
-        }
-        this.toastService.showSuccess(`Return updated to ${status}.`);
-      },
-      error: (err: Error) => this.toastService.showError(err.message)
-    });
+  protected processReturn(
+    returnId: number,
+    status: ReturnStatus,
+    restock = false,
+  ): void {
+    if (status === 'DECLINED') {
+      this.requestConfirmation(
+        'Decline return',
+        'This return request will be marked as declined.',
+        () => this.processReturnNow(returnId, status, restock),
+        'Decline',
+      );
+      return;
+    }
+    this.processReturnNow(returnId, status, restock);
+  }
+
+  private processReturnNow(
+    returnId: number,
+    status: ReturnStatus,
+    restock: boolean,
+  ): void {
+    this.adminService
+      .processReturnDecision(returnId, { status, restock })
+      .subscribe({
+        next: () => {
+          this.loadReturns();
+          if (restock) {
+            this.loadProducts();
+            this.loadDashboard();
+          }
+          this.toastService.showSuccess(`Return updated to ${status}.`);
+        },
+        error: (err: Error) => this.toastService.showError(err.message),
+      });
   }
 
   protected loadCoupons(): void {
@@ -407,7 +646,7 @@ export class AdminWorkspaceService {
         this.couponsError.set(err.message || 'Coupons could not be loaded.');
         this.couponsLoading.set(false);
         this.toastService.showError(err.message);
-      }
+      },
     });
   }
 
@@ -436,7 +675,7 @@ export class AdminWorkspaceService {
       usageLimit: coupon.usageLimit,
       validFrom: coupon.validFrom.slice(0, 16),
       validUntil: coupon.validUntil.slice(0, 16),
-      active: coupon.active
+      active: coupon.active,
     };
     this.showCouponForm.set(true);
   }
@@ -446,19 +685,22 @@ export class AdminWorkspaceService {
     const payload: CouponForm = {
       ...this.couponForm,
       validFrom: this.toIsoLocalDateTime(this.couponForm.validFrom),
-      validUntil: this.toIsoLocalDateTime(this.couponForm.validUntil)
+      validUntil: this.toIsoLocalDateTime(this.couponForm.validUntil),
     };
-    const saveRequest = couponId === null
-      ? this.adminService.createCoupon(payload)
-      : this.adminService.updateCoupon(couponId, payload);
+    const saveRequest =
+      couponId === null
+        ? this.adminService.createCoupon(payload)
+        : this.adminService.updateCoupon(couponId, payload);
     saveRequest.subscribe({
       next: () => {
         this.showCouponForm.set(false);
         this.editingCouponId.set(null);
         this.loadCoupons();
-        this.toastService.showSuccess(couponId === null ? 'Coupon created.' : 'Coupon updated.');
+        this.toastService.showSuccess(
+          couponId === null ? 'Coupon created.' : 'Coupon updated.',
+        );
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
@@ -469,12 +711,21 @@ export class AdminWorkspaceService {
   }
 
   protected deactivateCoupon(couponId: number): void {
+    this.requestConfirmation(
+      'Deactivate coupon',
+      'Customers will no longer be able to apply this coupon.',
+      () => this.deactivateCouponNow(couponId),
+      'Deactivate',
+    );
+  }
+
+  private deactivateCouponNow(couponId: number): void {
     this.adminService.deactivateCoupon(couponId).subscribe({
       next: () => {
         this.loadCoupons();
         this.toastService.showInfo('Coupon deactivated.');
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
@@ -491,7 +742,7 @@ export class AdminWorkspaceService {
       usageLimit: 100,
       validFrom: this.toDateTimeLocalValue(now),
       validUntil: this.toDateTimeLocalValue(nextMonth),
-      active: true
+      active: true,
     };
   }
 
@@ -525,7 +776,9 @@ export class AdminWorkspaceService {
   protected editProduct(productId: number): void {
     const prod = this.products().find((item) => item.id === productId);
     if (!prod) {
-      this.toastService.showError('Product is not in the current admin result page.');
+      this.toastService.showError(
+        'Product is not in the current admin result page.',
+      );
       return;
     }
     this.editingProductId.set(prod.id);
@@ -541,7 +794,7 @@ export class AdminWorkspaceService {
       stockQuantity: prod.stockQuantity,
       categoryId: prod.category?.id ?? 1,
       imageUrl: prod.imageUrl ?? '',
-      isPrimeEligible: prod.isPrimeEligible
+      isPrimeEligible: prod.isPrimeEligible,
     };
     this.showProductForm.set(true);
   }
@@ -563,7 +816,7 @@ export class AdminWorkspaceService {
         stockQuantity: Number(this.productForm.stockQuantity),
         categoryId: Number(this.productForm.categoryId),
         imageUrl: this.productForm.imageUrl || undefined,
-        isPrimeEligible: this.productForm.isPrimeEligible
+        isPrimeEligible: this.productForm.isPrimeEligible,
       };
       this.adminService.updateProduct(editId, updatePayload).subscribe({
         next: () => {
@@ -572,7 +825,7 @@ export class AdminWorkspaceService {
           this.loadDashboard();
           this.toastService.showSuccess('Product updated.');
         },
-        error: (err: Error) => this.toastService.showError(err.message)
+        error: (err: Error) => this.toastService.showError(err.message),
       });
       return;
     }
@@ -584,7 +837,7 @@ export class AdminWorkspaceService {
       gstRatePercent: Number(this.productForm.gstRatePercent),
       hsnCode: this.productForm.hsnCode?.trim() || undefined,
       stockQuantity: Number(this.productForm.stockQuantity),
-      categoryId: Number(this.productForm.categoryId)
+      categoryId: Number(this.productForm.categoryId),
     };
     this.adminService.createProduct(createPayload).subscribe({
       next: () => {
@@ -593,7 +846,7 @@ export class AdminWorkspaceService {
         this.loadDashboard();
         this.toastService.showSuccess('Product created.');
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
@@ -603,13 +856,22 @@ export class AdminWorkspaceService {
    * @param productId - Product identifier to delete
    */
   protected deleteProduct(productId: number): void {
+    this.requestConfirmation(
+      'Archive product',
+      'This product will be removed from the active storefront catalog.',
+      () => this.archiveProduct(productId),
+      'Archive',
+    );
+  }
+
+  private archiveProduct(productId: number): void {
     this.adminService.deleteProduct(productId).subscribe({
       next: () => {
         this.loadProducts();
         this.loadDashboard();
         this.toastService.showInfo('Product archived.');
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
@@ -619,9 +881,11 @@ export class AdminWorkspaceService {
       next: () => {
         this.loadProducts();
         this.loadDashboard();
-        this.toastService.showSuccess(active ? 'Product restored.' : 'Product archived.');
+        this.toastService.showSuccess(
+          active ? 'Product restored.' : 'Product archived.',
+        );
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
@@ -632,14 +896,33 @@ export class AdminWorkspaceService {
    * @param status - Target order status
    */
   protected updateOrderStatus(orderId: number, status: OrderStatus): void {
+    if (status === 'CANCELLED') {
+      this.requestConfirmation(
+        'Cancel order',
+        'This order will be cancelled.',
+        () => this.applyOrderStatus(orderId, status),
+        'Cancel order',
+      );
+      return;
+    }
+    this.applyOrderStatus(orderId, status);
+  }
+
+  private applyOrderStatus(orderId: number, status: OrderStatus): void {
     const draft = this.shipmentDraft(orderId);
     const payload =
       status === 'SHIPPED'
         ? {
             status,
-            ...(draft.shippingCarrier.trim() ? { shippingCarrier: draft.shippingCarrier.trim() } : {}),
-            ...(draft.trackingNumber.trim() ? { trackingNumber: draft.trackingNumber.trim() } : {}),
-            ...(draft.trackingUrl.trim() ? { trackingUrl: draft.trackingUrl.trim() } : {})
+            ...(draft.shippingCarrier.trim()
+              ? { shippingCarrier: draft.shippingCarrier.trim() }
+              : {}),
+            ...(draft.trackingNumber.trim()
+              ? { trackingNumber: draft.trackingNumber.trim() }
+              : {}),
+            ...(draft.trackingUrl.trim()
+              ? { trackingUrl: draft.trackingUrl.trim() }
+              : {}),
           }
         : { status };
 
@@ -656,7 +939,7 @@ export class AdminWorkspaceService {
         this.loadDashboard();
         this.toastService.showSuccess(`Order status updated to ${status}.`);
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
@@ -665,24 +948,36 @@ export class AdminWorkspaceService {
     readonly trackingNumber: string;
     readonly trackingUrl: string;
   } {
-    return this.shipmentDrafts()[orderId] ?? { shippingCarrier: '', trackingNumber: '', trackingUrl: '' };
+    return (
+      this.shipmentDrafts()[orderId] ?? {
+        shippingCarrier: '',
+        trackingNumber: '',
+        trackingUrl: '',
+      }
+    );
   }
 
   protected setShipmentDraftField(
     orderId: number,
     field: 'shippingCarrier' | 'trackingNumber' | 'trackingUrl',
-    value: string
+    value: string,
   ): void {
     this.shipmentDrafts.update((current) => {
-      const existing = current[orderId] ?? { shippingCarrier: '', trackingNumber: '', trackingUrl: '' };
+      const existing = current[orderId] ?? {
+        shippingCarrier: '',
+        trackingNumber: '',
+        trackingUrl: '',
+      };
       return { ...current, [orderId]: { ...existing, [field]: value } };
     });
   }
 
   protected needsCodCollection(order: OrderSummaryDto): boolean {
-    return order.status === 'DELIVERED'
-      && order.paymentMethod === 'COD'
-      && order.paymentStatus === 'COLLECTION_PENDING';
+    return (
+      order.status === 'DELIVERED' &&
+      order.paymentMethod === 'COD' &&
+      order.paymentStatus === 'COLLECTION_PENDING'
+    );
   }
 
   protected isCurrentAdmin(userId: number): boolean {
@@ -693,39 +988,72 @@ export class AdminWorkspaceService {
     return this.codCollectionReferences()[orderId] ?? '';
   }
 
-  protected setCodCollectionReference(orderId: number, reference: string): void {
-    this.codCollectionReferences.update((current) => ({ ...current, [orderId]: reference }));
+  protected setCodCollectionReference(
+    orderId: number,
+    reference: string,
+  ): void {
+    this.codCollectionReferences.update((current) => ({
+      ...current,
+      [orderId]: reference,
+    }));
   }
 
   /** Records cash received for a delivered COD order; actor identity comes from the authenticated API session. */
   protected recordCodCollection(orderId: number): void {
     const reference = this.codCollectionReference(orderId).trim();
-    this.adminService.recordCodCollection(orderId, reference ? { reference } : {}).subscribe({
-      next: (collection) => {
-        this.codCollectionReferences.update((current) => {
-          const next = { ...current };
-          delete next[orderId];
-          return next;
-        });
-        this.loadOrders();
-        this.loadDashboard();
-        this.toastService.showSuccess(
-          `COD collection recorded for ${collection.orderNumber}${collection.reference ? ` (${collection.reference})` : ''}.`
-        );
-      },
-      error: (err: Error) => this.toastService.showError(err.message)
-    });
+    this.adminService
+      .recordCodCollection(orderId, reference ? { reference } : {})
+      .subscribe({
+        next: (collection) => {
+          this.codCollectionReferences.update((current) => {
+            const next = { ...current };
+            delete next[orderId];
+            return next;
+          });
+          this.loadOrders();
+          this.loadDashboard();
+          this.toastService.showSuccess(
+            `COD collection recorded for ${collection.orderNumber}${collection.reference ? ` (${collection.reference})` : ''}.`,
+          );
+        },
+        error: (err: Error) => this.toastService.showError(err.message),
+      });
   }
 
   /** Updates a user's role or enabled state; server-side last-admin and authorization checks remain authoritative. */
-  protected updateUser(userId: number, update: { role?: UserRole; enabled?: boolean }): void {
+  protected updateUser(
+    userId: number,
+    update: { role?: UserRole; enabled?: boolean },
+  ): void {
+    const change =
+      update.enabled === false
+        ? 'Disable this account'
+        : update.role
+          ? 'Change account role'
+          : null;
+    if (change) {
+      this.requestConfirmation(
+        change,
+        'This account access change takes effect after confirmation.',
+        () => this.updateUserNow(userId, update),
+        'Continue',
+      );
+      return;
+    }
+    this.updateUserNow(userId, update);
+  }
+
+  private updateUserNow(
+    userId: number,
+    update: { role?: UserRole; enabled?: boolean },
+  ): void {
     this.adminService.updateUserRole(userId, update).subscribe({
       next: () => {
         this.loadUsers();
         this.loadDashboard();
         this.toastService.showSuccess('User account updated.');
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
@@ -733,23 +1061,26 @@ export class AdminWorkspaceService {
    * Reloads the admin orders table using the active status filter.
    */
   protected loadOrders(): void {
-    const status = this.orderStatusFilter === '' ? undefined : this.orderStatusFilter;
+    const status =
+      this.orderStatusFilter === '' ? undefined : this.orderStatusFilter;
     this.ordersLoading.set(true);
     this.ordersError.set(null);
-    this.adminService.listOrders(status, this.orderPage(), this.pageSize).subscribe({
-      next: (page) => {
-        this.orders.set(page.content);
-        this.orderPage.set(page.pagination.page);
-        this.orderTotalElements.set(page.pagination.totalElements);
-        this.orderTotalPages.set(page.pagination.totalPages);
-        this.ordersLoading.set(false);
-      },
-      error: (err: Error) => {
-        this.ordersError.set(err.message || 'Orders could not be loaded.');
-        this.ordersLoading.set(false);
-        this.toastService.showError(err.message);
-      }
-    });
+    this.adminService
+      .listOrders(status, this.orderPage(), this.pageSize)
+      .subscribe({
+        next: (page) => {
+          this.orders.set(page.content);
+          this.orderPage.set(page.pagination.page);
+          this.orderTotalElements.set(page.pagination.totalElements);
+          this.orderTotalPages.set(page.pagination.totalPages);
+          this.ordersLoading.set(false);
+        },
+        error: (err: Error) => {
+          this.ordersError.set(err.message || 'Orders could not be loaded.');
+          this.ordersLoading.set(false);
+          this.toastService.showError(err.message);
+        },
+      });
   }
 
   protected changeOrderPage(page: number): void {
@@ -774,7 +1105,7 @@ export class AdminWorkspaceService {
       | 'returns'
       | 'reviews'
       | 'tickets'
-      | 'users'
+      | 'users',
   ): void {
     const order = [
       'overview',
@@ -786,19 +1117,23 @@ export class AdminWorkspaceService {
       'returns',
       'reviews',
       'tickets',
-      'users'
+      'users',
     ] as const;
     const currentIndex = order.indexOf(current);
     let nextIndex = currentIndex;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % order.length;
-    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + order.length) % order.length;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight')
+      nextIndex = (currentIndex + 1) % order.length;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft')
+      nextIndex = (currentIndex - 1 + order.length) % order.length;
     else if (event.key === 'Home') nextIndex = 0;
     else if (event.key === 'End') nextIndex = order.length - 1;
     else return;
 
     event.preventDefault();
     const next = order[nextIndex];
-    document.getElementById(`admin-tab-${next}`)?.focus({ preventScroll: true });
+    document
+      .getElementById(`admin-tab-${next}`)
+      ?.focus({ preventScroll: true });
     this.navigateSection(next);
   }
 
@@ -824,10 +1159,12 @@ export class AdminWorkspaceService {
         this.usersLoading.set(false);
       },
       error: (err: Error) => {
-        this.usersError.set(err.message || 'User accounts could not be loaded.');
+        this.usersError.set(
+          err.message || 'User accounts could not be loaded.',
+        );
         this.usersLoading.set(false);
         this.toastService.showError(err.message);
-      }
+      },
     });
   }
 
@@ -842,27 +1179,36 @@ export class AdminWorkspaceService {
     this.navigateSection('inventory-audit');
   }
 
-  protected openInventoryAdjustmentForm(): void { this.showInventoryAdjustmentForm.set(true); }
+  protected openInventoryAdjustmentForm(): void {
+    this.showInventoryAdjustmentForm.set(true);
+  }
 
   /** Reloads inventory adjustment audit entries using the active product filter. */
   protected loadInventoryAdjustments(): void {
-    const productId = this.inventoryProductFilter === '' ? undefined : Number(this.inventoryProductFilter);
+    const productId =
+      this.inventoryProductFilter === ''
+        ? undefined
+        : Number(this.inventoryProductFilter);
     this.inventoryAdjustmentsLoading.set(true);
     this.inventoryAdjustmentsError.set(null);
-    this.adminService.listInventoryAdjustments(productId, this.inventoryPage(), this.pageSize).subscribe({
-      next: (page) => {
-        this.inventoryAdjustments.set(page.content);
-        this.inventoryPage.set(page.pagination.page);
-        this.inventoryTotalElements.set(page.pagination.totalElements);
-        this.inventoryTotalPages.set(page.pagination.totalPages);
-        this.inventoryAdjustmentsLoading.set(false);
-      },
-      error: (err: Error) => {
-        this.inventoryAdjustmentsError.set(err.message || 'Inventory audit entries could not be loaded.');
-        this.inventoryAdjustmentsLoading.set(false);
-        this.toastService.showError(err.message);
-      }
-    });
+    this.adminService
+      .listInventoryAdjustments(productId, this.inventoryPage(), this.pageSize)
+      .subscribe({
+        next: (page) => {
+          this.inventoryAdjustments.set(page.content);
+          this.inventoryPage.set(page.pagination.page);
+          this.inventoryTotalElements.set(page.pagination.totalElements);
+          this.inventoryTotalPages.set(page.pagination.totalPages);
+          this.inventoryAdjustmentsLoading.set(false);
+        },
+        error: (err: Error) => {
+          this.inventoryAdjustmentsError.set(
+            err.message || 'Inventory audit entries could not be loaded.',
+          );
+          this.inventoryAdjustmentsLoading.set(false);
+          this.toastService.showError(err.message);
+        },
+      });
   }
 
   protected changeInventoryPage(page: number): void {
@@ -885,27 +1231,31 @@ export class AdminWorkspaceService {
       return;
     }
     if (!Number.isInteger(this.adjustmentDelta) || this.adjustmentDelta === 0) {
-      this.toastService.showError('Quantity delta must be a non-zero whole number.');
+      this.toastService.showError(
+        'Quantity delta must be a non-zero whole number.',
+      );
       return;
     }
     const note = this.adjustmentNote.trim();
-    this.adminService.adjustInventory(productId, {
-      reasonCode: this.adjustmentReasonCode,
-      quantityDelta: this.adjustmentDelta,
-      note: note ? note : undefined
-    }).subscribe({
-      next: (entry) => {
-        this.showInventoryAdjustmentForm.set(false);
-        this.adjustmentNote = '';
-        this.loadInventoryAdjustments();
-        this.loadProducts();
-        this.loadDashboard();
-        this.toastService.showSuccess(
-          `Stock updated for ${entry.sku}: ${entry.previousQuantity} -> ${entry.newQuantity}.`
-        );
-      },
-      error: (err: Error) => this.toastService.showError(err.message)
-    });
+    this.adminService
+      .adjustInventory(productId, {
+        reasonCode: this.adjustmentReasonCode,
+        quantityDelta: this.adjustmentDelta,
+        note: note ? note : undefined,
+      })
+      .subscribe({
+        next: (entry) => {
+          this.showInventoryAdjustmentForm.set(false);
+          this.adjustmentNote = '';
+          this.loadInventoryAdjustments();
+          this.loadProducts();
+          this.loadDashboard();
+          this.toastService.showSuccess(
+            `Stock updated for ${entry.sku}: ${entry.previousQuantity} -> ${entry.newQuantity}.`,
+          );
+        },
+        error: (err: Error) => this.toastService.showError(err.message),
+      });
   }
 
   /** Switches to the review moderation tab and loads customer reviews. */
@@ -915,23 +1265,30 @@ export class AdminWorkspaceService {
 
   /** Reloads customer reviews for administrative moderation. */
   protected loadAdminReviews(): void {
-    const hidden = this.reviewHiddenFilter === 'all' ? undefined : this.reviewHiddenFilter === 'hidden';
+    const hidden =
+      this.reviewHiddenFilter === 'all'
+        ? undefined
+        : this.reviewHiddenFilter === 'hidden';
     this.adminReviewsLoading.set(true);
     this.adminReviewsError.set(null);
-    this.adminService.listAdminReviews(hidden, this.reviewPage(), this.pageSize).subscribe({
-      next: (page) => {
-        this.adminReviews.set(page.content);
-        this.reviewPage.set(page.pagination.page);
-        this.reviewTotalElements.set(page.pagination.totalElements);
-        this.reviewTotalPages.set(page.pagination.totalPages);
-        this.adminReviewsLoading.set(false);
-      },
-      error: (err: Error) => {
-        this.adminReviewsError.set(err.message || 'Customer reviews could not be loaded.');
-        this.adminReviewsLoading.set(false);
-        this.toastService.showError(err.message);
-      }
-    });
+    this.adminService
+      .listAdminReviews(hidden, this.reviewPage(), this.pageSize)
+      .subscribe({
+        next: (page) => {
+          this.adminReviews.set(page.content);
+          this.reviewPage.set(page.pagination.page);
+          this.reviewTotalElements.set(page.pagination.totalElements);
+          this.reviewTotalPages.set(page.pagination.totalPages);
+          this.adminReviewsLoading.set(false);
+        },
+        error: (err: Error) => {
+          this.adminReviewsError.set(
+            err.message || 'Customer reviews could not be loaded.',
+          );
+          this.adminReviewsLoading.set(false);
+          this.toastService.showError(err.message);
+        },
+      });
   }
 
   protected changeReviewPage(page: number): void {
@@ -953,34 +1310,62 @@ export class AdminWorkspaceService {
 
   /** Updates the draft moderation reason for a given review row. */
   protected setReviewModerationReason(reviewId: number, value: string): void {
-    this.reviewModerationReasons.update((current) => ({ ...current, [reviewId]: value }));
+    this.reviewModerationReasons.update((current) => ({
+      ...current,
+      [reviewId]: value,
+    }));
   }
 
   /** Hides or restores a customer review and refreshes the moderation table. */
   protected moderateReview(reviewId: number, hide: boolean): void {
     const reason = this.reviewModerationReason(reviewId).trim();
     if (hide && !reason) {
-      this.toastService.showError('Enter a moderation reason before hiding a review.');
+      this.toastService.showError(
+        'Enter a moderation reason before hiding a review.',
+      );
       return;
     }
-    this.adminService.moderateReview(reviewId, {
-      hidden: hide,
-      moderationReason: hide ? reason : undefined
-    }).subscribe({
-      next: () => {
-        if (hide) {
-          this.reviewModerationReasons.update((current) => {
-            const next = { ...current };
-            delete next[reviewId];
-            return next;
-          });
-        }
-        this.loadAdminReviews();
-        this.loadProducts();
-        this.toastService.showSuccess(hide ? 'Review hidden from storefront.' : 'Review restored to storefront.');
-      },
-      error: (err: Error) => this.toastService.showError(err.message)
-    });
+    if (hide) {
+      this.requestConfirmation(
+        'Hide review',
+        'The review will no longer appear on the storefront.',
+        () => this.moderateReviewNow(reviewId, true, reason),
+        'Hide review',
+      );
+      return;
+    }
+    this.moderateReviewNow(reviewId, false, reason);
+  }
+
+  private moderateReviewNow(
+    reviewId: number,
+    hide: boolean,
+    reason: string,
+  ): void {
+    this.adminService
+      .moderateReview(reviewId, {
+        hidden: hide,
+        moderationReason: hide ? reason : undefined,
+      })
+      .subscribe({
+        next: () => {
+          if (hide) {
+            this.reviewModerationReasons.update((current) => {
+              const next = { ...current };
+              delete next[reviewId];
+              return next;
+            });
+          }
+          this.loadAdminReviews();
+          this.loadProducts();
+          this.toastService.showSuccess(
+            hide
+              ? 'Review hidden from storefront.'
+              : 'Review restored to storefront.',
+          );
+        },
+        error: (err: Error) => this.toastService.showError(err.message),
+      });
   }
 
   /** Switches to the support tickets triage tab and loads customer tickets. */
@@ -990,24 +1375,30 @@ export class AdminWorkspaceService {
 
   /** Reloads customer support tickets using active status and priority filters. */
   protected loadAdminTickets(): void {
-    const status = this.ticketStatusFilter === '' ? undefined : this.ticketStatusFilter;
-    const priority = this.ticketPriorityFilter === '' ? undefined : this.ticketPriorityFilter;
+    const status =
+      this.ticketStatusFilter === '' ? undefined : this.ticketStatusFilter;
+    const priority =
+      this.ticketPriorityFilter === '' ? undefined : this.ticketPriorityFilter;
     this.adminTicketsLoading.set(true);
     this.adminTicketsError.set(null);
-    this.adminService.listAdminTickets(status, priority, this.ticketPage(), this.pageSize).subscribe({
-      next: (page) => {
-        this.adminTickets.set(page.content);
-        this.ticketPage.set(page.pagination.page);
-        this.ticketTotalElements.set(page.pagination.totalElements);
-        this.ticketTotalPages.set(page.pagination.totalPages);
-        this.adminTicketsLoading.set(false);
-      },
-      error: (err: Error) => {
-        this.adminTicketsError.set(err.message || 'Support tickets could not be loaded.');
-        this.adminTicketsLoading.set(false);
-        this.toastService.showError(err.message);
-      }
-    });
+    this.adminService
+      .listAdminTickets(status, priority, this.ticketPage(), this.pageSize)
+      .subscribe({
+        next: (page) => {
+          this.adminTickets.set(page.content);
+          this.ticketPage.set(page.pagination.page);
+          this.ticketTotalElements.set(page.pagination.totalElements);
+          this.ticketTotalPages.set(page.pagination.totalPages);
+          this.adminTicketsLoading.set(false);
+        },
+        error: (err: Error) => {
+          this.adminTicketsError.set(
+            err.message || 'Support tickets could not be loaded.',
+          );
+          this.adminTicketsLoading.set(false);
+          this.toastService.showError(err.message);
+        },
+      });
   }
 
   protected changeTicketPage(page: number): void {
@@ -1022,7 +1413,9 @@ export class AdminWorkspaceService {
     this.loadAdminTickets();
   }
 
-  protected updateTicketPriorityFilter(priority: SupportTicketPriority | ''): void {
+  protected updateTicketPriorityFilter(
+    priority: SupportTicketPriority | '',
+  ): void {
     this.ticketPriorityFilter = priority;
     this.ticketPage.set(0);
     this.loadAdminTickets();
@@ -1045,10 +1438,12 @@ export class AdminWorkspaceService {
       },
       error: (err: Error) => {
         if (this.selectedAdminTicketId() !== ticketId) return;
-        this.selectedAdminTicketError.set(err.message || 'Ticket details could not be loaded.');
+        this.selectedAdminTicketError.set(
+          err.message || 'Ticket details could not be loaded.',
+        );
         this.selectedAdminTicketLoading.set(false);
         this.toastService.showError(err.message);
-      }
+      },
     });
   }
 
@@ -1070,26 +1465,32 @@ export class AdminWorkspaceService {
         this.selectedAdminTicket.set(updated);
         this.adminTicketStatusDraft = updated.status;
         this.loadAdminTickets();
-        this.toastService.showSuccess(`Reply posted to ${updated.ticketNumber}.`);
+        this.toastService.showSuccess(
+          `Reply posted to ${updated.ticketNumber}.`,
+        );
       },
-      error: (err: Error) => this.toastService.showError(err.message)
+      error: (err: Error) => this.toastService.showError(err.message),
     });
   }
 
   /** Updates the selected support ticket's status and resolution note. */
   protected updateAdminTicket(ticketId: number): void {
     const note = this.adminTicketResolutionNote.trim();
-    this.adminService.updateTicketAsAdmin(ticketId, {
-      status: this.adminTicketStatusDraft,
-      resolutionNote: note ? note : undefined
-    }).subscribe({
-      next: (updated) => {
-        this.selectedAdminTicket.set(updated);
-        this.loadAdminTickets();
-        this.toastService.showSuccess(`Ticket ${updated.ticketNumber} updated to ${updated.status}.`);
-      },
-      error: (err: Error) => this.toastService.showError(err.message)
-    });
+    this.adminService
+      .updateTicketAsAdmin(ticketId, {
+        status: this.adminTicketStatusDraft,
+        resolutionNote: note ? note : undefined,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.selectedAdminTicket.set(updated);
+          this.loadAdminTickets();
+          this.toastService.showSuccess(
+            `Ticket ${updated.ticketNumber} updated to ${updated.status}.`,
+          );
+        },
+        error: (err: Error) => this.toastService.showError(err.message),
+      });
   }
 
   private loadDashboard(): void {
@@ -1101,10 +1502,12 @@ export class AdminWorkspaceService {
         this.dashboardLoading.set(false);
       },
       error: (err: Error) => {
-        this.dashboardError.set(err.message || 'Business overview could not be loaded.');
+        this.dashboardError.set(
+          err.message || 'Business overview could not be loaded.',
+        );
         this.dashboardLoading.set(false);
         this.toastService.showError(err.message);
-      }
+      },
     });
     this.loadAnalytics();
   }
@@ -1120,9 +1523,11 @@ export class AdminWorkspaceService {
         this.analyticsLoading.set(false);
       },
       error: (err: Error) => {
-        this.analyticsError.set(err.message || 'Period analytics could not be loaded.');
+        this.analyticsError.set(
+          err.message || 'Period analytics could not be loaded.',
+        );
         this.analyticsLoading.set(false);
-      }
+      },
     });
   }
 
@@ -1133,36 +1538,66 @@ export class AdminWorkspaceService {
   }
 
   /** Returns a bounded visual height without changing source analytics values. */
-  protected revenueBarHeight(capturedRevenue: number, periodRevenue: number): number {
-    if (periodRevenue <= 0 || !Number.isFinite(capturedRevenue)) return 0;
-    return Math.min(100, Math.max(0, (capturedRevenue / periodRevenue) * 100));
+  protected revenueBarHeight(
+    capturedRevenue: number,
+    series: readonly { readonly capturedRevenue: number }[],
+  ): number {
+    const maxRevenue = Math.max(
+      0,
+      ...series.map((point) => point.capturedRevenue),
+    );
+    if (maxRevenue <= 0 || !Number.isFinite(capturedRevenue)) return 0;
+    return Math.min(100, Math.max(0, (capturedRevenue / maxRevenue) * 100));
+  }
+
+  protected revenueBarX(index: number, count: number): number {
+    return index * (1000 / count) + 6;
+  }
+
+  protected revenueBarWidth(count: number): number {
+    return Math.max(4, 1000 / count - 12);
+  }
+
+  protected chartGridColumns(count: number): string {
+    return `repeat(${count}, minmax(0, 1fr))`;
+  }
+
+  protected revenueChartLabel(count: number): string {
+    return `Captured revenue across ${count} periods`;
   }
 
   private loadCategories(): void {
     this.productService.listCategories().subscribe({
       next: (cats) => this.categories.set(cats),
-      error: () => undefined
+      error: () => undefined,
     });
   }
 
   protected loadProducts(): void {
-    const active = this.productActiveFilter === 'all' ? undefined : this.productActiveFilter === 'active';
+    const active =
+      this.productActiveFilter === 'all'
+        ? undefined
+        : this.productActiveFilter === 'active';
     this.productsLoading.set(true);
     this.productsError.set(null);
-    this.adminService.listProducts(active, this.productPage(), this.pageSize).subscribe({
-      next: (page) => {
-        this.products.set(page.content);
-        this.productPage.set(page.pagination.page);
-        this.productTotalElements.set(page.pagination.totalElements);
-        this.productTotalPages.set(page.pagination.totalPages);
-        this.productsLoading.set(false);
-      },
-      error: (err: Error) => {
-        this.productsError.set(err.message || 'Products could not be loaded.');
-        this.productsLoading.set(false);
-        this.toastService.showError(err.message);
-      }
-    });
+    this.adminService
+      .listProducts(active, this.productPage(), this.pageSize)
+      .subscribe({
+        next: (page) => {
+          this.products.set(page.content);
+          this.productPage.set(page.pagination.page);
+          this.productTotalElements.set(page.pagination.totalElements);
+          this.productTotalPages.set(page.pagination.totalPages);
+          this.productsLoading.set(false);
+        },
+        error: (err: Error) => {
+          this.productsError.set(
+            err.message || 'Products could not be loaded.',
+          );
+          this.productsLoading.set(false);
+          this.toastService.showError(err.message);
+        },
+      });
   }
 
   protected changeProductPage(page: number): void {
@@ -1183,20 +1618,34 @@ export class AdminWorkspaceService {
     this.loadOrders();
   }
 
+  protected openOrderDrawer(orderId: number): void {
+    this.selectedOrderId.set(orderId);
+  }
+
+  protected closeOrderDrawer(): void {
+    this.selectedOrderId.set(null);
+  }
+
+  protected selectedOrder(): OrderSummaryDto | null {
+    return (
+      this.orders().find((order) => order.id === this.selectedOrderId()) ?? null
+    );
+  }
+
   private emptyProductForm(): ProductCreateForm {
     return {
       sku: '',
       title: '',
       brand: '',
       description: '',
-      price: 999,
-      mrp: 1299,
+      price: undefined as unknown as number,
+      mrp: undefined as unknown as number,
       gstRatePercent: 18,
       hsnCode: '',
       stockQuantity: 10,
       categoryId: 1,
       imageUrl: '',
-      isPrimeEligible: true
+      isPrimeEligible: true,
     };
   }
 }

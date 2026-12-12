@@ -1,59 +1,194 @@
-<section id="admin-panel-returns" class="card manager-panel" [hidden]="context['activeTab']() !== 'returns'">
-      @if (context['activeTab']() === 'returns') {
-        <div class="panel-header">
-          <div><h2>Returns &amp; refunds</h2></div>
-          <label class="inline-filter">Filter:
-            <select [ngModel]="context['returnStatusFilter']" (ngModelChange)="context['updateReturnFilter']($event)">
-              <option value="">All statuses</option>
-              <option value="REQUESTED">REQUESTED</option>
-              <option value="APPROVED">APPROVED</option>
-              <option value="RECEIVED">RECEIVED</option>
-              <option value="REFUNDED">REFUNDED</option>
-              <option value="EXCHANGED">EXCHANGED</option>
-              <option value="DECLINED">DECLINED</option>
-              <option value="CANCELLED">CANCELLED</option>
-            </select>
-          </label>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>Return #</th><th>Order #</th><th>Customer</th><th>Type &amp; Reason</th><th>Refund</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-              @if (context['returnsLoading']()) {
-                <tr><td colspan="7" role="status">Loading return requests…</td></tr>
-              } @else if (context['returnsError']()) {
-                <tr><td colspan="7"><div class="refresh-alert" role="alert"><span>{{ context['returnsError']() }}</span><button type="button" class="btn btn-secondary" (click)="context['loadReturns']()">Retry</button></div></td></tr>
-              } @else if (context['returns']().length === 0) {
-                <tr><td colspan="7">No return requests found.</td></tr>
-              } @else { @for (ret of context['returns'](); track ret.id) {
-                <tr>
-                  <td class="tabular-nums"><strong>{{ ret.returnNumber }}</strong></td>
-                  <td class="tabular-nums">{{ ret.orderNumber }}</td>
-                  <td>{{ ret.customerName }}</td>
-                  <td><strong>{{ ret.returnType }}</strong><br /><small class="muted-text">{{ ret.reason }}</small></td>
-                  <td class="tabular-nums">{{ ret.refundAmount | currency: 'INR' : 'symbol' : '1.2-2' }}</td>
-                  <td><span class="badge badge-info">{{ ret.status }}</span>@if (ret.restocked) { <small class="muted-text">Restocked</small> }</td>
-                  <td class="actions-cell">
-                    @if (ret.status === 'REQUESTED') {
-                      <button type="button" class="btn btn-primary" (click)="context['processReturn'](ret.id, 'APPROVED')">Approve</button>
-                      <button type="button" class="btn btn-danger" (click)="context['processReturn'](ret.id, 'DECLINED')">Decline</button>
-                    } @else if (ret.status === 'APPROVED') {
-                      <button type="button" class="btn btn-primary" (click)="context['processReturn'](ret.id, 'RECEIVED', true)">Mark Received &amp; Restock</button>
-                    } @else if (ret.status === 'RECEIVED') {
-                      @if (ret.returnType === 'REFUND') {
-                        <button type="button" class="btn btn-primary" (click)="context['processReturn'](ret.id, 'REFUNDED')">Complete Refund</button>
+<section
+  id="admin-panel-returns"
+  class="manager-panel"
+  [hidden]="context['activeTab']() !== 'returns'"
+>
+  @if (context["activeTab"]() === "returns") {
+    <div class="panel-header">
+      <div><h2>Returns &amp; refunds</h2></div>
+      <label class="inline-filter"
+        >Filter:
+        <select
+          [ngModel]="context['returnStatusFilter']"
+          (ngModelChange)="context['updateReturnFilter']($event)"
+        >
+          <option value="">All statuses</option>
+          <option value="REQUESTED">REQUESTED</option>
+          <option value="APPROVED">APPROVED</option>
+          <option value="RECEIVED">RECEIVED</option>
+          <option value="REFUNDED">REFUNDED</option>
+          <option value="EXCHANGED">EXCHANGED</option>
+          <option value="DECLINED">DECLINED</option>
+          <option value="CANCELLED">CANCELLED</option>
+        </select>
+      </label>
+    </div>
+    <label class="admin-list-search"
+      >Search<input
+        type="search"
+        aria-label="Search returns"
+        placeholder="Search returns"
+        [ngModel]="context['adminSearch']()"
+        (ngModelChange)="context['setAdminSearch']($event)"
+    /></label>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Return #</th>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Type &amp; Reason</th>
+            <th>Refund</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (context["returnsLoading"]()) {
+            <tr>
+              <td colspan="7">
+                <span
+                  class="skeleton skeleton-line"
+                  role="status"
+                  aria-label="Loading"
+                ></span>
+              </td>
+            </tr>
+          } @else if (context["returnsError"]()) {
+            <tr>
+              <td colspan="7">
+                <div class="refresh-alert" role="alert">
+                  <span>{{ context["returnsError"]() }}</span
+                  ><button
+                    type="button"
+                    class="btn btn-secondary"
+                    (click)="context['loadReturns']()"
+                  >
+                    Retry
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else if (context["returns"]().length === 0) {
+            <tr>
+              <td colspan="7">&mdash;</td>
+            </tr>
+          } @else {
+            @for (
+              ret of context["filterAdminRows"](context["returns"]());
+              track ret.id
+            ) {
+              <tr>
+                <td class="tabular-nums">
+                  <strong>{{ ret.returnNumber }}</strong>
+                </td>
+                <td class="tabular-nums">{{ ret.orderNumber }}</td>
+                <td>{{ ret.customerName }}</td>
+                <td>
+                  <strong>{{ ret.returnType }}</strong
+                  ><br /><small class="muted-text">{{ ret.reason }}</small>
+                </td>
+                <td class="tabular-nums">
+                  {{ ret.refundAmount | currency: "INR" : "symbol" : "1.2-2" }}
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class]="'badge ' + context['statusTone'](ret.status)"
+                    >{{ ret.status }}</span
+                  >
+                  @if (ret.restocked) {
+                    <small class="muted-text">Restocked</small>
+                  }
+                </td>
+                <td class="actions-cell">
+                  <admin-row-actions
+                    [label]="'Actions for return ' + ret.returnNumber"
+                  >
+                    @if (ret.status === "REQUESTED") {
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        (click)="context['processReturn'](ret.id, 'APPROVED')"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-danger"
+                        (click)="context['processReturn'](ret.id, 'DECLINED')"
+                      >
+                        Decline
+                      </button>
+                    } @else if (ret.status === "APPROVED") {
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        (click)="
+                          context['processReturn'](ret.id, 'RECEIVED', true)
+                        "
+                      >
+                        Mark Received &amp; Restock
+                      </button>
+                    } @else if (ret.status === "RECEIVED") {
+                      @if (ret.returnType === "REFUND") {
+                        <button
+                          type="button"
+                          class="btn btn-primary"
+                          (click)="context['processReturn'](ret.id, 'REFUNDED')"
+                        >
+                          Complete Refund
+                        </button>
                       } @else {
-                        <button type="button" class="btn btn-primary" (click)="context['processReturn'](ret.id, 'EXCHANGED')">Complete Exchange</button>
+                        <button
+                          type="button"
+                          class="btn btn-primary"
+                          (click)="
+                            context['processReturn'](ret.id, 'EXCHANGED')
+                          "
+                        >
+                          Complete Exchange
+                        </button>
                       }
                     }
-                  </td>
-                </tr>
-              } }
-            </tbody>
-          </table>
+                  </admin-row-actions>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (
+      !context["returnsLoading"]() &&
+      !context["returnsError"]() &&
+      context["returnTotalPages"]() > 0
+    ) {
+      <nav class="pagination" aria-label="Return request pages">
+        <div>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="context['returnPage']() === 0"
+            (click)="context['changeReturnPage'](context['returnPage']() - 1)"
+          >
+            Previous</button
+          ><span
+            >Page {{ context["returnPage"]() + 1 }} of
+            {{ context["returnTotalPages"]() }}</span
+          ><button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="
+              context['returnPage']() + 1 >= context['returnTotalPages']()
+            "
+            (click)="context['changeReturnPage'](context['returnPage']() + 1)"
+          >
+            Next
+          </button>
         </div>
-        @if (!context['returnsLoading']() && !context['returnsError']() && context['returnTotalPages']() > 0) {
-          <nav class="pagination" aria-label="Return request pages"><span>Showing {{ context['returnPage']() * context['pageSize'] + 1 }}–{{ context['returnPage']() * context['pageSize'] + context['returns']().length }} of {{ context['returnTotalElements']() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="context['returnPage']() === 0" (click)="context['changeReturnPage'](context['returnPage']() - 1)">Previous</button><span>Page {{ context['returnPage']() + 1 }} of {{ context['returnTotalPages']() }}</span><button type="button" class="btn btn-secondary" [disabled]="context['returnPage']() + 1 >= context['returnTotalPages']()" (click)="context['changeReturnPage'](context['returnPage']() + 1)">Next</button></div></nav>
-        }
-      }
-    </section>
+      </nav>
+    }
+  }
+</section>

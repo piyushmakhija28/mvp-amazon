@@ -113,7 +113,7 @@ describe('AdminComponent business overview', () => {
     expect(pageElement.textContent).toContain('₹12,500');
     expect(pageElement.textContent).toContain('8');
     expect(pageElement.textContent).toContain('Recent orders');
-    expect(pageElement.textContent).toContain('+33.3% vs previous period');
+    expect(pageElement.textContent).toContain('+33.3%');
     expect(pageElement.textContent).toContain('Low-stock notebook');
     expect(pageElement.textContent).toContain('ORD-2026-00021');
     expect(pageElement.textContent).toContain('Aarav Sharma');
@@ -126,13 +126,9 @@ describe('AdminComponent business overview', () => {
     const fixture = TestBed.createComponent(AdminComponent);
     fixture.detectChanges();
 
-    const action = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.recent-orders-panel button'))
-      .find((button) => button.textContent?.includes('View all orders'));
+    const action = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.recent-orders-panel a[routerLink="/admin/orders"]');
     expect(action).toBeDefined();
-    action?.click();
-    fixture.detectChanges();
-
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Manage orders');
+    expect(action?.textContent?.trim()).toBe('View orders');
   });
 
   it('renders the section selected by its admin route', () => {
@@ -152,7 +148,7 @@ describe('AdminComponent business overview', () => {
 
     const pageElement = fixture.nativeElement as HTMLElement;
     expect(pageElement.querySelector('[role="alert"]')?.textContent).toContain('Network unavailable');
-    pageElement.querySelector<HTMLButtonElement>('.overview-loading button')?.click();
+    pageElement.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
     fixture.detectChanges();
 
     expect(pageElement.querySelector('[role="alert"]')).toBeNull();
@@ -188,7 +184,7 @@ describe('AdminComponent business overview', () => {
     const pageElement = fixture.nativeElement as HTMLElement;
 
     const nextButton = pageElement.querySelector<HTMLButtonElement>('[aria-label="Product pages"] button:last-child');
-    expect(pageElement.querySelector('#admin-panel-products .count-pill')?.textContent?.trim()).toBe('51');
+    expect(pageElement.querySelector('#admin-panel-products .result-count')?.textContent?.trim()).toBe('51 products');
     expect(pageElement.textContent).toContain('of 51');
     expect(nextButton?.disabled).toBeFalse();
     nextButton?.click();

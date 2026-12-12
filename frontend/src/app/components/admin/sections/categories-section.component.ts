@@ -1,14 +1,19 @@
-import { DatePipe } from '@angular/common';
+﻿import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminMobileTableLabelsDirective } from '../mobile-table-labels.directive';
+import { AdminRowActionsComponent } from '../row-actions.component';
 
 @Component({
   selector: 'admin-categories-section',
   standalone: true,
-  imports: [FormsModule, AdminMobileTableLabelsDirective],
+  imports: [
+    FormsModule,
+    AdminMobileTableLabelsDirective,
+    AdminRowActionsComponent,
+  ],
   templateUrl: './categories-section.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCategoriesSectionComponent {
   @Input({ required: true }) context!: Record<string, any>;

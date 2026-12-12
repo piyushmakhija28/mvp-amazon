@@ -1,49 +1,131 @@
 <div class="admin-shell" [class.is-collapsed]="ui.collapsed()">
   @if (ui.mobileOpen()) {
-    <button class="sidebar-scrim" type="button" aria-label="Close navigation" (click)="ui.mobileOpen.set(false)"></button>
+    <button
+      class="sidebar-scrim"
+      type="button"
+      aria-label="Close navigation"
+      (click)="ui.mobileOpen.set(false)"
+    ></button>
   }
 
-  <aside class="admin-sidebar" [class.mobile-open]="ui.mobileOpen()" aria-label="Admin navigation">
-    <a class="admin-wordmark" routerLink="/admin" aria-label="Marketlane admin overview">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6h3l5 6 5-6h3v12h-3V11l-5 6-5-6v7H4Z" /></svg>
+  <aside
+    class="admin-sidebar"
+    [class.mobile-open]="ui.mobileOpen()"
+    aria-label="Admin navigation"
+  >
+    <a
+      class="admin-wordmark"
+      routerLink="/admin"
+      aria-label="Marketlane admin overview"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 18V6h3l5 6 5-6h3v12h-3V11l-5 6-5-6v7H4Z" />
+      </svg>
       <span>Marketlane</span>
     </a>
 
-    <nav class="admin-nav" aria-label="Admin sections" (click)="ui.mobileOpen.set(false)">
+    <nav
+      class="admin-nav"
+      aria-label="Admin sections"
+      (click)="ui.mobileOpen.set(false)"
+    >
       <span class="nav-group-label">Overview</span>
-      <a routerLink="/admin" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active" [attr.title]="ui.collapsed() ? 'Overview' : null"><app-icon name="layout-dashboard" /><span>Overview</span></a>
+      <a
+        routerLink="/admin"
+        [routerLinkActiveOptions]="{ exact: true }"
+        routerLinkActive="active"
+        [attr.title]="ui.collapsed() ? 'Overview' : null"
+        ><app-icon name="layout-dashboard" /><span>Overview</span></a
+      >
 
       <span class="nav-group-label">Catalog</span>
-      <a routerLink="/admin/products" routerLinkActive="active"><app-icon name="package" /><span>Products</span></a>
-      <a routerLink="/admin/categories" routerLinkActive="active"><app-icon name="layout-dashboard" /><span>Categories</span></a>
-      <a routerLink="/admin/inventory-ledger" routerLinkActive="active"><app-icon name="receipt" /><span>Inventory audit</span></a>
+      <a routerLink="/admin/products" routerLinkActive="active"
+        ><app-icon name="package" /><span>Products</span></a
+      >
+      <a routerLink="/admin/categories" routerLinkActive="active"
+        ><app-icon name="layout-dashboard" /><span>Categories</span></a
+      >
+      <a routerLink="/admin/inventory-ledger" routerLinkActive="active"
+        ><app-icon name="receipt" /><span>Inventory audit</span></a
+      >
 
       <span class="nav-group-label">Sales</span>
-      <a routerLink="/admin/orders" routerLinkActive="active"><app-icon name="bag" /><span>Orders</span></a>
-      <a routerLink="/admin/returns" routerLinkActive="active"><app-icon name="undo" /><span>Returns</span></a>
-      <a routerLink="/admin/coupons" routerLinkActive="active"><app-icon name="tag" /><span>Promotions</span></a>
+      <a routerLink="/admin/orders" routerLinkActive="active"
+        ><app-icon name="bag" /><span>Orders</span></a
+      >
+      <a routerLink="/admin/returns" routerLinkActive="active"
+        ><app-icon name="undo" /><span>Returns</span></a
+      >
+      <a routerLink="/admin/coupons" routerLinkActive="active"
+        ><app-icon name="tag" /><span>Promotions</span></a
+      >
 
       <span class="nav-group-label">Customers</span>
-      <a routerLink="/admin/reviews" routerLinkActive="active"><app-icon name="star" /><span>Reviews</span></a>
-      <a routerLink="/admin/support-tickets" routerLinkActive="active"><app-icon name="message" /><span>Support tickets</span></a>
-      <a routerLink="/admin/customers" routerLinkActive="active"><app-icon name="users" /><span>Customers</span></a>
+      <a routerLink="/admin/reviews" routerLinkActive="active"
+        ><app-icon name="star" /><span>Reviews</span></a
+      >
+      <a routerLink="/admin/support-tickets" routerLinkActive="active"
+        ><app-icon name="message" /><span>Support tickets</span></a
+      >
+      <a routerLink="/admin/customers" routerLinkActive="active"
+        ><app-icon name="users" /><span>Customers</span></a
+      >
     </nav>
 
-    <button class="collapse-toggle" type="button" (click)="toggleSidebar()" [attr.aria-expanded]="!ui.collapsed()" aria-label="Toggle sidebar width">
+    <button
+      class="collapse-toggle"
+      type="button"
+      (click)="toggleSidebar()"
+      [attr.aria-expanded]="!ui.collapsed()"
+      aria-label="Toggle sidebar width"
+    >
       <app-icon name="chevron-right" /><span>Collapse sidebar</span>
     </button>
   </aside>
 
   <div class="admin-main">
     <header class="admin-topbar">
-      <button class="mobile-nav-trigger" type="button" aria-label="Open admin navigation" [attr.aria-expanded]="ui.mobileOpen()" (click)="ui.mobileOpen.set(true)"><app-icon name="menu" /></button>
-      <div class="breadcrumb"><a routerLink="/admin">Admin</a><app-icon name="chevron-right" /><span>{{ breadcrumbSection }}</span></div>
+      <button
+        class="mobile-nav-trigger"
+        type="button"
+        aria-label="Open admin navigation"
+        [attr.aria-expanded]="ui.mobileOpen()"
+        (click)="ui.mobileOpen.set(true)"
+      >
+        <app-icon name="menu" />
+      </button>
+      <div class="breadcrumb">
+        <a class="breadcrumb-root" routerLink="/admin">Admin</a
+        ><app-icon class="breadcrumb-separator" name="chevron-right" /><span>{{
+          breadcrumbSection
+        }}</span>
+      </div>
       <div class="topbar-actions">
-        <a class="storefront-link" routerLink="/"><app-icon name="external-link" /><span>Open storefront</span></a>
+        <a class="storefront-link" routerLink="/"
+          ><app-icon name="external-link" /><span>Open storefront</span></a
+        >
         <div class="user-menu-wrap">
-          <button class="user-menu-trigger" type="button" aria-haspopup="menu" [attr.aria-expanded]="ui.userMenuOpen()" (click)="toggleUserMenu()"><span class="user-avatar">{{ (auth.currentUser()?.fullName || 'A').slice(0, 1) }}</span><span class="user-menu-name">{{ auth.currentUser()?.fullName || 'Admin' }}</span><app-icon name="chevron-down" /></button>
+          <button
+            class="user-menu-trigger"
+            type="button"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="ui.userMenuOpen()"
+            (click)="toggleUserMenu()"
+          >
+            <span class="user-avatar">{{
+              (auth.currentUser()?.fullName || "A").slice(0, 1)
+            }}</span
+            ><span class="user-menu-name">{{
+              auth.currentUser()?.fullName || "Admin"
+            }}</span
+            ><app-icon name="chevron-down" />
+          </button>
           @if (ui.userMenuOpen()) {
-            <div class="user-menu" role="menu"><button role="menuitem" type="button" (click)="signOut()">Sign out</button></div>
+            <div class="user-menu" role="menu">
+              <button role="menuitem" type="button" (click)="signOut()">
+                Sign out
+              </button>
+            </div>
           }
         </div>
       </div>

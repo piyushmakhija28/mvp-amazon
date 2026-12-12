@@ -1,14 +1,20 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+﻿import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminMobileTableLabelsDirective } from '../mobile-table-labels.directive';
+import { AdminRowActionsComponent } from '../row-actions.component';
 
 @Component({
   selector: 'admin-returns-section',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, AdminMobileTableLabelsDirective],
+  imports: [
+    FormsModule,
+    CurrencyPipe,
+    AdminMobileTableLabelsDirective,
+    AdminRowActionsComponent,
+  ],
   templateUrl: './returns-section.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminReturnsSectionComponent {
   @Input({ required: true }) context!: Record<string, any>;

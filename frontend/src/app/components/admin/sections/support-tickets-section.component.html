@@ -1,108 +1,310 @@
-<section id="admin-panel-tickets" class="ticket-workspace" [hidden]="context['activeTab']() !== 'tickets'">
-      @if (context['activeTab']() === 'tickets') {
-        <div class="panel-header">
-          <div class="workspace-header-actions">
-            <label class="inline-filter">Status:
-              <select [ngModel]="context['ticketStatusFilter']" (ngModelChange)="context['updateTicketStatusFilter']($event)">
-                <option value="">All</option>
-                <option value="OPEN">OPEN</option>
-                <option value="IN_PROGRESS">IN_PROGRESS</option>
-                <option value="WAITING_ON_CUSTOMER">WAITING_ON_CUSTOMER</option>
-                <option value="RESOLVED">RESOLVED</option>
-                <option value="CLOSED">CLOSED</option>
-              </select>
-            </label>
-            <label class="inline-filter">Priority:
-              <select [ngModel]="context['ticketPriorityFilter']" (ngModelChange)="context['updateTicketPriorityFilter']($event)">
-                <option value="">All</option>
-                <option value="LOW">LOW</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HIGH">HIGH</option>
-                <option value="URGENT">URGENT</option>
-              </select>
-            </label>
-          </div>
+<section
+  id="admin-panel-tickets"
+  class="ticket-workspace"
+  [hidden]="context['activeTab']() !== 'tickets'"
+>
+  @if (context["activeTab"]() === "tickets") {
+    <div class="panel-header">
+      <div class="workspace-header-actions">
+        <label class="inline-filter"
+          >Status:
+          <select
+            [ngModel]="context['ticketStatusFilter']"
+            (ngModelChange)="context['updateTicketStatusFilter']($event)"
+          >
+            <option value="">All</option>
+            <option value="OPEN">OPEN</option>
+            <option value="IN_PROGRESS">IN_PROGRESS</option>
+            <option value="WAITING_ON_CUSTOMER">WAITING_ON_CUSTOMER</option>
+            <option value="RESOLVED">RESOLVED</option>
+            <option value="CLOSED">CLOSED</option>
+          </select>
+        </label>
+        <label class="inline-filter"
+          >Priority:
+          <select
+            [ngModel]="context['ticketPriorityFilter']"
+            (ngModelChange)="context['updateTicketPriorityFilter']($event)"
+          >
+            <option value="">All</option>
+            <option value="LOW">LOW</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="HIGH">HIGH</option>
+            <option value="URGENT">URGENT</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <label class="admin-list-search"
+      >Search<input
+        type="search"
+        aria-label="Search support tickets"
+        placeholder="Search support tickets"
+        [ngModel]="context['adminSearch']()"
+        (ngModelChange)="context['setAdminSearch']($event)"
+    /></label>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Ticket #</th>
+            <th>Customer</th>
+            <th>Category &amp; Subject</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (context["adminTicketsLoading"]()) {
+            <tr>
+              <td colspan="6">
+                <span
+                  class="skeleton skeleton-line"
+                  role="status"
+                  aria-label="Loading"
+                ></span>
+              </td>
+            </tr>
+          } @else if (context["adminTicketsError"]()) {
+            <tr>
+              <td colspan="6">
+                <div class="refresh-alert" role="alert">
+                  <span>{{ context["adminTicketsError"]() }}</span
+                  ><button
+                    type="button"
+                    class="btn btn-secondary"
+                    (click)="context['loadAdminTickets']()"
+                  >
+                    Retry
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else if (context["adminTickets"]().length === 0) {
+            <tr>
+              <td colspan="6">&mdash;</td>
+            </tr>
+          } @else {
+            @for (
+              tkt of context["filterAdminRows"](context["adminTickets"]());
+              track tkt.id
+            ) {
+              <tr>
+                <td class="tabular-nums">
+                  <strong>{{ tkt.ticketNumber }}</strong>
+                </td>
+                <td>{{ tkt.customerName || "—" }}</td>
+                <td>
+                  <strong>{{ tkt.category }}</strong
+                  ><br /><small class="muted-text">{{ tkt.subject }}</small>
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class]="'badge ' + context['statusTone'](tkt.priority)"
+                    >{{ tkt.priority }}</span
+                  >
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class]="'badge ' + context['statusTone'](tkt.status)"
+                    >{{ tkt.status }}</span
+                  >
+                </td>
+                <td class="actions-cell">
+                  <admin-row-actions
+                    [label]="'Actions for ticket ' + tkt.ticketNumber"
+                  >
+                    <button
+                      type="button"
+                      class="btn btn-secondary"
+                      (click)="context['selectAdminTicket'](tkt.id)"
+                    >
+                      Open ticket
+                    </button>
+                  </admin-row-actions>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (
+      !context["adminTicketsLoading"]() &&
+      !context["adminTicketsError"]() &&
+      context["ticketTotalPages"]() > 0
+    ) {
+      <nav class="pagination" aria-label="Support ticket pages">
+        <div>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="context['ticketPage']() === 0"
+            (click)="context['changeTicketPage'](context['ticketPage']() - 1)"
+          >
+            Previous</button
+          ><span
+            >Page {{ context["ticketPage"]() + 1 }} of
+            {{ context["ticketTotalPages"]() }}</span
+          ><button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="
+              context['ticketPage']() + 1 >= context['ticketTotalPages']()
+            "
+            (click)="context['changeTicketPage'](context['ticketPage']() + 1)"
+          >
+            Next
+          </button>
         </div>
+      </nav>
+    }
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead><tr><th>Ticket #</th><th>Customer</th><th>Category &amp; Subject</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-              @if (context['adminTicketsLoading']()) {
-                <tr><td colspan="6" role="status">Loading support tickets…</td></tr>
-              } @else if (context['adminTicketsError']()) {
-                <tr><td colspan="6"><div class="refresh-alert" role="alert"><span>{{ context['adminTicketsError']() }}</span><button type="button" class="btn btn-secondary" (click)="context['loadAdminTickets']()">Retry</button></div></td></tr>
-              } @else if (context['adminTickets']().length === 0) {
-                <tr><td colspan="6">&mdash;</td></tr>
-              } @else { @for (tkt of context['adminTickets'](); track tkt.id) {
-                <tr>
-                  <td class="tabular-nums"><strong>{{ tkt.ticketNumber }}</strong></td>
-                  <td>{{ tkt.customerName }}</td>
-                  <td><strong>{{ tkt.category }}</strong><br /><small class="muted-text">{{ tkt.subject }}</small></td>
-                  <td><span class="badge badge-info">{{ tkt.priority }}</span></td>
-                  <td><span class="badge badge-info">{{ tkt.status }}</span></td>
-                  <td><button type="button" class="btn btn-secondary" (click)="context['selectAdminTicket'](tkt.id)">Open ticket</button></td>
-                </tr>
-              } }
-            </tbody>
-          </table>
-        </div>
-
-        @if (!context['adminTicketsLoading']() && !context['adminTicketsError']() && context['ticketTotalPages']() > 0) {
-          <nav class="pagination" aria-label="Support ticket pages"><span>Showing {{ context['ticketPage']() * context['pageSize'] + 1 }}–{{ context['ticketPage']() * context['pageSize'] + context['adminTickets']().length }} of {{ context['ticketTotalElements']() }}</span><div><button type="button" class="btn btn-secondary" [disabled]="context['ticketPage']() === 0" (click)="context['changeTicketPage'](context['ticketPage']() - 1)">Previous</button><span>Page {{ context['ticketPage']() + 1 }} of {{ context['ticketTotalPages']() }}</span><button type="button" class="btn btn-secondary" [disabled]="context['ticketPage']() + 1 >= context['ticketTotalPages']()" (click)="context['changeTicketPage'](context['ticketPage']() + 1)">Next</button></div></nav>
-        }
-
-        @if (context['selectedAdminTicketLoading']()) { <p class="refresh-status" role="status">Loading selected ticket…</p> }
-        @if (context['selectedAdminTicketError']()) { <div class="refresh-alert" role="alert"><span>{{ context['selectedAdminTicketError']() }}</span><button type="button" class="btn btn-secondary" (click)="context['retrySelectedAdminTicket']()">Retry</button></div> }
-        @if (context['selectedAdminTicket'](); as activeTicket) {
+    @if (context["selectedAdminTicketLoading"]()) {
+      <div
+        class="skeleton skeleton-line"
+        role="status"
+        aria-label="Loading"
+      ></div>
+    }
+    @if (context["selectedAdminTicketError"]()) {
+      <div class="refresh-alert" role="alert">
+        <span>{{ context["selectedAdminTicketError"]() }}</span
+        ><button
+          type="button"
+          class="btn btn-secondary"
+          (click)="context['retrySelectedAdminTicket']()"
+        >
+          Retry
+        </button>
+      </div>
+    }
+    @if (context["selectedAdminTicket"](); as activeTicket) {
+      <div class="admin-drawer-layer">
+        <button
+          type="button"
+          class="admin-drawer-backdrop"
+          aria-label="Close ticket details"
+          (click)="context['selectedAdminTicket'].set(null)"
+        ></button>
+        <aside
+          class="admin-form-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ticket-drawer-title"
+          tabindex="-1"
+        >
+          <header class="admin-drawer-heading">
+            <h2 id="ticket-drawer-title">{{ activeTicket.ticketNumber }}</h2>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="context['selectedAdminTicket'].set(null)"
+            >
+              Close
+            </button>
+          </header>
           <div class="product-form" aria-label="Selected support ticket triage">
-            <h3>{{ activeTicket.ticketNumber }} — {{ activeTicket.subject }}</h3>
-            <p class="muted-text">Customer: {{ activeTicket.customerName }} · Status: <strong>{{ activeTicket.status }}</strong></p>
+            <h3>
+              {{ activeTicket.ticketNumber }} — {{ activeTicket.subject }}
+            </h3>
+            <p class="muted-text">
+              Customer: {{ activeTicket.customerName }} · Status:
+              <strong>{{ activeTicket.status }}</strong>
+            </p>
             <div class="table-wrap">
               <table class="data-table">
-                <thead><tr><th>Sender</th><th>Role</th><th>Message</th><th>Sent</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Sender</th>
+                    <th>Role</th>
+                    <th>Message</th>
+                    <th>Sent</th>
+                  </tr>
+                </thead>
                 <tbody>
                   @for (msg of activeTicket.messages ?? []; track msg.id) {
                     <tr>
                       <td>{{ msg.senderName }}</td>
                       <td>{{ msg.senderRole }}</td>
                       <td>{{ msg.message }}</td>
-                      <td class="tabular-nums">{{ msg.createdAt | date: 'short' }}</td>
+                      <td class="tabular-nums">
+                        {{ msg.createdAt | date: "short" }}
+                      </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
 
-            @if (activeTicket.status !== 'CLOSED') {
+            @if (activeTicket.status !== "CLOSED") {
               <div class="form-grid">
-                <label>Admin reply
-                  <input name="adminTicketReply" type="text" [(ngModel)]="context['adminTicketReply']" maxlength="2000" placeholder="Write response to customer" />
+                <label
+                  >Admin reply
+                  <input
+                    name="adminTicketReply"
+                    type="text"
+                    [(ngModel)]="context['adminTicketReply']"
+                    maxlength="2000"
+                    placeholder="Write response to customer"
+                  />
                 </label>
                 <div class="form-actions">
-                  <button type="button" class="btn btn-primary" (click)="context['submitAdminTicketReply'](activeTicket.id)">Send admin reply</button>
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    (click)="context['submitAdminTicketReply'](activeTicket.id)"
+                  >
+                    Send admin reply
+                  </button>
                 </div>
               </div>
             }
 
             <div class="form-grid">
-              <label>Ticket status
-                <select name="adminTicketStatusDraft" [(ngModel)]="context['adminTicketStatusDraft']">
+              <label
+                >Ticket status
+                <select
+                  name="adminTicketStatusDraft"
+                  [(ngModel)]="context['adminTicketStatusDraft']"
+                >
                   <option value="OPEN">OPEN</option>
                   <option value="IN_PROGRESS">IN_PROGRESS</option>
-                  <option value="WAITING_ON_CUSTOMER">WAITING_ON_CUSTOMER</option>
+                  <option value="WAITING_ON_CUSTOMER">
+                    WAITING_ON_CUSTOMER
+                  </option>
                   <option value="RESOLVED">RESOLVED</option>
                   <option value="CLOSED">CLOSED</option>
                 </select>
               </label>
-              <label>Resolution note
-                <input name="adminTicketResolutionNote" type="text" [(ngModel)]="context['adminTicketResolutionNote']" maxlength="500" placeholder="Resolution summary" />
+              <label
+                >Resolution note
+                <input
+                  name="adminTicketResolutionNote"
+                  type="text"
+                  [(ngModel)]="context['adminTicketResolutionNote']"
+                  maxlength="500"
+                  placeholder="Resolution summary"
+                />
               </label>
               <div class="form-actions">
-                <button type="button" class="btn btn-secondary" (click)="context['updateAdminTicket'](activeTicket.id)">Update ticket status</button>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="context['updateAdminTicket'](activeTicket.id)"
+                >
+                  Update ticket status
+                </button>
               </div>
             </div>
           </div>
-        }
-      }
-    </section>
+        </aside>
+      </div>
+    }
+  }
+</section>
