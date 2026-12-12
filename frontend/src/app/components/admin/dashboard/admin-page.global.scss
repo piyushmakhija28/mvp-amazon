@@ -101,6 +101,37 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+#admin-panel-products .product-identity {
+  display: flex;
+  min-width: 200px;
+  align-items: center;
+  gap: 12px;
+}
+#admin-panel-products .product-thumbnail {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--color-sunken);
+  object-fit: cover;
+}
+#admin-panel-products .product-thumbnail-empty {
+  border: 1px solid var(--admin-line);
+}
+#admin-panel-products .product-identity-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+#admin-panel-products .product-identity-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#admin-panel-products .product-identity-copy small {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
 
 .admin-page .admin-list-search {
   display: flex;
@@ -269,6 +300,17 @@
   display: none;
 }
 .admin-page .admin-row-menu summary:hover {
+  background: var(--color-sunken);
+}
+#admin-panel-products .admin-row-menu summary {
+  width: 40px;
+  height: 40px;
+  border-color: transparent;
+  background: transparent;
+}
+#admin-panel-products .admin-row-menu summary:hover,
+#admin-panel-products .admin-row-menu summary:focus-visible {
+  border-color: var(--color-control-border);
   background: var(--color-sunken);
 }
 .admin-page .admin-row-menu__items {
@@ -778,19 +820,19 @@
     text-align: left;
   }
   #admin-panel-products .data-table td:nth-child(1)::before {
-    content: "SKU";
+    content: "Product";
   }
   #admin-panel-products .data-table td:nth-child(2)::before {
-    content: "Title";
-  }
-  #admin-panel-products .data-table td:nth-child(3)::before {
     content: "Category";
   }
-  #admin-panel-products .data-table td:nth-child(4)::before {
+  #admin-panel-products .data-table td:nth-child(3)::before {
     content: "Price";
   }
-  #admin-panel-products .data-table td:nth-child(5)::before {
+  #admin-panel-products .data-table td:nth-child(4)::before {
     content: "Stock";
+  }
+  #admin-panel-products .data-table td:nth-child(5)::before {
+    content: "Status";
   }
   #admin-panel-products .data-table td:nth-child(6)::before {
     content: "Actions";

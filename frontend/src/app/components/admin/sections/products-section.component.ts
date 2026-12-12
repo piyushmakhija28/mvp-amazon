@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminMobileTableLabelsDirective } from '../mobile-table-labels.directive';
 import { AdminRowActionsComponent } from '../row-actions.component';
+import { BadgeComponent } from '../../shared/ui-primitives.component';
 
 @Component({
   selector: 'admin-products-section',
@@ -12,6 +13,7 @@ import { AdminRowActionsComponent } from '../row-actions.component';
     CurrencyPipe,
     AdminMobileTableLabelsDirective,
     AdminRowActionsComponent,
+    BadgeComponent,
   ],
   templateUrl: './products-section.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

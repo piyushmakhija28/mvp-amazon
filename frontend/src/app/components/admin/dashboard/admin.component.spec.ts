@@ -185,7 +185,7 @@ describe('AdminComponent business overview', () => {
 
     const nextButton = pageElement.querySelector<HTMLButtonElement>('[aria-label="Product pages"] button:last-child');
     expect(pageElement.querySelector('#admin-panel-products .result-count')?.textContent?.trim()).toBe('51 products');
-    expect(pageElement.textContent).toContain('of 51');
+    expect(pageElement.querySelector('[aria-label="Product pages"]')?.textContent).toContain('Page 1 of 2');
     expect(nextButton?.disabled).toBeFalse();
     nextButton?.click();
     fixture.detectChanges();

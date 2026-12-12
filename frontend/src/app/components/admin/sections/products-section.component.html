@@ -5,14 +5,14 @@
 >
   @if (context["activeTab"]() === "products") {
     <div class="toolbar">
-      <div class="result-count">
+      <div class="result-count count-pill">
         {{ context["productTotalElements"]() }} products
       </div>
       <div class="filter-inline">
-        <label for="admin-product-filter">Show:</label>
+        <label for="admin-product-status-filter">Status</label>
         <select
           class="shared-control"
-          id="admin-product-filter"
+          id="admin-product-status-filter"
           [ngModel]="context['productActiveFilter']"
           (ngModelChange)="context['updateProductFilter']($event)"
         >
@@ -20,11 +20,11 @@
           <option value="active">Active</option>
           <option value="archived">Archived</option>
         </select>
-        <label class="admin-list-search"
-          >Search
+        <label class="admin-list-search" for="admin-product-search">
+          <span class="sr-only">Search</span>
           <input
+            id="admin-product-search"
             type="search"
-            aria-label="Search products"
             placeholder="Search products"
             [ngModel]="context['adminSearch']()"
             (ngModelChange)="context['setAdminSearch']($event)"
@@ -256,11 +256,11 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>SKU</th>
-              <th>Title</th>
+              <th>Product</th>
               <th>Category</th>
               <th>Price</th>
               <th>Stock</th>
+              <th>Status</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -270,8 +270,17 @@
               track p.id
             ) {
               <tr>
-                <td class="tabular-nums">{{ p.sku }}</td>
-                <td>{{ p.title }}</td>
+                <td class="product-identity">
+                  @if (p.imageUrl) {
+                    <img class="product-thumbnail" [src]="p.imageUrl" alt="" />
+                  } @else {
+                    <span class="product-thumbnail product-thumbnail-empty" aria-hidden="true"></span>
+                  }
+                  <span class="product-identity-copy">
+                    <strong>{{ p.title }}</strong>
+                    <small>{{ p.sku }}</small>
+                  </span>
+                </td>
                 <td>{{ p.category?.name || "—" }}</td>
                 <td class="tabular-nums">
                   {{ p.price | currency: "INR" : "symbol" : "1.0-0" }}
@@ -285,10 +294,12 @@
                     {{ p.stockQuantity }}
                   </span>
                 </td>
+                <td>
+                  <app-badge [status]="p.active ? 'ACTIVE' : 'ARCHIVED'">
+                    {{ p.active ? 'Active' : 'Archived' }}
+                  </app-badge>
+                </td>
                 <td class="actions-cell">
-                  @if (!p.active) {
-                    <span class="badge badge-warning">Archived</span>
-                  }
                   <admin-row-actions [label]="'Actions for ' + p.title">
                     <button
                       type="button"
@@ -324,14 +335,9 @@
           </tbody>
         </table>
       </div>
+      @if (context["productTotalPages"]() > 1) {
+
       <nav class="pagination" aria-label="Product pages">
-        <span
-          >Showing {{ context["productPage"]() * context["pageSize"] + 1 }}–{{
-            context["productPage"]() * context["pageSize"] +
-              context["products"]().length
-          }}
-          of {{ context["productTotalElements"]() }}</span
-        >
         <div>
           <button
             type="button"
@@ -355,6 +361,7 @@
           </button>
         </div>
       </nav>
+      }
     }
   }
 </section>
