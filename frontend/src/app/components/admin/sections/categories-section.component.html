@@ -1,7 +1,7 @@
 <section id="admin-panel-categories" role="tabpanel" aria-labelledby="admin-tab-categories" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'categories'">
       @if (context['activeTab']() === 'categories') {
         <div class="panel-header">
-          <div><p class="section-kicker">CATALOG TAXONOMY</p><h2>Manage categories</h2></div>
+          <div><h2>Manage categories</h2></div>
           <button type="button" class="btn btn-primary" (click)="context['openNewCategoryForm']()">+ Add category</button>
         </div>
         @if (context['showCategoryForm']()) {

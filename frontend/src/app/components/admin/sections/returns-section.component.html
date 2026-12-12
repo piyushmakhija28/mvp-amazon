@@ -1,7 +1,7 @@
 <section id="admin-panel-returns" role="tabpanel" aria-labelledby="admin-tab-returns" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'returns'">
       @if (context['activeTab']() === 'returns') {
         <div class="panel-header">
-          <div><p class="section-kicker">POST-DELIVERY</p><h2>Returns &amp; refunds</h2></div>
+          <div><h2>Returns &amp; refunds</h2></div>
           <label class="inline-filter">Filter:
             <select [ngModel]="context['returnStatusFilter']" (ngModelChange)="context['updateReturnFilter']($event)">
               <option value="">All statuses</option>

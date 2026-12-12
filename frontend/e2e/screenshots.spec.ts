@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { installScreenshotFixtures, selectScreenshotRole } from './fixtures/screenshots';
+import { installScreenshotFixtures, seedScreenshotUser } from './fixtures/screenshots';
 
 const screenshotPhase = process.env['SCREENSHOT_PHASE'] === 'before' ? 'before' : 'after';
 const screenshotDir = path.resolve('..', 'docs', 'design', 'screenshots', screenshotPhase);
@@ -9,17 +9,6 @@ const viewports = [
   { width: 1440, height: 900, label: 'desktop' },
   { width: 390, height: 844, label: 'mobile' }
 ] as const;
-
-async function signIn(page: Page, role: 'buyer' | 'admin'): Promise<void> {
-  await page.goto('/auth/login');
-  await page.getByRole('button', { name: role === 'buyer' ? 'Demo Buyer' : 'Demo Admin' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Use Demo OTP' }).click();
-  await dialog.getByRole('button', { name: 'Verify & Sign In' }).click();
-  await expect(dialog).toBeHidden();
-}
 
 async function capture(page: Page, name: string): Promise<void> {
   await page.waitForLoadState('domcontentloaded').catch(() => undefined);
@@ -37,7 +26,7 @@ for (const viewport of viewports) {
     test.setTimeout(300_000);
     await mkdir(screenshotDir, { recursive: true });
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    if (screenshotPhase === 'before') await installScreenshotFixtures(page);
+    await installScreenshotFixtures(page, false);
 
     await page.goto('/');
     await capture(page, `${viewport.label}-home`);
@@ -48,7 +37,7 @@ for (const viewport of viewports) {
     await page.goto('/auth/login');
     await capture(page, `${viewport.label}-auth`);
 
-    if (screenshotPhase !== 'before') await signIn(page, 'buyer');
+    if (screenshotPhase !== 'before') await seedScreenshotUser(page, 'buyer');
     for (const [name, route] of [
       ['cart', '/cart'],
       ['checkout', '/checkout'],
@@ -59,16 +48,7 @@ for (const viewport of viewports) {
       await capture(page, `${viewport.label}-${name}`);
     }
 
-    if (screenshotPhase === 'before') {
-      await selectScreenshotRole(page, 'admin');
-    } else {
-      await page.evaluate(() => {
-        localStorage.removeItem('amazon_mvp_access_token');
-        localStorage.removeItem('amazon_mvp_refresh_token');
-        localStorage.removeItem('amazon_mvp_user');
-      });
-      await signIn(page, 'admin');
-    }
+    if (screenshotPhase !== 'before') await seedScreenshotUser(page, 'admin');
     await page.goto('/admin');
     await capture(page, `${viewport.label}-admin-overview`);
     for (const [name, route] of [

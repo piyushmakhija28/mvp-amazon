@@ -1,7 +1,7 @@
 <section id="admin-panel-inventory-audit" role="tabpanel" aria-labelledby="admin-tab-inventory-audit" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'inventory-audit'">
       @if (context['activeTab']() === 'inventory-audit') {
         <div class="panel-header">
-          <div><p class="section-kicker">STOCK GOVERNANCE</p><h2>Inventory audit ledger</h2></div>
+          <div><h2>Inventory audit ledger</h2></div>
           <button type="button" class="btn btn-primary" (click)="context['openInventoryAdjustmentForm']()">Record adjustment</button>
           <label class="inline-filter">Filter by product:
             <select [ngModel]="context['inventoryProductFilter']" (ngModelChange)="context['updateInventoryFilter']($event)">

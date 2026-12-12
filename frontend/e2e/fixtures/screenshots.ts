@@ -56,8 +56,9 @@ const analytics: AdminDashboardAnalyticsDto = {
 
 const paymentConfig: PaymentConfigurationDto = { razorpayEnabled: false };
 
-export async function installScreenshotFixtures(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+export async function installScreenshotFixtures(page: Page, seedAuth = true): Promise<void> {
+  await page.addInitScript((shouldSeedAuth) => {
+    if (!shouldSeedAuth) return;
     const selectedRole = sessionStorage.getItem('screenshot-role') === 'admin' ? 'admin' : 'buyer';
     const user = selectedRole === 'admin'
       ? { id: 2, fullName: 'Marketlane operator', email: 'operator@example.test', role: 'ADMIN', twoFactorEnabled: true, enabled: true, createdAt: '2026-01-01T00:00:00Z' }
@@ -65,7 +66,7 @@ export async function installScreenshotFixtures(page: Page): Promise<void> {
     localStorage.setItem('amazon_mvp_access_token', 'screenshot-only-token');
     localStorage.setItem('amazon_mvp_refresh_token', 'screenshot-only-refresh');
     localStorage.setItem('amazon_mvp_user', JSON.stringify(user));
-  });
+  }, seedAuth);
 
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
@@ -93,6 +94,17 @@ export async function installScreenshotFixtures(page: Page): Promise<void> {
     };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(response) });
   });
+}
+
+export async function seedScreenshotUser(page: Page, role: 'buyer' | 'admin'): Promise<void> {
+  const user = role === 'admin'
+    ? { id: 2, fullName: 'Marketlane operator', email: 'operator@example.test', role: 'ADMIN', twoFactorEnabled: true, enabled: true, createdAt: '2026-01-01T00:00:00Z' }
+    : buyer;
+  await page.evaluate((value) => {
+    localStorage.setItem('amazon_mvp_access_token', 'screenshot-only-token');
+    localStorage.setItem('amazon_mvp_refresh_token', 'screenshot-only-refresh');
+    localStorage.setItem('amazon_mvp_user', JSON.stringify(value));
+  }, user);
 }
 
 export async function selectScreenshotRole(page: Page, role: 'buyer' | 'admin'): Promise<void> {

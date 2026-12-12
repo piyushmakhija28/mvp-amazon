@@ -1,7 +1,7 @@
 <section id="admin-panel-tickets" role="tabpanel" aria-labelledby="admin-tab-tickets" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'tickets'">
       @if (context['activeTab']() === 'tickets') {
         <div class="panel-header">
-          <div><p class="section-kicker">CUSTOMER CARE</p><h2>Support tickets</h2></div>
+          <div><h2>Support tickets</h2></div>
           <div class="workspace-header-actions">
             <label class="inline-filter">Status:
               <select [ngModel]="context['ticketStatusFilter']" (ngModelChange)="context['updateTicketStatusFilter']($event)">

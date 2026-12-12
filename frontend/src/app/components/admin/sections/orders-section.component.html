@@ -1,7 +1,7 @@
 <section id="admin-panel-orders" role="tabpanel" aria-labelledby="admin-tab-orders" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'orders'">
       @if (context['activeTab']() === 'orders') {
       <div class="toolbar">
-        <div><p class="section-kicker">FULFILLMENT</p><h2>Manage orders <span class="count-pill">{{ context['orderTotalElements']() }}</span></h2></div>
+        <div><h2>Manage orders <span class="count-pill">{{ context['orderTotalElements']() }}</span></h2></div>
         <div class="filter-inline">
           <label for="admin-order-filter">Filter:</label>
           <select id="admin-order-filter" [ngModel]="context['orderStatusFilter']" (ngModelChange)="context['updateOrderFilter']($event)">

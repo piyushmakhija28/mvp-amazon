@@ -47,7 +47,7 @@
         <section class="dashboard-grid" aria-label="Store analytics and operations">
           @if (context['analytics'](); as data) {
             <article class="workspace-card card revenue-series-panel span-8" aria-labelledby="revenue-series-title">
-              <div class="section-heading"><div><span class="section-kicker">Revenue</span><h2 id="revenue-series-title">Captured revenue by period</h2></div>
+              <div class="section-heading"><div><h2 id="revenue-series-title">Captured revenue by period</h2></div>
                 @if (data.revenue.changePercent !== null) { <span class="change-note">{{ data.revenue.changePercent }}% vs previous period</span> }
               </div>
               @if (data.series.length > 0) {
@@ -61,7 +61,7 @@
             </article>
 
             <article class="workspace-card card order-status-panel span-4" aria-labelledby="order-status-title">
-              <div class="section-heading"><div><span class="section-kicker">Fulfillment</span><h2 id="order-status-title">Order status</h2></div></div>
+              <div class="section-heading"><div><h2 id="order-status-title">Order status</h2></div></div>
               @if (data.orderStatuses.length > 0) {
                 <ul class="status-list">@for (status of data.orderStatuses; track status.status) {
                   <li><span>{{ status.status }}</span><strong>{{ status.count }}</strong></li>
@@ -70,7 +70,7 @@
             </article>
 
             <article class="workspace-card card inventory-watch span-4" aria-labelledby="inventory-watch-title">
-              <div class="section-heading"><div><span class="section-kicker">Inventory</span><h2 id="inventory-watch-title">Stock watch <span class="count-pill">{{ kpi.lowStockProducts }}</span></h2></div><button type="button" class="text-action" (click)="context['openSection']('products')">Manage</button></div>
+              <div class="section-heading"><div><h2 id="inventory-watch-title">Stock watch <span class="count-pill">{{ kpi.lowStockProducts }}</span></h2></div><button type="button" class="text-action" (click)="context['openSection']('products')">Manage</button></div>
               @if (kpi.lowStockProductList.length === 0) { <p class="panel-empty">All active products are above the low-stock threshold.</p> } @else {
                 <div class="table-wrap" role="region" aria-label="Low-stock products table. Scroll to view all columns." tabindex="0"><table class="data-table inventory-table"><thead><tr><th scope="col">SKU</th><th scope="col">Product</th><th scope="col">Available</th><th scope="col">Status</th></tr></thead><tbody>@for (product of kpi.lowStockProductList; track product.id) {
                   <tr><td class="tabular-nums">{{ product.sku }}</td><td><strong>{{ product.title }}</strong></td><td class="tabular-nums">{{ product.availableStockQuantity }}</td><td><span class="badge" [class.badge-warning]="product.availableStockQuantity > 0" [class.badge-error]="product.availableStockQuantity === 0">{{ product.availableStockQuantity === 0 ? 'Out of stock' : product.availableStockQuantity <= 2 ? 'Critical' : 'Low' }}</span></td></tr>
@@ -80,13 +80,13 @@
             </article>
 
             <article class="workspace-card card conversion-panel span-4" aria-labelledby="conversion-title">
-              <div class="section-heading"><div><span class="section-kicker">Customer journey</span><h2 id="conversion-title">Conversion rate</h2></div></div>
+              <div class="section-heading"><div><h2 id="conversion-title">Conversion rate</h2></div></div>
               @if (data.conversionTrackingAvailable && data.conversionRatePercent !== null) { <strong class="conversion-value">{{ data.conversionRatePercent }}%</strong> }
           @else { <strong class="conversion-unavailable">Not tracked</strong><p class="panel-empty">Conversion tracking isn’t available for this store.</p> }
             </article>
 
             <article class="workspace-card card top-products-panel span-4" aria-labelledby="top-products-title">
-              <div class="section-heading"><div><span class="section-kicker">Merchandising</span><h2 id="top-products-title">Top products</h2></div></div>
+              <div class="section-heading"><div><h2 id="top-products-title">Top products</h2></div></div>
               @if (data.topProducts.length > 0) {
                 <div class="table-wrap" role="region" aria-label="Top products table. Scroll to view all columns." tabindex="0"><table class="data-table top-products-table"><thead><tr><th scope="col">Product</th><th scope="col">Units sold</th><th scope="col">Revenue</th></tr></thead><tbody>@for (product of data.topProducts.slice(0, 5); track product.productId) {
                   <tr><td><strong>{{ product.title }}</strong><small class="payment-summary">{{ product.sku }} · {{ product.categoryName || 'Uncategorized' }}</small></td><td class="tabular-nums">{{ product.unitsSold }}</td><td class="tabular-nums">{{ product.revenue | currency: 'INR' : 'symbol' : '1.0-0' }}</td></tr>
@@ -100,7 +100,7 @@
           }
 
           <article class="workspace-card card recent-orders-panel span-12">
-            <div class="section-heading"><div><span class="section-kicker">Fulfillment</span><h2>Recent orders</h2></div><button type="button" class="text-action" (click)="context['openSection']('orders')">View all orders</button></div>
+            <div class="section-heading"><div><h2>Recent orders</h2></div><button type="button" class="text-action" (click)="context['openSection']('orders')">View all orders</button></div>
             @if (context['ordersLoading']()) { <p role="status" class="state-message">Loading recent orders…</p> }
             @else if (context['ordersError']()) { <div role="alert" class="state-message state-error"><p>Recent orders could not be loaded.</p><button type="button" class="text-action" (click)="context['refreshOverview']()">Try again</button></div> }
             @else {

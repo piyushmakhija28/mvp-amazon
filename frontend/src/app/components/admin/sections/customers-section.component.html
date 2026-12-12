@@ -1,7 +1,7 @@
 <section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'users'">
       @if (context['activeTab']() === 'users') {
       <div class="toolbar">
-        <div><p class="section-kicker">CUSTOMER DIRECTORY</p><h2>User accounts <span class="count-pill">{{ context['userTotalElements']() }}</span></h2></div>
+        <div><h2>User accounts <span class="count-pill">{{ context['userTotalElements']() }}</span></h2></div>
         <button type="button" class="btn btn-secondary" (click)="context['loadUsers']()">Refresh</button>
       </div>
       <div class="table-wrap" role="region" aria-label="User accounts table. Scroll to view all columns." tabindex="0">

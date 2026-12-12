@@ -1,7 +1,7 @@
 <section id="admin-panel-reviews" role="tabpanel" aria-labelledby="admin-tab-reviews" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'reviews'">
       @if (context['activeTab']() === 'reviews') {
         <div class="panel-header">
-          <div><p class="section-kicker">TRUST &amp; SAFETY</p><h2>Customer review moderation</h2></div>
+          <div><h2>Customer review moderation</h2></div>
           <label class="inline-filter">Visibility:
             <select [ngModel]="context['reviewHiddenFilter']" (ngModelChange)="context['updateReviewFilter']($event)">
               <option value="all">All reviews</option>

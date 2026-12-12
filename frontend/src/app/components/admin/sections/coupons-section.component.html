@@ -1,7 +1,7 @@
 <section id="admin-panel-coupons" role="tabpanel" aria-labelledby="admin-tab-coupons" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'coupons'">
       @if (context['activeTab']() === 'coupons') {
         <div class="panel-header">
-          <div><p class="section-kicker">PROMOTIONS</p><h2>Manage coupons</h2></div>
+          <div><h2>Manage coupons</h2></div>
           <button type="button" class="btn btn-primary" (click)="context['openNewCouponForm']()">+ Add coupon</button>
         </div>
         @if (context['showCouponForm']()) {
