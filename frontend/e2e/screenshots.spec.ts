@@ -34,6 +34,9 @@ for (const viewport of viewports) {
     await capture(page, `${viewport.label}-cart-drawer`);
     await page.goto('/products/16');
     await capture(page, `${viewport.label}-product-detail`);
+    await page.locator('#reviews-tab').click();
+    await page.locator('#reviews-panel').scrollIntoViewIfNeeded();
+    await capture(page, `${viewport.label}-product-reviews`);
 
     await page.goto('/auth/login');
     await capture(page, `${viewport.label}-auth`);

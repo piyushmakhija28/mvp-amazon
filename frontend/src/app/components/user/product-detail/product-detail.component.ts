@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { PageMetadata, ProductDto, ReviewDto } from '../../../dto/shared';
 import type { ReviewCreateForm, ReviewUpdateForm } from '../../../forms/shared/review.form';
 import { ProductService } from '../../../services/shared/product.service';
+import { LOW_STOCK_THRESHOLD } from '../../../config/store-policy';
 import { ToastService } from '../../../services/shared/toast.service';
 import { AuthService } from '../../../services/user/auth.service';
 import { CartService } from '../../../services/user/cart.service';
@@ -12,6 +13,7 @@ import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { SkeletonComponent } from '../../shared/ui-primitives.component';
 
 /**
  * Product detail page displaying image gallery, specifications, buy box, and customer reviews.
@@ -19,9 +21,8 @@ import { IconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, StarRatingComponent, IconComponent],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, StarRatingComponent, IconComponent, SkeletonComponent],
   templateUrl: './product-detail.component.html',
-  styleUrl: './product-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProductDetailComponent implements OnInit {
@@ -42,6 +43,8 @@ export class ProductDetailComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly activeImage = signal<string>('');
   protected readonly failedImageUrls = signal<ReadonlySet<string>>(new Set());
+  protected readonly activeDetailTab = signal<'details' | 'reviews'>('details');
+  protected readonly ratingBreakdown = [5, 4, 3, 2, 1] as const;
   protected readonly loading = signal<boolean>(true);
   protected readonly addingToCart = signal<boolean>(false);
   protected readonly submittingReview = signal<boolean>(false);
@@ -83,6 +86,7 @@ export class ProductDetailComponent implements OnInit {
       }
       this.currentProductId = id;
       this.quantity = 1;
+      this.activeDetailTab.set('details');
       this.reviewRating = 5;
       this.reviewTitle = '';
       this.reviewComment = '';
@@ -105,11 +109,32 @@ export class ProductDetailComponent implements OnInit {
   }
 
   protected hasComfortableStock(product: ProductDto): boolean {
-    return product.availableStockQuantity > 5;
+    return product.availableStockQuantity > LOW_STOCK_THRESHOLD;
   }
 
   protected hasAvailableStock(product: ProductDto): boolean {
     return product.availableStockQuantity > 0;
+  }
+
+  protected maxQuantity(product: ProductDto): number {
+    return Math.min(this.quantityOptions[this.quantityOptions.length - 1], product.availableStockQuantity);
+  }
+
+  protected changeQuantity(product: ProductDto, change: number): void {
+    this.quantity = Math.max(1, Math.min(this.maxQuantity(product), this.quantity + change));
+  }
+
+  protected clampQuantity(product: ProductDto): void {
+    this.quantity = Math.max(1, Math.min(this.maxQuantity(product), Number(this.quantity) || 1));
+  }
+
+  protected ratingCount(product: ProductDto, rating: number): number {
+    return product.ratingHistogram[rating] ?? 0;
+  }
+
+  protected ratingBarWidth(product: ProductDto, rating: number): number {
+    if (product.reviewCount <= 0) return 0;
+    return Math.min(100, (this.ratingCount(product, rating) / product.reviewCount) * 100);
   }
 
   protected handleImageError(url: string): void {

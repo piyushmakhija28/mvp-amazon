@@ -8,6 +8,7 @@ import type {
   PaymentConfigurationDto,
   ProductDto,
   ProductSummaryDto,
+  ReviewDto,
   UserDto
 } from '../../src/app/dto/shared';
 
@@ -101,10 +102,51 @@ const productDetail: ProductDto = {
   description: 'A balanced tri-ply cooking surface for everyday meals.',
   gstRatePercent: 18,
   ratingHistogram: { 5: 72, 4: 32, 3: 10, 2: 4, 1: 2 },
-  galleryUrls: [products[0].imageUrl ?? ''],
+  galleryUrls: [products[0].imageUrl ?? '', illustration('#f0ede6', '#315d53', 'kadai')],
   category: categories[0],
   active: true,
   createdAt: '2026-01-01T00:00:00Z'
+};
+
+const productReviews: readonly ReviewDto[] = [
+  {
+    id: 301,
+    productId: 16,
+    userId: 9,
+    authorName: 'Mira S.',
+    rating: 5,
+    title: 'Even heat and easy to clean',
+    comment: 'The kadai heats evenly and the handles stay comfortable while cooking.',
+    verifiedPurchase: true,
+    createdAt: '2026-11-29T08:00:00Z'
+  },
+  {
+    id: 302,
+    productId: 16,
+    userId: 10,
+    authorName: 'Arun K.',
+    rating: 4,
+    title: 'A useful everyday pan',
+    comment: 'Good weight and finish. It fits well on a standard home burner.',
+    verifiedPurchase: true,
+    createdAt: '2026-11-21T08:00:00Z'
+  },
+  {
+    id: 303,
+    productId: 16,
+    userId: 11,
+    authorName: 'Leena R.',
+    rating: 3,
+    title: 'Solid, with a learning curve',
+    comment: 'It works well once the heat is adjusted for the thicker base.',
+    verifiedPurchase: false,
+    createdAt: '2026-11-12T08:00:00Z'
+  }
+];
+
+const productReviewPage: PageDto<ReviewDto> = {
+  content: productReviews,
+  pagination: { page: 0, size: 10, totalElements: 120, totalPages: 12, last: false }
 };
 
 export async function installScreenshotFixtures(page: Page, seedAuth = true): Promise<void> {
@@ -141,7 +183,7 @@ export async function installScreenshotFixtures(page: Page, seedAuth = true): Pr
       const inStockOnly = requestUrl.searchParams.get('inStockOnly') === 'true';
       const category = categories.find((item) => item.id === categoryId);
       const filtered = products.filter((product) =>
-        (!query || product.title.toLowerCase().includes(query))
+        (!query || product.title.toLowerCase().includes(query) || product.brand?.toLowerCase().includes(query))
         && (!category || product.categoryName === category.name)
         && (!requestUrl.searchParams.has('minPrice') || product.price >= minPrice)
         && (!requestUrl.searchParams.has('maxPrice') || product.price <= maxPrice)
@@ -154,7 +196,7 @@ export async function installScreenshotFixtures(page: Page, seedAuth = true): Pr
         content: filtered.slice(page * size, (page + 1) * size),
         pagination: { page, size, totalElements: filtered.length, totalPages: Math.ceil(filtered.length / size), last: page + 1 >= Math.ceil(filtered.length / size) }
       } satisfies PageDto<ProductSummaryDto>;
-    } else if (/^\/products\/\d+\/reviews$/.test(path)) data = emptyPage;
+    } else if (/^\/products\/\d+\/reviews$/.test(path)) data = productReviewPage;
     else if (/^\/products\/\d+$/.test(path)) data = productDetail;
     else if (path === '/payments/config') data = paymentConfig;
     else if (path === '/admin/dashboard') data = dashboard;

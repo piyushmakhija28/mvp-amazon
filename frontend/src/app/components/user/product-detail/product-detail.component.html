@@ -1,244 +1,422 @@
-<div class="container-app pdp-page">
+<main class="product-page container-app">
   @if (loading()) {
-    <section class="card pdp-loading" role="status" aria-live="polite" aria-busy="true">
-      <span class="loading-mark" aria-hidden="true"></span>
-      <div><strong>Loading product details</strong><p>Checking current price and availability…</p></div>
+    <section class="product-loading" aria-label="Loading product" aria-busy="true">
+      <app-skeleton shape="tile" />
+      <div class="loading-copy">
+        <app-skeleton shape="line" />
+        <app-skeleton shape="line" />
+        <app-skeleton shape="line" />
+      </div>
     </section>
   } @else if (errorMessage()) {
-    <section class="card pdp-error" role="alert">
-      <h1>We couldn’t load this product.</h1>
+    <section class="product-error" role="alert">
+      <h1>Product unavailable</h1>
       <p>{{ errorMessage() }}</p>
-      <div class="pdp-error-actions"><button type="button" class="btn btn-primary" (click)="retryProduct()">Try again</button><a routerLink="/" class="btn btn-secondary">Back to shopping</a></div>
+      <div class="error-actions">
+        <button type="button" class="btn btn-primary" (click)="retryProduct()">Try again</button>
+        <a routerLink="/" class="btn btn-secondary">Back to products</a>
+      </div>
     </section>
-  } @else {
-    @if (product(); as prod) {
+  } @else if (product(); as prod) {
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a routerLink="/">Home</a>
       @if (prod.category) {
-        <span>/</span>
-        <a routerLink="/" [queryParams]="{ categoryId: prod.category.id }">{{ prod.category.name }}</a>
+        <app-icon name="chevron-right" [size]="14" />
+        <a routerLink="/" [queryParams]="{ categoryId: prod.category.id }">
+          {{ prod.category.name }}
+        </a>
       }
-      <span>/</span>
-      <span>{{ prod.title }}</span>
+      <app-icon name="chevron-right" [size]="14" />
+      <span aria-current="page">{{ prod.title }}</span>
     </nav>
 
-    <div class="pdp-grid">
-      <div class="pdp-gallery">
-        @if (galleryImages().length > 1) {
-          <div class="thumb-strip">
-            @for (img of galleryImages(); track img; let imageIndex = $index) {
-              <button
-                type="button"
-                class="thumb-btn"
-                [class.active]="activeImage() === img"
-                [attr.aria-label]="'Show product image ' + (imageIndex + 1)"
-                [attr.aria-pressed]="activeImage() === img"
-                (click)="selectImage(img)">
-                @if (imageIsAvailable(img)) {
-                  <img [src]="img" alt="" width="56" height="56" loading="lazy" decoding="async" (error)="handleImageError(img)" />
-                } @else {
-                  <span class="thumb-fallback" aria-hidden="true"><app-icon name="image" /></span>
-                }
-              </button>
+    <section class="product-layout" aria-label="Product details">
+      <div class="gallery-column">
+        <div class="product-gallery" [class.has-thumbnails]="galleryImages().length > 1">
+          @if (galleryImages().length > 1) {
+            <div class="thumbnail-rail" aria-label="Product images">
+              @for (image of galleryImages(); track image; let imageIndex = $index) {
+                <button
+                  type="button"
+                  class="thumbnail"
+                  [class.is-active]="activeImage() === image"
+                  [attr.aria-label]="'Show product image ' + (imageIndex + 1)"
+                  [attr.aria-pressed]="activeImage() === image"
+                  (click)="selectImage(image)">
+                  @if (imageIsAvailable(image)) {
+                    <img
+                      [src]="image"
+                      alt=""
+                      width="64"
+                      height="64"
+                      loading="lazy"
+                      (error)="handleImageError(image)" />
+                  } @else {
+                    <app-icon name="image" />
+                  }
+                </button>
+              }
+            </div>
+          }
+
+          <div class="main-image">
+            @if (imageIsAvailable(activeImage())) {
+              <img
+                [src]="activeImage()"
+                [alt]="prod.title"
+                width="700"
+                height="700"
+                fetchpriority="high"
+                (error)="handleImageError(activeImage())" />
+            } @else {
+              <div
+                class="image-fallback"
+                role="img"
+                [attr.aria-label]="'Product image unavailable for ' + prod.title">
+                <app-icon name="package" [size]="40" />
+              </div>
             }
           </div>
-        }
-        <div class="main-image">
-          @if (imageIsAvailable(activeImage())) {
-            <img [src]="activeImage()" [alt]="prod.title" width="500" height="500" fetchpriority="high" (error)="handleImageError(activeImage())" />
-          } @else {
-            <div class="detail-image-fallback" role="img" [attr.aria-label]="'No product image available for ' + prod.title"><app-icon name="image" aria-hidden="true" /><small>Image unavailable</small></div>
-          }
         </div>
+
+        <nav class="detail-tabs" role="tablist" aria-label="Product information">
+          <button
+            type="button"
+            role="tab"
+            id="details-tab"
+            aria-controls="details-panel"
+            [attr.aria-selected]="activeDetailTab() === 'details'"
+            [class.is-active]="activeDetailTab() === 'details'"
+            (click)="activeDetailTab.set('details')">
+            Details
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="reviews-tab"
+            aria-controls="reviews-panel"
+            [attr.aria-selected]="activeDetailTab() === 'reviews'"
+            [class.is-active]="activeDetailTab() === 'reviews'"
+            (click)="activeDetailTab.set('reviews')">
+            Reviews <span class="tab-count">{{ prod.reviewCount }}</span>
+          </button>
+        </nav>
+
+        @if (activeDetailTab() === 'details') {
+          <section
+            class="detail-panel product-description"
+            id="details-panel"
+            role="tabpanel"
+            aria-labelledby="details-tab">
+            <h2>Product details</h2>
+            <p>{{ prod.description }}</p>
+            <dl class="product-facts">
+              <div><dt>Brand</dt><dd>{{ prod.brand || '—' }}</dd></div>
+              <div><dt>Product code</dt><dd class="tabular-nums">{{ prod.sku || '—' }}</dd></div>
+              @if (prod.category) {
+                <div><dt>Category</dt><dd>{{ prod.category.name }}</dd></div>
+              }
+              <div><dt>GST</dt><dd>{{ prod.gstRatePercent }}%</dd></div>
+            </dl>
+          </section>
+        } @else {
+          <section
+            class="detail-panel reviews-panel"
+            id="reviews-panel"
+            role="tabpanel"
+            aria-labelledby="reviews-tab">
+            <div class="reviews-heading">
+              <div>
+                <h2>Customer reviews</h2>
+                <p>{{ prod.reviewCount }} reviews</p>
+              </div>
+              @if (prod.reviewCount > 0) {
+                <div class="rating-total">
+                  <app-icon name="star" [size]="18" />
+                  <strong>{{ prod.averageRating }}</strong>
+                </div>
+              }
+            </div>
+
+            @if (prod.reviewCount > 0) {
+              <div class="rating-breakdown" aria-label="Rating breakdown">
+                @for (stars of ratingBreakdown; track stars) {
+                  <div class="rating-row">
+                    <span>{{ stars }} stars</span>
+                    <div
+                      class="rating-track"
+                      role="img"
+                      [attr.aria-label]="ratingCount(prod, stars) + ' reviews with ' + stars + ' stars'">
+                      <span [style.width.%]="ratingBarWidth(prod, stars)"></span>
+                    </div>
+                    <span class="rating-count tabular-nums">{{ ratingCount(prod, stars) }}</span>
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="review-content">
+              <div class="reviews-list-panel">
+                @if (reviewsLoading()) {
+                  <div class="review-skeleton" aria-label="Loading reviews" aria-busy="true">
+                    <app-skeleton shape="line" />
+                    <app-skeleton shape="line" />
+                    <app-skeleton shape="line" />
+                  </div>
+                } @else if (reviewsError()) {
+                  <div class="inline-error" role="alert">
+                    <p>{{ reviewsError() }}</p>
+                    <button type="button" class="btn btn-secondary" (click)="retryReviews()">
+                      Try again
+                    </button>
+                  </div>
+                } @else if (reviews().length === 0) {
+                  <div class="review-empty">
+                    <h3>No reviews yet</h3>
+                    <p>Share the first review for this product.</p>
+                  </div>
+                } @else {
+                  <div class="reviews-list">
+                    @for (review of reviews(); track review.id) {
+                      <article class="review-item">
+                        <div class="review-header">
+                          <strong>{{ review.authorName || '—' }}</strong>
+                          @if (review.verifiedPurchase) {
+                            <span class="badge badge-success">Verified purchase</span>
+                          }
+                          <time class="muted-text">{{ review.createdAt | date: 'mediumDate' }}</time>
+                        </div>
+                        <app-star-rating [rating]="review.rating" />
+                        <h3>{{ review.title }}</h3>
+                        <p>{{ review.comment }}</p>
+                        @if (isReviewOwner(review)) {
+                          <div class="review-owner-actions">
+                            <button type="button" class="btn btn-secondary" (click)="beginReviewEdit(review)">
+                              Edit review
+                            </button>
+                            <button type="button" class="btn btn-danger" (click)="deleteReview(review)">
+                              Delete review
+                            </button>
+                          </div>
+                        }
+                        @if (editingReviewId() === review.id) {
+                          <form class="review-edit-form" (ngSubmit)="saveReviewEdit(review.id)">
+                            <div class="form-field">
+                              <label [for]="'edit-review-rating-' + review.id">Rating (1 to 5)</label>
+                              <input
+                                [id]="'edit-review-rating-' + review.id"
+                                type="number"
+                                min="1"
+                                max="5"
+                                step="1"
+                                [(ngModel)]="editReviewRating"
+                                name="editReviewRating"
+                                required />
+                            </div>
+                            <div class="form-field">
+                              <label [for]="'edit-review-title-' + review.id">Headline</label>
+                              <input
+                                [id]="'edit-review-title-' + review.id"
+                                maxlength="150"
+                                [(ngModel)]="editReviewTitle"
+                                name="editReviewTitle"
+                                required />
+                            </div>
+                            <div class="form-field">
+                              <label [for]="'edit-review-comment-' + review.id">Review</label>
+                              <textarea
+                                [id]="'edit-review-comment-' + review.id"
+                                rows="3"
+                                maxlength="2000"
+                                [(ngModel)]="editReviewComment"
+                                name="editReviewComment"
+                                required></textarea>
+                            </div>
+                            <div class="review-owner-actions">
+                              <button
+                                type="submit"
+                                class="btn btn-primary"
+                                [disabled]="savingReviewEdit()">
+                                Save changes
+                              </button>
+                              <button
+                                type="button"
+                                class="btn btn-secondary"
+                                (click)="editingReviewId.set(null)">
+                                Cancel
+                              </button>
+                            </div>
+                          </form>
+                        }
+                      </article>
+                    }
+                  </div>
+                  @if (reviewsPage(); as page) {
+                    @if (page.totalPages > 1) {
+                      <nav class="review-pagination" aria-label="Customer review pages">
+                        <button
+                          type="button"
+                          class="btn btn-secondary"
+                          [disabled]="page.page === 0"
+                          (click)="changeReviewsPage(page.page - 1)">
+                          Previous
+                        </button>
+                        <span aria-live="polite">{{ page.page + 1 }} / {{ page.totalPages }}</span>
+                        <button
+                          type="button"
+                          class="btn btn-secondary"
+                          [disabled]="page.last"
+                          (click)="changeReviewsPage(page.page + 1)">
+                          Next
+                        </button>
+                      </nav>
+                    }
+                  }
+                }
+              </div>
+
+              <aside class="review-form-panel">
+                <h3>Write a review</h3>
+                @if (authService.isAuthenticated()) {
+                  <form (ngSubmit)="submitReview()">
+                    <fieldset class="form-field rating-fieldset">
+                      <legend>Your rating</legend>
+                      <app-star-rating
+                        [rating]="reviewRating"
+                        [interactive]="true"
+                        (ratingChange)="reviewRating = $event" />
+                    </fieldset>
+                    <div class="form-field">
+                      <label for="review-title">Headline</label>
+                      <input
+                        id="review-title"
+                        type="text"
+                        maxlength="150"
+                        [(ngModel)]="reviewTitle"
+                        name="reviewTitle"
+                        required />
+                    </div>
+                    <div class="form-field">
+                      <label for="review-comment">Review</label>
+                      <textarea
+                        id="review-comment"
+                        rows="4"
+                        maxlength="2000"
+                        [(ngModel)]="reviewComment"
+                        name="reviewComment"
+                        required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" [disabled]="submittingReview()">
+                      {{ submittingReview() ? 'Submitting' : 'Submit review' }}
+                    </button>
+                  </form>
+                } @else {
+                  <p>Sign in to share a review.</p>
+                  <a routerLink="/auth/login" class="btn btn-secondary">Sign in</a>
+                }
+              </aside>
+            </div>
+          </section>
+        }
       </div>
 
       <aside class="buy-box" aria-label="Purchase options">
         @if (prod.brand) {
-          <span class="brand-tag">{{ prod.brand }}</span>
+          <a class="brand-link" routerLink="/" [queryParams]="{ q: prod.brand }">
+            {{ prod.brand }}
+          </a>
         }
         <h1>{{ prod.title }}</h1>
-
-        <div class="rating-summary">
-          @if (prod.reviewCount > 0) {
-            <a class="reviews-jump" href="#customer-reviews" [attr.aria-label]="prod.averageRating + ' rating, ' + prod.reviewCount + ' reviews. Jump to reviews.'">
-              <app-star-rating [rating]="prod.averageRating" [reviewCount]="prod.reviewCount" />
-            </a>
-          } @else {
-            <a class="reviews-jump no-reviews" href="#customer-reviews">No reviews yet. Be the first to review</a>
-          }
-          <span class="sku-label">Product code: {{ prod.sku }}</span>
-        </div>
+        @if (prod.reviewCount > 0) {
+          <a
+            class="rating-link"
+            href="#reviews-tab"
+            [attr.aria-label]="prod.averageRating + ' rating, ' + prod.reviewCount + ' reviews'"
+            (click)="activeDetailTab.set('reviews')">
+            <app-star-rating [rating]="prod.averageRating" [reviewCount]="prod.reviewCount" />
+          </a>
+        } @else {
+          <button type="button" class="rating-link no-rating" (click)="activeDetailTab.set('reviews')">
+            Be the first to review
+          </button>
+        }
 
         <div class="price-block tabular-nums">
-          <span class="pdp-price">{{ prod.price | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
+          <strong class="product-price">{{ prod.price | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
           @if (prod.mrp > prod.price) {
-            <span class="pdp-mrp">M.R.P.: {{ prod.mrp | currency: 'INR' : 'symbol' : '1.0-2' }}</span>
-            <span class="badge badge-error">-{{ prod.discountPercent }}%</span>
+            <span class="list-price">
+              <span class="sr-only">List price</span>
+              {{ prod.mrp | currency: 'INR' : 'symbol' : '1.0-2' }}
+            </span>
+            <span class="discount-copy">{{ prod.discountPercent }}% off</span>
           }
-          <p class="tax-note">GST at {{ prod.gstRatePercent }}% is itemized at checkout and on your invoice.</p>
         </div>
 
-        <p class="pdp-description">{{ prod.description }}</p>
-
-        <div class="stock-status">
+        <div class="stock-status" aria-live="polite">
           @if (hasComfortableStock(prod)) {
-            <span class="badge badge-success">In Stock</span>
+            <span class="badge badge-success">In stock</span>
           } @else if (hasAvailableStock(prod)) {
-            <span class="badge badge-warning">Only {{ prod.availableStockQuantity }} left in stock</span>
+            <span class="badge badge-warning">Only {{ prod.availableStockQuantity }} left</span>
           } @else {
-            <span class="badge badge-error">Currently Out of Stock</span>
+            <span class="badge badge-error">Out of stock</span>
           }
         </div>
 
-        <div class="form-field">
-          <label for="pdp-qty">Quantity</label>
-          <select id="pdp-qty" [(ngModel)]="quantity" [disabled]="!hasAvailableStock(prod)">
-            @for (q of quantityOptions; track q) {
-              @if (q <= prod.availableStockQuantity) {
-                <option [value]="q">{{ q }}</option>
-              }
-            }
-          </select>
+        <div class="quantity-control">
+          <label for="product-quantity">Quantity</label>
+          <div class="quantity-stepper">
+            <button
+              type="button"
+              aria-label="Decrease quantity"
+              [disabled]="quantity <= 1 || !hasAvailableStock(prod)"
+              (click)="changeQuantity(prod, -1)">
+              <app-icon name="minus" />
+            </button>
+            <input
+              id="product-quantity"
+              type="number"
+              min="1"
+              [max]="maxQuantity(prod)"
+              [(ngModel)]="quantity"
+              (change)="clampQuantity(prod)"
+              [disabled]="!hasAvailableStock(prod)"
+              aria-live="polite" />
+            <button
+              type="button"
+              aria-label="Increase quantity"
+              [disabled]="quantity >= maxQuantity(prod) || !hasAvailableStock(prod)"
+              (click)="changeQuantity(prod, 1)">
+              <app-icon name="plus" />
+            </button>
+          </div>
         </div>
 
         <button
           type="button"
-          class="btn btn-primary full-btn"
+          class="btn btn-primary purchase-action"
           [disabled]="!hasAvailableStock(prod) || addingToCart()"
           [attr.aria-busy]="addingToCart()"
           (click)="addToCart(false)">
-          {{ addingToCart() ? 'Adding…' : 'Add to bag' }}
+          @if (addingToCart()) { <span class="button-spinner" aria-hidden="true"></span> }
+          Add to bag
         </button>
-
         <button
           type="button"
-          class="btn btn-secondary full-btn"
+          class="btn btn-secondary purchase-action"
           [disabled]="!hasAvailableStock(prod) || addingToCart()"
           [attr.aria-busy]="addingToCart()"
           (click)="addToCart(true)">
-          {{ addingToCart() ? 'Adding…' : 'Buy now' }}
+          Buy now
         </button>
-
         <button
           type="button"
-          class="btn btn-secondary full-btn wishlist-action"
+          class="btn btn-ghost wishlist-action"
           [attr.aria-pressed]="isSaved()"
           (click)="toggleWishlist()">
-          <app-icon name="heart" aria-hidden="true" />{{ isSaved() ? 'Saved to wishlist' : 'Save to wishlist' }}
+          <app-icon name="heart" />
+          {{ isSaved() ? 'Saved to wishlist' : 'Save to wishlist' }}
         </button>
       </aside>
-    </div>
-
-    <section class="reviews-section" id="customer-reviews" aria-labelledby="reviews-title">
-      <div class="reviews-list-panel">
-        <div class="reviews-heading"><h2 id="reviews-title">Customer reviews</h2>@if (reviewsPage(); as page) { <span class="muted-text">{{ page.totalElements }} total</span> }</div>
-        @if (reviewsLoading()) {
-          <p class="muted-text" role="status" aria-live="polite">Loading customer reviews…</p>
-        } @else if (reviewsError()) {
-          <div class="inline-error" role="alert"><p>{{ reviewsError() }}</p><button type="button" class="btn btn-secondary" (click)="retryReviews()">Try again</button></div>
-        } @else if (reviews().length === 0) {
-          <p class="muted-text">No customer reviews yet. Be the first to review this product.</p>
-        } @else {
-          <div class="reviews-list">
-            @for (review of reviews(); track review.id) {
-              <article class="review-item">
-                <div class="review-header">
-                  <strong>{{ review.authorName }}</strong>
-                  @if (review.verifiedPurchase) {
-                    <span class="badge badge-success">Verified Purchase</span>
-                  }
-                  <span class="muted-text">{{ review.createdAt | date: 'mediumDate' }}</span>
-                </div>
-                <app-star-rating [rating]="review.rating" />
-                <h3>{{ review.title }}</h3>
-                <p>{{ review.comment }}</p>
-                @if (isReviewOwner(review)) {
-                  <div class="review-owner-actions">
-                    <button type="button" class="btn btn-secondary" (click)="beginReviewEdit(review)">Edit your review</button>
-                    <button type="button" class="btn btn-danger" (click)="deleteReview(review)">Delete your review</button>
-                  </div>
-                }
-                @if (editingReviewId() === review.id) {
-                  <form class="review-edit-form" (ngSubmit)="saveReviewEdit(review.id)">
-                    <div class="form-field">
-                      <label [for]="'edit-review-rating-' + review.id">Rating (1–5)</label>
-                      <input [id]="'edit-review-rating-' + review.id" type="number" min="1" max="5" step="1" [(ngModel)]="editReviewRating" name="editReviewRating" required />
-                    </div>
-                    <div class="form-field">
-                      <label [for]="'edit-review-title-' + review.id">Headline</label>
-                      <input [id]="'edit-review-title-' + review.id" maxlength="150" [(ngModel)]="editReviewTitle" name="editReviewTitle" required />
-                    </div>
-                    <div class="form-field">
-                      <label [for]="'edit-review-comment-' + review.id">Review</label>
-                      <textarea [id]="'edit-review-comment-' + review.id" rows="3" maxlength="2000" [(ngModel)]="editReviewComment" name="editReviewComment" required></textarea>
-                    </div>
-                    <div class="review-owner-actions">
-                      <button type="submit" class="btn btn-primary" [disabled]="savingReviewEdit()">Save review changes</button>
-                      <button type="button" class="btn btn-secondary" (click)="editingReviewId.set(null)">Cancel</button>
-                    </div>
-                  </form>
-                }
-              </article>
-            }
-          </div>
-          @if (reviewsPage(); as page) {
-            @if (page.totalPages > 1) {
-              <nav class="review-pagination" aria-label="Customer review pages">
-                <button type="button" class="btn btn-secondary" [disabled]="page.page === 0" (click)="changeReviewsPage(page.page - 1)">Previous reviews</button>
-                <span aria-live="polite">Page {{ page.page + 1 }} of {{ page.totalPages }}</span>
-                <button type="button" class="btn btn-secondary" [disabled]="page.last" (click)="changeReviewsPage(page.page + 1)">More reviews</button>
-              </nav>
-            }
-          }
-        }
-      </div>
-
-      <div class="review-form-panel">
-        <h2>Write a review</h2>
-        @if (authService.isAuthenticated()) {
-          <form (ngSubmit)="submitReview()">
-            <fieldset class="form-field rating-fieldset">
-              <legend>Your rating</legend>
-              <app-star-rating
-                [rating]="reviewRating"
-                [interactive]="true"
-                (ratingChange)="reviewRating = $event" />
-            </fieldset>
-
-            <div class="form-field">
-              <label for="review-title">Headline</label>
-              <input
-                id="review-title"
-                type="text"
-                maxlength="150"
-                [(ngModel)]="reviewTitle"
-                name="reviewTitle"
-                placeholder="What's most important to know?"
-                required />
-            </div>
-
-            <div class="form-field">
-              <label for="review-comment">Review</label>
-              <textarea
-                id="review-comment"
-                rows="4"
-                maxlength="2000"
-                [(ngModel)]="reviewComment"
-                name="reviewComment"
-                placeholder="Share what you liked or disliked..."
-                required></textarea>
-            </div>
-
-            <button type="submit" class="btn btn-primary" [disabled]="submittingReview()">
-              {{ submittingReview() ? 'Submitting...' : 'Submit Review' }}
-            </button>
-          </form>
-        } @else {
-          <p>Sign in to share your feedback on this product.</p>
-          <a routerLink="/auth/login" class="btn btn-secondary">Sign In to Review</a>
-        }
-      </div>
     </section>
-    }
   }
-</div>
+</main>
