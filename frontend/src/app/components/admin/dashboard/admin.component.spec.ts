@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { of, throwError } from 'rxjs';
 import type { AdminDashboardAnalyticsDto, AdminDashboardDto } from '../../../dto/admin/admin-dashboard.dto';
 import type { OrderSummaryDto, PageDto, ProductDto } from '../../../dto/shared';
@@ -65,6 +66,7 @@ describe('AdminComponent business overview', () => {
   let adminApi: jasmine.SpyObj<AdminService>;
   let productApi: jasmine.SpyObj<ProductService>;
   let toast: jasmine.SpyObj<ToastService>;
+  let routeParams: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(async () => {
     adminApi = jasmine.createSpyObj<AdminService>('AdminService', [
@@ -72,6 +74,7 @@ describe('AdminComponent business overview', () => {
     ]);
     productApi = jasmine.createSpyObj<ProductService>('ProductService', ['listCategories']);
     toast = jasmine.createSpyObj<ToastService>('ToastService', ['showError', 'showSuccess']);
+    routeParams = new BehaviorSubject(convertToParamMap({}));
     adminApi.getDashboard.and.returnValue(of(dashboard));
     adminApi.getDashboardAnalytics.and.returnValue(of(analytics));
     adminApi.listProducts.and.returnValue(of(page([])));
@@ -89,7 +92,7 @@ describe('AdminComponent business overview', () => {
     await TestBed.configureTestingModule({
       imports: [AdminComponent],
       providers: [
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({})) } },
+        { provide: ActivatedRoute, useValue: { paramMap: routeParams.asObservable() } },
         { provide: Router, useValue: router },
         { provide: AdminService, useValue: adminApi },
         { provide: ProductService, useValue: productApi },
@@ -109,7 +112,7 @@ describe('AdminComponent business overview', () => {
     expect(pageElement.querySelector('h1')?.textContent?.trim()).toBe('Overview');
     expect(pageElement.textContent).toContain('₹12,500');
     expect(pageElement.textContent).toContain('8');
-    expect(pageElement.textContent).toContain('Orders & fulfillment');
+    expect(pageElement.textContent).toContain('Recent orders');
     expect(pageElement.textContent).toContain('+33.3% vs previous period');
     expect(pageElement.textContent).toContain('Low-stock notebook');
     expect(pageElement.textContent).toContain('ORD-2026-00021');
@@ -132,25 +135,14 @@ describe('AdminComponent business overview', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Manage orders');
   });
 
-  it('uses arrow keys to move through the management tabs and links each tab to its panel', () => {
-    const originalWidth = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+  it('renders the section selected by its admin route', () => {
+    routeParams.next(convertToParamMap({ section: 'products' }));
     const fixture = TestBed.createComponent(AdminComponent);
     fixture.detectChanges();
     const pageElement = fixture.nativeElement as HTMLElement;
-    document.body.appendChild(pageElement);
-    const overviewTab = pageElement.querySelector<HTMLButtonElement>('#admin-tab-overview')!;
-
-    overviewTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    fixture.detectChanges();
-
-    const productsTab = pageElement.querySelector<HTMLButtonElement>('#admin-tab-products')!;
-    expect(document.activeElement).toBe(productsTab);
-    expect(productsTab.getAttribute('aria-selected')).toBe('true');
-    expect(productsTab.getAttribute('aria-controls')).toBe('admin-panel-products');
-    expect(pageElement.querySelector('#admin-panel-products')?.getAttribute('aria-labelledby')).toBe('admin-tab-products');
-    pageElement.remove();
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+    expect(pageElement.querySelector('h1')?.textContent?.trim()).toBe('Products');
+    expect(pageElement.querySelector('#admin-panel-products')).not.toBeNull();
+    expect(pageElement.querySelector('#admin-panel-overview')).toBeNull();
   });
 
   it('shows a retryable overview error instead of leaving an endless loading state', () => {
@@ -190,11 +182,10 @@ describe('AdminComponent business overview', () => {
       of({ content: [product], pagination: { page: 0, size: 50, totalElements: 51, totalPages: 2, last: false } }),
       of({ content: [product], pagination: { page: 1, size: 50, totalElements: 51, totalPages: 2, last: true } })
     );
+    routeParams.next(convertToParamMap({ section: 'products' }));
     const fixture = TestBed.createComponent(AdminComponent);
     fixture.detectChanges();
     const pageElement = fixture.nativeElement as HTMLElement;
-    pageElement.querySelector<HTMLButtonElement>('#admin-tab-products')?.click();
-    fixture.detectChanges();
 
     const nextButton = pageElement.querySelector<HTMLButtonElement>('[aria-label="Product pages"] button:last-child');
     expect(pageElement.querySelector('#admin-panel-products .count-pill')?.textContent?.trim()).toBe('51');
@@ -208,11 +199,8 @@ describe('AdminComponent business overview', () => {
   });
 
   it('does not offer role or disable controls for the signed-in administrator', () => {
+    routeParams.next(convertToParamMap({ section: 'customers' }));
     const fixture = TestBed.createComponent(AdminComponent);
-    fixture.detectChanges();
-    const usersTab = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[role="tab"]'))
-      .find((tab) => tab.textContent?.toLowerCase().includes('user accounts')) as HTMLButtonElement;
-    usersTab.click();
     fixture.detectChanges();
 
     const pageElement = fixture.nativeElement as HTMLElement;

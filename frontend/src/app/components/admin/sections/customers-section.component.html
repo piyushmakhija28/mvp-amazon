@@ -1,4 +1,4 @@
-<section id="admin-panel-users" role="tabpanel" aria-labelledby="admin-tab-users" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'users'">
+<section id="admin-panel-users" class="card manager-panel" [hidden]="context['activeTab']() !== 'users'">
       @if (context['activeTab']() === 'users') {
       <div class="toolbar">
         <div><h2>User accounts <span class="count-pill">{{ context['userTotalElements']() }}</span></h2></div>

@@ -1,108 +1,16 @@
-<div class="container-app admin-page">
-  <admin-section-styles />
-  <header class="workspace-header dashboard-toolbar">
-    <div class="workspace-heading">
-      <button type="button" class="sidebar-trigger" (click)="toggleMobileSidebar()" aria-controls="admin-sidebar" [attr.aria-expanded]="mobileSidebarOpen()" aria-label="Open operations navigation"><app-icon name="menu" /></button>
-      
-      <h1>{{ sectionTitle() }}</h1>
-    </div>
-    <div class="workspace-header-actions">
-      <span class="scope-label">All store activity</span>
-      @if (dashboard(); as store) { <button type="button" class="btn btn-secondary stock-shortcut" (click)="openSection('products')" [attr.aria-label]="'Review ' + store.lowStockProducts + ' low-stock products'">Low stock <span>{{ store.lowStockProducts }}</span></button> }
-      <button type="button" class="btn btn-primary add-product-shortcut" (click)="navigateSection('products'); openNewProductForm()">Add product</button>
-      <button type="button" class="btn btn-secondary refresh-button" (click)="refreshOverview()" aria-label="Refresh store data">
-        <app-icon name="arrow" />
-        Refresh data
-      </button>
-    </div>
-  </header>
-
-  <div class="workspace-layout">
-    <button type="button" class="admin-nav-scrim" [hidden]="!mobileSidebarOpen()" tabindex="-1" aria-label="Close operations navigation" (click)="closeMobileSidebar()"></button>
-    <aside id="admin-sidebar" class="operations-sidebar" [class.sidebar-open]="mobileSidebarOpen()" [attr.aria-hidden]="mobileSidebarViewport() && !mobileSidebarOpen() ? 'true' : null" [attr.inert]="mobileSidebarViewport() && !mobileSidebarOpen() ? '' : null" aria-label="Store workspace navigation">
-      <details class="sidebar-details" open>
-        <summary class="sidebar-summary"><span>Store workspace</span><span class="sidebar-chevron" aria-hidden="true"></span></summary>
-        <nav class="operations-nav" role="tablist" aria-label="Store operations" aria-orientation="vertical">
-      <span class="nav-group-label" role="presentation" aria-hidden="true">Overview</span>
-      <button id="admin-tab-overview" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'overview'" [attr.aria-selected]="activeTab() === 'overview'" aria-controls="admin-panel-overview" [attr.tabindex]="activeTab() === 'overview' ? 0 : -1" [attr.aria-current]="activeTab() === 'overview' ? 'page' : null" (keydown)="onTabKeydown($event, 'overview')" (click)="openOverview()">
-        <span class="nav-item-icon overview-icon" aria-hidden="true"><app-icon name="grid" /></span>
-        <span>Overview</span>
-      </button>
-      <span class="nav-group-label" role="presentation" aria-hidden="true">Catalog</span>
-      <button id="admin-tab-products" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'products'" [attr.aria-selected]="activeTab() === 'products'" aria-controls="admin-panel-products" [attr.tabindex]="activeTab() === 'products' ? 0 : -1" (keydown)="onTabKeydown($event, 'products')" (click)="navigateSection('products')">
-        <span class="nav-item-icon inventory-icon" aria-hidden="true"><app-icon name="grid" /></span>
-        <span>Products &amp; inventory</span>
-        @if (dashboard()?.lowStockProducts) { <span class="nav-count nav-count-warning">{{ dashboard()?.lowStockProducts }}</span> }
-      </button>
-      <button id="admin-tab-inventory-audit" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'inventory-audit'" [attr.aria-selected]="activeTab() === 'inventory-audit'" aria-controls="admin-panel-inventory-audit" [attr.tabindex]="activeTab() === 'inventory-audit' ? 0 : -1" (keydown)="onTabKeydown($event, 'inventory-audit')" (click)="openInventoryAuditTab()">
-        <span class="nav-item-icon inventory-icon" aria-hidden="true"><app-icon name="grid" /></span>
-        <span>Inventory audit</span>
-      </button>
-      <button id="admin-tab-categories" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'categories'" [attr.aria-selected]="activeTab() === 'categories'" aria-controls="admin-panel-categories" [attr.tabindex]="activeTab() === 'categories' ? 0 : -1" (keydown)="onTabKeydown($event, 'categories')" (click)="openCategoriesTab()">
-        <span class="nav-item-icon inventory-icon" aria-hidden="true"><app-icon name="grid" /></span>
-        <span>Categories</span>
-      </button>
-      <span class="nav-group-label nav-group-spaced" role="presentation" aria-hidden="true">Sales</span>
-      <button id="admin-tab-coupons" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'coupons'" [attr.aria-selected]="activeTab() === 'coupons'" aria-controls="admin-panel-coupons" [attr.tabindex]="activeTab() === 'coupons' ? 0 : -1" (keydown)="onTabKeydown($event, 'coupons')" (click)="openCouponsTab()">
-        <span class="nav-item-icon orders-icon" aria-hidden="true"><app-icon name="bag" /></span>
-        <span>Promotions &amp; coupons</span>
-      </button>
-      <button id="admin-tab-orders" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'orders'" [attr.aria-selected]="activeTab() === 'orders'" aria-controls="admin-panel-orders" [attr.tabindex]="activeTab() === 'orders' ? 0 : -1" (keydown)="onTabKeydown($event, 'orders')" (click)="navigateSection('orders')">
-        <span class="nav-item-icon orders-icon" aria-hidden="true"><app-icon name="bag" /></span>
-        <span>Orders &amp; fulfillment</span>
-        @if (dashboard()?.pendingOrders) { <span class="nav-count">{{ dashboard()?.pendingOrders }}</span> }
-      </button>
-      <button id="admin-tab-returns" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'returns'" [attr.aria-selected]="activeTab() === 'returns'" aria-controls="admin-panel-returns" [attr.tabindex]="activeTab() === 'returns' ? 0 : -1" (keydown)="onTabKeydown($event, 'returns')" (click)="openReturnsTab()">
-        <span class="nav-item-icon orders-icon" aria-hidden="true"><app-icon name="bag" /></span>
-        <span>Returns &amp; refunds</span>
-      </button>
-      <span class="nav-group-label nav-group-spaced" role="presentation" aria-hidden="true">Customers</span>
-      <button id="admin-tab-reviews" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'reviews'" [attr.aria-selected]="activeTab() === 'reviews'" aria-controls="admin-panel-reviews" [attr.tabindex]="activeTab() === 'reviews' ? 0 : -1" (keydown)="onTabKeydown($event, 'reviews')" (click)="openReviewsTab()">
-        <span class="nav-item-icon customers-icon" aria-hidden="true"><app-icon name="user" /></span>
-        <span>Review moderation</span>
-      </button>
-      <button id="admin-tab-tickets" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'tickets'" [attr.aria-selected]="activeTab() === 'tickets'" aria-controls="admin-panel-tickets" [attr.tabindex]="activeTab() === 'tickets' ? 0 : -1" (keydown)="onTabKeydown($event, 'tickets')" (click)="openTicketsTab()">
-        <span class="nav-item-icon orders-icon" aria-hidden="true"><app-icon name="bag" /></span>
-        <span>Support tickets</span>
-      </button>
-      <button id="admin-tab-users" type="button" role="tab" class="ops-nav-item" [class.active]="activeTab() === 'users'" [attr.aria-selected]="activeTab() === 'users'" aria-controls="admin-panel-users" [attr.tabindex]="activeTab() === 'users' ? 0 : -1" (keydown)="onTabKeydown($event, 'users')" (click)="navigateSection('users')">
-        <span class="nav-item-icon customers-icon" aria-hidden="true"><app-icon name="user" /></span>
-        <span>User accounts</span>
-      </button>
-        </nav>
-      </details>
-    </aside>
-
-    <div class="workspace-content">
-
-    <admin-overview-section [context]="sectionContext" />
-    <admin-products-section [context]="sectionContext" />
-    <admin-orders-section [context]="sectionContext" />
-    <admin-customers-section [context]="sectionContext" />
-
-    <admin-categories-section [context]="sectionContext" />
-
-    <admin-coupons-section [context]="sectionContext" />
-
-    <admin-returns-section [context]="sectionContext" />
-
-    <admin-inventory-ledger-section [context]="sectionContext" />
-
-    <admin-reviews-section [context]="sectionContext" />
-
-    <admin-support-tickets-section [context]="sectionContext" />
-    </div>
-  </div>
+<admin-section-styles />
+<div class="admin-page admin-section-content">
+  <h1 class="admin-page-title">{{ sectionTitle() }}</h1>
+  @switch (activeTab()) {
+    @case ('overview') { <admin-overview-section [context]="sectionContext" /> }
+    @case ('products') { <admin-products-section [context]="sectionContext" /> }
+    @case ('orders') { <admin-orders-section [context]="sectionContext" /> }
+    @case ('users') { <admin-customers-section [context]="sectionContext" /> }
+    @case ('categories') { <admin-categories-section [context]="sectionContext" /> }
+    @case ('coupons') { <admin-coupons-section [context]="sectionContext" /> }
+    @case ('returns') { <admin-returns-section [context]="sectionContext" /> }
+    @case ('inventory-audit') { <admin-inventory-ledger-section [context]="sectionContext" /> }
+    @case ('reviews') { <admin-reviews-section [context]="sectionContext" /> }
+    @case ('tickets') { <admin-support-tickets-section [context]="sectionContext" /> }
+  }
 </div>
-
-
-
-
-
-
-
-
-
-
-
-

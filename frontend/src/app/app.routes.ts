@@ -42,12 +42,12 @@ export const routes: Routes = [
   {
     path: 'admin',
     canActivate: [adminGuard],
-    loadComponent: () => import('./components/admin/dashboard/admin.component').then((m) => m.AdminComponent)
+    loadComponent: () => import('./components/admin/shell/admin-shell.component').then((m) => m.AdminShellComponent)
   },
   {
     path: 'admin/:section',
     canActivate: [adminGuard],
-    loadComponent: () => import('./components/admin/dashboard/admin.component').then((m) => m.AdminComponent)
+    loadComponent: () => import('./components/admin/shell/admin-shell.component').then((m) => m.AdminShellComponent)
   },
   {
     path: '**',

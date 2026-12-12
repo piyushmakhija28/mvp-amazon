@@ -1,4 +1,4 @@
-<section id="admin-panel-overview" class="overview-panel" role="tabpanel" aria-labelledby="admin-tab-overview" tabindex="0" [hidden]="context['activeTab']() !== 'overview'">
+<section id="admin-panel-overview" class="overview-panel" [hidden]="context['activeTab']() !== 'overview'">
       @if (context['activeTab']() === 'overview') {
       @if (context['dashboard'](); as kpi) {
         @if (context['dashboardError']()) {
@@ -6,14 +6,14 @@
         } @else if (context['dashboardLoading']()) { <p class="refresh-status" role="status">Refreshing store data…</p> }
 
         <section class="kpi-grid" aria-label="Store performance totals">
-          <article class="kpi-card revenue-kpi"><span class="kpi-label">Revenue</span><strong class="kpi-value tabular-nums">{{ (context['analytics']()?.revenue?.current ?? kpi.totalRevenue) | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>@if (context['analytics'](); as data) { @if (data.revenue.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.revenue.changePercent < 0">{{ data.revenue.changePercent > 0 ? '+' : '' }}{{ data.revenue.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">No comparable baseline</span> } } @else { <span class="kpi-note">All-time captured</span> }</article>
-          <article class="kpi-card"><span class="kpi-label">Orders</span><strong class="kpi-value tabular-nums">{{ context['analytics']()?.orders?.current ?? kpi.totalOrders }}</strong>@if (context['analytics'](); as data) { @if (data.orders.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.orders.changePercent < 0">{{ data.orders.changePercent > 0 ? '+' : '' }}{{ data.orders.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">No comparable baseline</span> } } @else { <span class="kpi-note">{{ kpi.pendingOrders }} in progress</span> }</article>
-          <article class="kpi-card conversion-kpi"><span class="kpi-label">Conversion</span>@if (context['analytics'](); as data) { @if (data.conversionTrackingAvailable && data.conversionRatePercent !== null) { <strong class="kpi-value">{{ data.conversionRatePercent }}%</strong><span class="kpi-note">For selected period</span> } @else { <strong class="kpi-unavailable">Not tracked</strong><span class="kpi-note">Conversion tracking isn’t available for this store.</span> } } @else { <strong class="kpi-unavailable">Not tracked</strong><span class="kpi-note">Conversion tracking isn’t available for this store.</span> }</article>
-          <article class="kpi-card"><span class="kpi-label">{{ context['analytics']() ? 'Active customers' : 'User accounts' }}</span><strong class="kpi-value tabular-nums">{{ context['analytics']()?.activeCustomers?.current ?? kpi.totalUsers }}</strong>@if (context['analytics'](); as data) { @if (data.activeCustomers.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.activeCustomers.changePercent < 0">{{ data.activeCustomers.changePercent > 0 ? '+' : '' }}{{ data.activeCustomers.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">No comparable baseline</span> } } @else { <span class="kpi-note">All user accounts</span> }</article>
+          <article class="kpi-card revenue-kpi"><span class="kpi-label">Revenue</span><strong class="kpi-value tabular-nums">{{ (context['analytics']()?.revenue?.current ?? kpi.totalRevenue) | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>@if (context['analytics'](); as data) { @if (data.revenue.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.revenue.changePercent < 0">{{ data.revenue.changePercent > 0 ? '+' : '' }}{{ data.revenue.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">&mdash;</span> } } @else { <span class="kpi-note">&mdash;</span> }</article>
+          <article class="kpi-card"><span class="kpi-label">Orders</span><strong class="kpi-value tabular-nums">{{ context['analytics']()?.orders?.current ?? kpi.totalOrders }}</strong>@if (context['analytics'](); as data) { @if (data.orders.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.orders.changePercent < 0">{{ data.orders.changePercent > 0 ? '+' : '' }}{{ data.orders.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">&mdash;</span> } } @else { <span class="kpi-note">&mdash;</span> }</article>
+          <article class="kpi-card conversion-kpi"><span class="kpi-label">Conversion</span>@if (context['analytics'](); as data) { @if (data.conversionTrackingAvailable && data.conversionRatePercent !== null) { <strong class="kpi-value">{{ data.conversionRatePercent }}%</strong> } @else { <strong class="kpi-unavailable">&mdash;</strong><span class="kpi-note">&mdash;</span> } } @else { <strong class="kpi-unavailable">&mdash;</strong><span class="kpi-note">&mdash;</span> }</article>
+          <article class="kpi-card"><span class="kpi-label">{{ context['analytics']() ? 'Active customers' : 'User accounts' }}</span><strong class="kpi-value tabular-nums">{{ context['analytics']()?.activeCustomers?.current ?? kpi.totalUsers }}</strong>@if (context['analytics'](); as data) { @if (data.activeCustomers.changePercent !== null) { <span class="kpi-trend" [class.trend-down]="data.activeCustomers.changePercent < 0">{{ data.activeCustomers.changePercent > 0 ? '+' : '' }}{{ data.activeCustomers.changePercent }}% vs previous period</span> } @else { <span class="kpi-note">&mdash;</span> } } @else { <span class="kpi-note">&mdash;</span> }</article>
         </section>
 
         <section class="attention-panel" aria-labelledby="attention-title">
-          <div class="attention-heading"><div><h2 id="attention-title">Needs attention</h2><p>Review items from current store data.</p></div><span class="attention-source">Store-wide</span></div>
+          <div class="attention-heading"><h2 id="attention-title">Needs attention</h2></div>
           @if (kpi.lowStockProducts > 0 || kpi.pendingOrders > 0) {
             <div class="attention-items">
               @if (kpi.lowStockProducts > 0) {
@@ -28,11 +28,11 @@
               }
             </div>
           } @else {
-            <p class="attention-clear">No low-stock products or pending orders are reported. Returns and support queues can be reviewed below; this overview does not have aggregate counts for those queues.</p>
+            <p class="attention-clear">&mdash;</p>
           }
           <div class="attention-items">
-            <button type="button" class="attention-item" (click)="context['openReturnsTab']()"><span class="attention-indicator attention-info" aria-hidden="true"></span><span class="attention-copy"><strong>Returns queue</strong><small>Review the current return and refund workload.</small></span><span class="attention-link">Open returns</span></button>
-            <button type="button" class="attention-item" (click)="context['openTicketsTab']()"><span class="attention-indicator attention-info" aria-hidden="true"></span><span class="attention-copy"><strong>Support queue</strong><small>Review customer conversations and requests.</small></span><span class="attention-link">Open tickets</span></button>
+            <button type="button" class="attention-item" (click)="context['openReturnsTab']()"><span class="attention-indicator attention-info" aria-hidden="true"></span><span class="attention-copy"><strong>Returns queue</strong></span><span class="attention-link">Open returns</span></button>
+            <button type="button" class="attention-item" (click)="context['openTicketsTab']()"><span class="attention-indicator attention-info" aria-hidden="true"></span><span class="attention-copy"><strong>Support queue</strong></span><span class="attention-link">Open tickets</span></button>
           </div>
         </section>
 
@@ -41,7 +41,7 @@
           <select id="admin-analytics-range" [ngModel]="context['analyticsRange']()" (ngModelChange)="context['setAnalyticsRange']($event)">
             <option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="12m">Last 12 months</option>
           </select>
-          @if (context['analytics'](); as data) { <span class="period-note">From {{ data.periodStart | date: 'mediumDate' }} through exclusive end {{ data.periodEndExclusive | date: 'mediumDate' }} ({{ data.timezone }})</span> }
+          @if (context['analytics'](); as data) { <span class="period-note">{{ data.periodStart | date: 'mediumDate' }}&ndash;{{ context['inclusivePeriodEnd'](data.periodEndExclusive) | date: 'mediumDate' }}</span> }
         </div>
 
         <section class="dashboard-grid" aria-label="Store analytics and operations">
@@ -57,7 +57,7 @@
                   }
                 </div>
                 <table class="sr-only"><caption>Captured revenue by period</caption><thead><tr><th>Period</th><th>Captured revenue</th><th>Orders</th></tr></thead><tbody>@for (point of data.series; track point.bucketStart) { <tr><td>{{ point.label }}</td><td>{{ point.capturedRevenue | currency: 'INR' }}</td><td>{{ point.orders }}</td></tr> }</tbody></table>
-              } @else { <p class="panel-empty">No revenue activity for this period.</p> }
+              } @else { <p class="panel-empty">&mdash;</p> }
             </article>
 
             <article class="workspace-card card order-status-panel span-4" aria-labelledby="order-status-title">
@@ -66,12 +66,12 @@
                 <ul class="status-list">@for (status of data.orderStatuses; track status.status) {
                   <li><span>{{ status.status }}</span><strong>{{ status.count }}</strong></li>
                 }</ul>
-              } @else { <p class="panel-empty">No orders in this period.</p> }
+              } @else { <p class="panel-empty">&mdash;</p> }
             </article>
 
             <article class="workspace-card card inventory-watch span-4" aria-labelledby="inventory-watch-title">
               <div class="section-heading"><div><h2 id="inventory-watch-title">Stock watch <span class="count-pill">{{ kpi.lowStockProducts }}</span></h2></div><button type="button" class="text-action" (click)="context['openSection']('products')">Manage</button></div>
-              @if (kpi.lowStockProductList.length === 0) { <p class="panel-empty">All active products are above the low-stock threshold.</p> } @else {
+              @if (kpi.lowStockProductList.length === 0) { <p class="panel-empty">&mdash;</p> } @else {
                 <div class="table-wrap" role="region" aria-label="Low-stock products table. Scroll to view all columns." tabindex="0"><table class="data-table inventory-table"><thead><tr><th scope="col">SKU</th><th scope="col">Product</th><th scope="col">Available</th><th scope="col">Status</th></tr></thead><tbody>@for (product of kpi.lowStockProductList; track product.id) {
                   <tr><td class="tabular-nums">{{ product.sku }}</td><td><strong>{{ product.title }}</strong></td><td class="tabular-nums">{{ product.availableStockQuantity }}</td><td><span class="badge" [class.badge-warning]="product.availableStockQuantity > 0" [class.badge-error]="product.availableStockQuantity === 0">{{ product.availableStockQuantity === 0 ? 'Out of stock' : product.availableStockQuantity <= 2 ? 'Critical' : 'Low' }}</span></td></tr>
                 }</tbody></table></div>
@@ -82,7 +82,7 @@
             <article class="workspace-card card conversion-panel span-4" aria-labelledby="conversion-title">
               <div class="section-heading"><div><h2 id="conversion-title">Conversion rate</h2></div></div>
               @if (data.conversionTrackingAvailable && data.conversionRatePercent !== null) { <strong class="conversion-value">{{ data.conversionRatePercent }}%</strong> }
-          @else { <strong class="conversion-unavailable">Not tracked</strong><p class="panel-empty">Conversion tracking isn’t available for this store.</p> }
+          @else { <strong class="conversion-unavailable">&mdash;</strong><p class="panel-empty">&mdash;</p> }
             </article>
 
             <article class="workspace-card card top-products-panel span-4" aria-labelledby="top-products-title">
@@ -91,7 +91,7 @@
                 <div class="table-wrap" role="region" aria-label="Top products table. Scroll to view all columns." tabindex="0"><table class="data-table top-products-table"><thead><tr><th scope="col">Product</th><th scope="col">Units sold</th><th scope="col">Revenue</th></tr></thead><tbody>@for (product of data.topProducts.slice(0, 5); track product.productId) {
                   <tr><td><strong>{{ product.title }}</strong><small class="payment-summary">{{ product.sku }} · {{ product.categoryName || 'Uncategorized' }}</small></td><td class="tabular-nums">{{ product.unitsSold }}</td><td class="tabular-nums">{{ product.revenue | currency: 'INR' : 'symbol' : '1.0-0' }}</td></tr>
                 }</tbody></table></div>
-              } @else { <p class="panel-empty">No product sales are recorded for this period.</p> }
+              } @else { <p class="panel-empty">&mdash;</p> }
             </article>
           } @else if (context['analyticsLoading']()) {
             <article class="workspace-card card analytics-empty span-8" role="status"><h2>Loading analytics</h2><p>Period metrics are being retrieved.</p></article>
@@ -109,14 +109,13 @@
                   <tr>
                     <td><strong>{{ ord.orderNumber }}</strong><small class="payment-summary">{{ ord.customerName || 'Customer name unavailable' }}</small></td>
                     <td><div class="order-item-preview">@if (ord.primaryItemImageUrl) { <img [src]="ord.primaryItemImageUrl" [alt]="ord.primaryItemTitle || 'Ordered product'" loading="lazy" /> } @else { <span class="order-image-fallback" aria-hidden="true">Item</span> }<span><strong>{{ ord.primaryItemTitle || 'Order items' }}</strong><small class="payment-summary">{{ ord.itemCount }} items</small></span></div></td>
-                    <td>{{ ord.createdAt | date: 'mediumDate' }}</td><td>{{ ord.paymentMethod || '—' }}<small class="payment-summary">{{ ord.paymentStatus || 'Status unavailable' }}</small></td>
+                    <td>{{ ord.createdAt | date: 'mediumDate' }}</td><td>{{ ord.paymentMethod || '—' }}<small class="payment-summary">{{ ord.paymentStatus || '&mdash;' }}</small></td>
                     <td><span class="badge badge-info">{{ ord.status }}</span></td><td class="tabular-nums">{{ ord.grandTotal | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
                     <td><button type="button" class="text-action" [attr.aria-label]="'Manage order ' + ord.orderNumber" (click)="context['openSection']('orders')">Manage</button></td>
                   </tr>
                 }
                 @empty { <tr><td colspan="7" class="panel-empty">No orders yet.</td></tr> }
               </tbody></table></div>
-              @if (context['orders']().length > 0) { <p class="data-window-note">Latest 5 from the first 50 recent orders.</p> }
             }
           </article>
         </section>      } @else if (context['dashboardError']()) {

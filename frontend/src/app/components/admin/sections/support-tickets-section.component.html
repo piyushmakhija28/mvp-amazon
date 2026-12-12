@@ -1,7 +1,6 @@
-<section id="admin-panel-tickets" role="tabpanel" aria-labelledby="admin-tab-tickets" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'tickets'">
+<section id="admin-panel-tickets" class="ticket-workspace" [hidden]="context['activeTab']() !== 'tickets'">
       @if (context['activeTab']() === 'tickets') {
         <div class="panel-header">
-          <div><h2>Support tickets</h2></div>
           <div class="workspace-header-actions">
             <label class="inline-filter">Status:
               <select [ngModel]="context['ticketStatusFilter']" (ngModelChange)="context['updateTicketStatusFilter']($event)">
@@ -34,7 +33,7 @@
               } @else if (context['adminTicketsError']()) {
                 <tr><td colspan="6"><div class="refresh-alert" role="alert"><span>{{ context['adminTicketsError']() }}</span><button type="button" class="btn btn-secondary" (click)="context['loadAdminTickets']()">Retry</button></div></td></tr>
               } @else if (context['adminTickets']().length === 0) {
-                <tr><td colspan="6">No support tickets match the active filters.</td></tr>
+                <tr><td colspan="6">&mdash;</td></tr>
               } @else { @for (tkt of context['adminTickets'](); track tkt.id) {
                 <tr>
                   <td class="tabular-nums"><strong>{{ tkt.ticketNumber }}</strong></td>

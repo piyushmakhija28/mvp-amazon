@@ -56,6 +56,16 @@ for (const viewport of viewports) {
     await seedScreenshotUser(page, 'admin');
     await page.goto('/admin');
     await capture(page, `${viewport.label}-admin-overview`);
+    if (viewport.width <= 820) {
+      await page.getByRole('button', { name: 'Open admin navigation' }).click();
+      await expect(page.getByRole('navigation', { name: 'Admin sections' })).toBeVisible();
+      await page.getByRole('link', { name: 'Support tickets' }).click();
+      await expect(page).toHaveURL(/\/admin\/support-tickets$/);
+    } else {
+      await page.getByRole('button', { name: 'Toggle sidebar width' }).click();
+      await expect(page.locator('.admin-shell')).toHaveClass(/is-collapsed/);
+      await page.getByRole('button', { name: 'Toggle sidebar width' }).click();
+    }
     for (const [name, route] of [
       ['products', '/admin/products'],
       ['inventory-ledger', '/admin/inventory-ledger'],

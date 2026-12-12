@@ -1,6 +1,8 @@
 @use './app/components/user/home/home.global.scss';
 @use './app/components/user/navbar/navbar.component.scss';
 @use './app/components/user/product-detail/product-detail.global.scss';
+@use './app/components/admin/dashboard/admin-page.global.scss';
+@use './app/components/admin/shell/admin-shell.component.scss';
 
 :root {
   color-scheme: light;

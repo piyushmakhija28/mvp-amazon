@@ -1,4 +1,4 @@
-<section id="admin-panel-orders" role="tabpanel" aria-labelledby="admin-tab-orders" tabindex="0" class="card manager-panel" [hidden]="context['activeTab']() !== 'orders'">
+<section id="admin-panel-orders" class="card manager-panel" [hidden]="context['activeTab']() !== 'orders'">
       @if (context['activeTab']() === 'orders') {
       <div class="toolbar">
         <div><h2>Manage orders <span class="count-pill">{{ context['orderTotalElements']() }}</span></h2></div>
