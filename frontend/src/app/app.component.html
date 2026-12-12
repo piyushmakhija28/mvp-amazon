@@ -1,5 +1,5 @@
 <div class="app-shell">
-  <app-navbar />
+  @if (!isAdminRoute()) { <app-navbar /> }
   <main id="main-content" class="app-main" tabindex="-1">
     <router-outlet />
   </main>

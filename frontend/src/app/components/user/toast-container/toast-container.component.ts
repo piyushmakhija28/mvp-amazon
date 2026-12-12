@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ToastService } from '../../../services/shared/toast.service';
+import { IconComponent } from '../../shared/icon/icon.component';
 
 /**
  * Renders transient global toast notifications at the bottom-right corner of the viewport.
@@ -7,6 +8,7 @@ import { ToastService } from '../../../services/shared/toast.service';
 @Component({
   selector: 'app-toast-container',
   standalone: true,
+  imports: [IconComponent],
   templateUrl: './toast-container.component.html',
   styleUrl: './toast-container.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
