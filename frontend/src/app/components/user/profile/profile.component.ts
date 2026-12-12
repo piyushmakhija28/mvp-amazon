@@ -939,7 +939,7 @@ import { ToastService } from '../../../services/shared/toast.service';
         border-radius: var(--radius-sm);
       }
       .profile-page {
-        max-width: 1180px;
+        max-width: 1280px;
         grid-template-columns: 200px minmax(0, 1fr);
         align-items: start;
         gap: var(--space-6);

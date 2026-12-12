@@ -188,7 +188,7 @@ button, input, select, textarea { font: inherit; }
 }
 .skip-link:focus { top: var(--space-2); left: var(--space-2); }
 
-.container-app { width: 100%; max-width: 1500px; margin: 0 auto; padding: 0 var(--space-4); }
+.container-app { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 24px; }
 .tabular-nums { font-variant-numeric: tabular-nums; }
 
 .card {

@@ -18,6 +18,7 @@ const screenshotDir = path.resolve(
 );
 const viewports = [
   { width: 1440, height: 900, label: 'desktop' },
+  { width: 1920, height: 1080, label: 'wide' },
   { width: 390, height: 844, label: 'mobile' },
 ] as const;
 
