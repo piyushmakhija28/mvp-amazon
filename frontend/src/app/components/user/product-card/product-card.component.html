@@ -36,11 +36,15 @@
       {{ product().title }}
     </a>
 
+    <div class="rating-row" aria-label="Product rating">
     @if (product().reviewCount > 0) {
       <app-star-rating
         [rating]="product().averageRating"
         [reviewCount]="product().reviewCount" />
+    } @else {
+      <span class="new-rating">New</span>
     }
+    </div>
 
     <div class="price-row tabular-nums">
       <span class="current-price">{{ product().price | currency:'INR':'symbol':'1.0-2' }}</span>
@@ -53,11 +57,13 @@
       }
     </div>
 
-    @if (!hasAvailableStock()) {
-      <span class="stock-note badge badge-error">Out of stock</span>
-    } @else if (!hasComfortableStock()) {
-      <span class="stock-note badge badge-warning">Only {{ product().availableStockQuantity }} left</span>
-    }
+    <div class="stock-note-row">
+      @if (!hasAvailableStock()) {
+        <span class="stock-note badge badge-error">Out of stock</span>
+      } @else if (!hasComfortableStock()) {
+        <span class="stock-note badge badge-warning">Only {{ product().availableStockQuantity }} left</span>
+      }
+    </div>
 
     <button
       type="button"
