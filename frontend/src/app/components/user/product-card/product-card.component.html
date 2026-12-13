@@ -1,4 +1,4 @@
-<article class="product-card">
+<article class="product-card" [class.is-out-of-stock]="!hasAvailableStock()">
   <div class="card-media">
     <a
       class="media-link"
@@ -58,22 +58,24 @@
     </div>
 
     <div class="stock-note-row">
-      @if (!hasAvailableStock()) {
-        <span class="stock-note badge badge-error">Out of stock</span>
-      } @else if (!hasComfortableStock()) {
+      @if (hasAvailableStock() && !hasComfortableStock()) {
         <span class="stock-note badge badge-warning">Only {{ product().availableStockQuantity }} left</span>
       }
     </div>
 
+    @if (hasAvailableStock()) {
     <button
       type="button"
       class="btn btn-primary add-cart-btn"
-      [disabled]="!hasAvailableStock() || addingToCart()"
+      [disabled]="addingToCart()"
       [attr.aria-busy]="addingToCart()"
       [attr.aria-label]="'Add ' + product().title + ' to bag'"
       (click)="onAddToCart()">
       @if (addingToCart()) { <span class="button-spinner" aria-hidden="true"></span> }
       Add to bag
     </button>
+    } @else {
+      <button type="button" class="btn btn-secondary add-cart-btn unavailable-action" disabled aria-disabled="true">Out of stock</button>
+    }
   </div>
 </article>

@@ -111,6 +111,8 @@
   max-height: 720px;
   object-fit: contain;
 }
+.is-out-of-stock img { opacity: 0.55; }
+.unavailable-action:disabled { opacity: 1; background: var(--color-sunken); color: var(--color-ink); }
 
 .product-gallery:not(.has-thumbnails) {
   grid-template-columns: minmax(0, 1fr);

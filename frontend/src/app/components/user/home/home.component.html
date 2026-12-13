@@ -115,19 +115,6 @@
 
         <fieldset class="filter-group">
           <legend>Price</legend>
-          <label class="price-range-label" for="price-cap-slider">
-            <span>Maximum price</span>
-            <strong>{{ priceSliderSelection >= priceSliderMax ? 'Any price' : (priceSliderSelection | currency:'INR':'symbol':'1.0-0') }}</strong>
-          </label>
-          <input
-            id="price-cap-slider"
-            class="price-range-slider"
-            type="range"
-            [min]="priceSliderMin"
-            [max]="priceSliderMax"
-            [step]="priceSliderStep"
-            [(ngModel)]="priceSliderSelection"
-            (change)="setPriceCeiling(priceSliderSelection)" />
           @for (range of priceRangePresets; track range.label) {
             <button
               type="button"

@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,11 +17,7 @@ import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { ProductCardComponent } from '../product-card/product-card.component';
 import { IconComponent } from '../../shared/icon/icon.component';
-import {
-  PRODUCT_PRICE_FILTER_MAX,
-  PRODUCT_PRICE_FILTER_PRESETS,
-  PRODUCT_PRICE_FILTER_STEP
-} from '../../../config/store-policy';
+import { PRODUCT_PRICE_FILTER_PRESETS } from '../../../config/store-policy';
 
 /**
  * Storefront catalog with category navigation, filters, sorting, and pagination.
@@ -30,7 +25,7 @@ import {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [FormsModule, ProductCardComponent, CurrencyPipe, IconComponent],
+  imports: [FormsModule, ProductCardComponent, IconComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -53,9 +48,6 @@ export class HomeComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly mobileFiltersOpen = signal(false);
   protected readonly skeletonCards: readonly number[] = [1, 2, 3, 4, 5, 6];
-  protected readonly priceSliderMin = 0;
-  protected readonly priceSliderMax = PRODUCT_PRICE_FILTER_MAX;
-  protected readonly priceSliderStep = PRODUCT_PRICE_FILTER_STEP;
   protected readonly priceRangePresets = PRODUCT_PRICE_FILTER_PRESETS;
   protected readonly ratingFilterOptions = [4, 3] as const;
   protected readonly discountFilterOptions = [10, 25, 50] as const;
@@ -67,7 +59,6 @@ export class HomeComponent implements OnInit {
   protected minRating?: number;
   protected minDiscountPercent?: number;
   protected inStockOnly = false;
-  protected priceSliderSelection = PRODUCT_PRICE_FILTER_MAX;
   protected sortBy: ProductSortBy = 'relevance';
   protected currentPage = 0;
   protected readonly addingToCartIds = signal<ReadonlySet<number>>(new Set());
@@ -95,7 +86,6 @@ export class HomeComponent implements OnInit {
         this.minDiscountPercent = undefined;
         this.inStockOnly = false;
         this.sortBy = 'relevance';
-        this.priceSliderSelection = PRODUCT_PRICE_FILTER_MAX;
       }
       this.searchQuery = nextQuery;
       this.selectedCategoryId = nextCategoryId;
@@ -179,15 +169,6 @@ export class HomeComponent implements OnInit {
     return 'Price range';
   }
 
-  protected setPriceCeiling(value: number): void {
-    if (!Number.isFinite(value) || value < this.priceSliderMin || value > PRODUCT_PRICE_FILTER_MAX) return;
-    this.priceSliderSelection = value;
-    this.minPrice = undefined;
-    this.maxPrice = value >= PRODUCT_PRICE_FILTER_MAX ? undefined : value;
-    this.currentPage = 0;
-    this.loadProducts();
-  }
-
   protected setAvailability(available: boolean): void {
     this.inStockOnly = available;
     this.currentPage = 0;
@@ -232,7 +213,6 @@ export class HomeComponent implements OnInit {
   protected setPriceRange(min?: number, max?: number): void {
     this.minPrice = min;
     this.maxPrice = max;
-    this.priceSliderSelection = max ?? PRODUCT_PRICE_FILTER_MAX;
     this.currentPage = 0;
     this.loadProducts();
   }
@@ -265,7 +245,6 @@ export class HomeComponent implements OnInit {
     this.minRating = undefined;
     this.minDiscountPercent = undefined;
     this.inStockOnly = false;
-    this.priceSliderSelection = PRODUCT_PRICE_FILTER_MAX;
     this.sortBy = 'relevance';
     this.currentPage = 0;
     const hasRouteFilters = this.route.snapshot.queryParamMap.keys.length > 0;

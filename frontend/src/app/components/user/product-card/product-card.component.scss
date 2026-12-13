@@ -17,6 +17,8 @@
   border-radius: var(--radius-card);
   background: var(--color-sunken);
 }
+.is-out-of-stock .card-media img { opacity: 0.55; }
+.unavailable-action:disabled { opacity: 1; background: var(--color-sunken); color: var(--color-ink); }
 
 .media-link {
   display: grid;

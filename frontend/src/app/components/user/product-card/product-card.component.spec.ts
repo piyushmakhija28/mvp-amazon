@@ -33,9 +33,9 @@ describe('ProductCardComponent inventory availability', () => {
     fixture.detectChanges();
 
     const card = fixture.nativeElement as HTMLElement;
-    expect(card.querySelector('.badge-error')?.textContent?.trim()).toBe('Out of stock');
     expect((card.querySelector('.add-cart-btn') as HTMLButtonElement).disabled).toBeTrue();
-    expect(card.querySelector('.add-cart-btn')?.textContent?.trim()).toBe('Add to bag');
+    expect(card.querySelector('.add-cart-btn')?.textContent?.trim()).toBe('Out of stock');
+    expect(card.querySelector('.add-cart-btn')?.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('shows the remaining sellable units rather than physical stock', () => {

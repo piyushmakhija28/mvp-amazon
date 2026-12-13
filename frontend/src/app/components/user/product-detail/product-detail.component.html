@@ -32,7 +32,8 @@
 
     <section class="product-layout" aria-label="Product details">
       <div class="gallery-column">
-        <div class="product-gallery" [class.has-thumbnails]="galleryImages().length > 1">
+        <div class="product-gallery" [class.has-thumbnails]="galleryImages().length > 1"
+          [class.is-out-of-stock]="!hasAvailableStock(prod)">
           @if (galleryImages().length > 1) {
             <div class="thumbnail-rail" aria-label="Product images">
               @for (image of galleryImages(); track image; let imageIndex = $index) {
@@ -352,16 +353,17 @@
           }
         </div>
 
+        @if (hasAvailableStock(prod)) {
         <div class="stock-status" aria-live="polite">
           @if (hasComfortableStock(prod)) {
             <span class="badge badge-success">In stock</span>
           } @else if (hasAvailableStock(prod)) {
             <span class="badge badge-warning">Only {{ prod.availableStockQuantity }} left</span>
-          } @else {
-            <span class="badge badge-error">Out of stock</span>
           }
         </div>
+        }
 
+        @if (hasAvailableStock(prod)) {
         <div class="quantity-control">
           <label for="product-quantity">Quantity</label>
           <div class="quantity-stepper">
@@ -408,6 +410,9 @@
           (click)="addToCart(true)">
           Buy now
         </button>
+        } @else {
+          <button type="button" class="btn btn-secondary purchase-action unavailable-action" disabled aria-disabled="true">Out of stock</button>
+        }
         <button
           type="button"
           class="btn btn-ghost wishlist-action"
