@@ -1,6 +1,8 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { PageMetadata, ProductDto, ReviewDto } from '../../../dto/shared';
 import type { ReviewCreateForm, ReviewUpdateForm } from '../../../forms/shared/review.form';
@@ -27,6 +29,8 @@ import { SkeletonComponent } from '../../shared/ui-primitives.component';
 })
 export class ProductDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly title = inject(Title);
   private readonly router = inject(Router);
   private readonly productService = inject(ProductService);
   private readonly cartService = inject(CartService);
@@ -326,10 +330,11 @@ export class ProductDetailComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set(null);
     this.product.set(null);
-    this.productService.getProductById(id).subscribe({
+    this.productService.getProductById(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (prod) => {
         if (requestId !== this.productRequestId) return;
         this.product.set(prod);
+        this.title.setTitle(`${prod.title} · Marketlane`);
         this.failedImageUrls.set(new Set());
         this.activeImage.set(prod.imageUrl ?? prod.galleryUrls?.[0] ?? '');
         this.loading.set(false);

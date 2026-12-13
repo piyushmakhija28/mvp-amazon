@@ -6,7 +6,7 @@
 - [x] P03 Auth — build passed (style warnings), UI lint passed (118 files), 58 unit tests passed, fixture e2e passed (10). Live test selectors only updated for intended labels. Opened after/desktop-auth.png and mobile-auth.png, plus desktop-checkout.png and mobile-checkout.png. Weakest: large gap before mobile footer; demo controls occupy prominent space when enabled.
 - [x] P04 Catalog and stock states â€” build passed (existing style warnings), ui:lint passed, unit tests 56 passed, fixture e2e 9 passed. Opened after/desktop-home.png, mobile-home.png, pass4-desktop-out-of-stock.png and pass4-mobile-out-of-stock.png. Weakest: mobile catalog stock state falls below first viewport; synthetic PDP image is visually plain.
 - [x] P05 Admin overview polish — build passed with style warnings; UI lint passed (118 files); unit tests passed (58); fixture e2e passed (10). Opened after/{desktop,mobile}-admin-{overview,products,product-drawer,orders,categories,inventory-ledger,coupons,returns,reviews,support-tickets,customers}.png. Weakest: third mobile KPI leaves unused space; recent orders begins below the desktop viewport.
-- [ ] P06 Titles and meta
+- [x] P06 Titles and meta — build passed (style warnings), UI lint passed (119 files), unit tests passed (59), fixture e2e passed (11), including title navigation. Opened after/{desktop,mobile}-{home,product-detail,auth,cart,checkout,orders,account}.png and admin overview captures. Weakest: checkout summary remains hidden before review (P02); orders tracking presentation remains dense (P07).
 - [ ] P07 Order deep link and timeline
 - [ ] P08 Admin product form
 - [ ] P09 Style architecture, done honestly
