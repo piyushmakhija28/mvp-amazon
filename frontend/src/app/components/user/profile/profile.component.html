@@ -515,6 +515,7 @@
                     <span class="badge badge-info">{{ item.eventType }}</span>
                     <p>{{ item.message }}</p>
                     <small>{{ item.createdAt | date: 'medium' }}</small>
+                    <a [routerLink]="['/orders', item.orderId]">View order</a>
                   </div>
                 </article>
               }

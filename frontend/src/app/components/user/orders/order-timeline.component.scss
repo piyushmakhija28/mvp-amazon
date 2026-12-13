@@ -1,0 +1,8 @@
+ol { list-style: none; margin: 0; padding: 0; }
+li { display: flex; gap: 12px; padding: 10px 0; }
+.marker { width: 14px; height: 14px; margin-top: 4px; border: 2px solid #52635f; border-radius: 50%; }
+.complete .marker { border-color: #0e6b5c; background: #0e6b5c; }
+time, .pending { display: block; margin-top: 4px; }
+.tracking { margin: 16px 0 24px; }
+.tracking p { margin: 4px 0; }
+.tracking a { display: inline-flex; align-items: center; min-height: 44px; }

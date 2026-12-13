@@ -133,7 +133,7 @@ export class ApiClientService {
     if (err instanceof HttpErrorResponse) {
       const body = err.error as Partial<ApiResponseDto<unknown>> | null;
       const message = body?.message ?? err.message ?? 'Network error occurred';
-      return throwError(() => new Error(message));
+      return throwError(() => Object.assign(new Error(message), { status: err.status }));
     }
     if (err instanceof Error) {
       return throwError(() => err);

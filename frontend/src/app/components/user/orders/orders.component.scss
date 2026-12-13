@@ -269,23 +269,6 @@
   color: var(--brand-ink);
   font-size: var(--text-md);
 }
-.timeline-events {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.timeline-event {
-  padding: var(--space-3);
-  border-left: 2px solid var(--brand-accent);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-subtle);
-}
-.timeline-event p {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-secondary);
-}
 .timeline-event-heading {
   display: flex;
   align-items: baseline;

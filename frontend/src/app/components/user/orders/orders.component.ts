@@ -1,13 +1,14 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/icon/icon.component';
 import type { OrderDto, OrderStatus, OrderSummaryDto, ReturnRequestDto, ReturnType } from '../../../dto/shared';
 import type { PageMetadata } from '../../../dto/shared/page.dto';
 import { ToastService } from '../../../services/shared/toast.service';
 import { InvoiceService } from '../../../services/user/invoice.service';
 import { OrderService } from '../../../services/user/order.service';
+import { OrderTimelineComponent } from './order-timeline.component';
 
 /**
  * Customer order history, persisted status timeline, cancellation, and GST PDF invoice download view.
@@ -15,7 +16,7 @@ import { OrderService } from '../../../services/user/order.service';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe, FormsModule, IconComponent],
+  imports: [RouterLink, CurrencyPipe, DatePipe, FormsModule, IconComponent, OrderTimelineComponent],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -25,6 +26,7 @@ export class OrdersComponent implements OnInit {
   private readonly invoiceService = inject(InvoiceService);
   private readonly toastService = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly orders = signal<readonly OrderSummaryDto[]>([]);
   protected readonly selectedOrder = signal<OrderDto | null>(null);
@@ -33,6 +35,7 @@ export class OrdersComponent implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly detailLoading = signal<boolean>(false);
   protected readonly detailError = signal<string | null>(null);
+  protected readonly orderNotFound = signal(false);
   protected readonly actionError = signal<string | null>(null);
   protected readonly cancelingOrderId = signal<number | null>(null);
   protected readonly downloadingPdf = signal<boolean>(false);
@@ -49,6 +52,19 @@ export class OrdersComponent implements OnInit {
    * Loads the user's orders and optionally opens a highlighted order from checkout.
    */
   ngOnInit(): void {
+    this.route.paramMap.subscribe((params) => {
+      const value = params.get('orderId');
+      if (value === null) {
+        this.orderNotFound.set(false);
+        return;
+      }
+      const id = Number(value);
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id <= 0) {
+        this.orderNotFound.set(true);
+        return;
+      }
+      if (this.selectedOrderId() !== id) this.viewOrder(id);
+    });
     this.loadOrders();
     this.loadMyReturns();
     this.route.queryParamMap.subscribe((params) => {
@@ -65,20 +81,36 @@ export class OrdersComponent implements OnInit {
    * @param orderId - Order identifier
    */
   protected viewOrder(orderId: number): void {
+    this.orderNotFound.set(false);
     this.selectedOrderId.set(orderId);
     this.selectedOrder.set(null);
     this.detailError.set(null);
     this.detailLoading.set(true);
     this.orderService.getOrderById(orderId).subscribe({
       next: (order) => {
+        if (this.selectedOrderId() !== orderId) return;
         this.selectedOrder.set(order);
         this.detailLoading.set(false);
       },
-      error: (err: Error) => {
+      error: (err: Error & { status?: number }) => {
+        if (this.selectedOrderId() !== orderId) return;
         this.detailLoading.set(false);
+        if (err.status === 404) {
+          this.orderNotFound.set(true);
+          return;
+        }
         this.detailError.set(err.message || 'We could not load this order.');
       }
     });
+  }
+
+  protected selectOrder(orderId: number): void {
+    this.viewOrder(orderId);
+    void this.router.navigate(['/orders', orderId]);
+  }
+
+  protected selectedPaymentStatus(orderId: number): OrderSummaryDto['paymentStatus'] {
+    return this.orders().find((order) => order.id === orderId)?.paymentStatus;
   }
 
   protected retrySelectedOrder(): void {
@@ -164,7 +196,7 @@ export class OrdersComponent implements OnInit {
         this.pageInfo.set(page.pagination);
         this.page.set(page.pagination.page);
         this.loading.set(false);
-        if (this.selectedOrderId() === null && page.content.length > 0) {
+        if (this.selectedOrderId() === null && !this.orderNotFound() && page.content.length > 0) {
           this.viewOrder(page.content[0].id);
         }
       },

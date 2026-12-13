@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import type { OrderDto, OrderSummaryDto, PageDto } from '../../../dto/shared';
 import { InvoiceService } from '../../../services/user/invoice.service';
@@ -68,7 +68,7 @@ describe('OrdersComponent customer history states', () => {
       imports: [OrdersComponent],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({})), queryParamMap: of(convertToParamMap({})) } },
         { provide: OrderService, useValue: ordersApi },
         { provide: InvoiceService, useValue: invoiceApi },
         { provide: ToastService, useValue: toast }
@@ -98,6 +98,7 @@ describe('OrdersComponent customer history states', () => {
   });
 
   it('loads details for the selected order and pages through the history', () => {
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     ordersApi.listMyOrders.and.callFake((index = 0) => of(index === 0
       ? page([firstOrder], 0, 2)
       : page([secondOrder], 1, 2)));
@@ -121,6 +122,7 @@ describe('OrdersComponent customer history states', () => {
     (Array.from(root.querySelectorAll('.order-summary-card')).find((button) => button.textContent?.includes('ORD-2026-00032')) as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(ordersApi.getOrderById).toHaveBeenCalledWith(32);
+    expect(navigate).toHaveBeenCalledWith(['/orders', 32]);
     expect((fixture.nativeElement as HTMLElement).querySelector('#order-detail-title')?.textContent).toContain('ORD-2026-00032');
   });
 });
