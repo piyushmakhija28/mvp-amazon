@@ -1,0 +1,24 @@
+# Pass 4 ledger
+
+- [ ] P01 Safety net first
+- [ ] P02 Checkout fixes
+- [ ] P03 Auth
+- [ ] P04 Catalog and stock states
+- [ ] P05 Admin overview polish
+- [ ] P06 Titles and meta
+- [ ] P07 Order deep link and timeline
+- [ ] P08 Admin product form
+- [ ] P09 Style architecture, done honestly
+- [ ] P10 Stretch: admin facade seams
+- [ ] P11 Related products
+- [ ] P12 Admin orders CSV export
+
+## Baseline observations
+
+- Requested `docs/prompts/12-codex-pass4-autopilot.md` is absent; the task text supplied in the request was available.
+- `npm run build`: passed with existing component style budget warnings.
+- `npm run ui:lint`: passed (117 files).
+- `npm test -- --watch=false --browsers=ChromeHeadless`: passed (56 tests).
+- `npm run e2e`: interrupted after two failures while a usable test server was unavailable; no passing result.
+- Backend `mvn test -q`: started but completion not established.
+- Screenshots and requested fixture-driven P01 journeys: not completed.
