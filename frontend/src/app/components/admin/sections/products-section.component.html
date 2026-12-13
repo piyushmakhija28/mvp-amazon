@@ -74,6 +74,7 @@
             </button>
           </header>
           <form class="product-form" (ngSubmit)="workspace.saveProduct()">
+            <div class="product-form-body">
             <h3 class="sr-only">
               {{
                 workspace.editingProductId() !== null
@@ -195,9 +196,37 @@
                 id="p-img"
                 type="url"
                 [(ngModel)]="workspace.productForm.imageUrl"
+                (ngModelChange)="workspace.productImageError.set(null)"
                 name="imageUrl"
+                pattern="https://.+"
               />
             </div>
+
+            <fieldset class="gallery-fields">
+              <legend>Gallery images</legend>
+              @for (url of workspace.productGalleryUrls; track $index; let index = $index) {
+                <div class="gallery-entry">
+                  <div class="gallery-preview">
+                    @if (isHttpsImageUrl(url) && !failedPreviews().has(url)) {
+                      <img [src]="url" alt="" (error)="previewFailed(url)" />
+                    } @else {
+                      <span>No preview</span>
+                    }
+                  </div>
+                  <div class="form-field">
+                    <label [for]="'gallery-url-' + index">Gallery URL {{ index + 1 }}</label>
+                    <input [id]="'gallery-url-' + index" type="url" [name]="'galleryUrl' + index"
+                      [ngModel]="url"
+                      (ngModelChange)="workspace.productGalleryUrls[index] = $event; workspace.productImageError.set(null)"
+                      pattern="https://.+" required />
+                  </div>
+                  <button type="button" class="btn btn-secondary" [attr.aria-label]="'Remove gallery image ' + (index + 1)"
+                    (click)="workspace.removeProductGalleryUrl(index)">Remove</button>
+                </div>
+              }
+              <button type="button" class="btn btn-secondary" [disabled]="workspace.productGalleryUrls.length >= 8"
+                (click)="workspace.addProductGalleryUrl()">Add gallery image</button>
+            </fieldset>
 
             <div class="form-field">
               <label for="p-desc">Description</label>
@@ -210,7 +239,11 @@
               ></textarea>
             </div>
 
+            </div>
             <div class="form-actions">
+              @if (workspace.productImageError(); as imageError) {
+                <p class="gallery-error" role="alert">{{ imageError }}</p>
+              }
               <button type="submit" class="btn btn-primary">
                 Save Product
               </button>

@@ -35,6 +35,7 @@ import { AdminService } from '../../services/admin/admin.service';
 import { ProductService } from '../../services/shared/product.service';
 import { AuthService } from '../../services/user/auth.service';
 import { ToastService } from '../../services/shared/toast.service';
+import { productImageError } from './sections/product-image.utils';
 
 type AdminSection =
   | 'overview'
@@ -271,6 +272,17 @@ export class AdminWorkspaceService {
   }
 
   public productForm: ProductCreateForm = this.emptyProductForm();
+  public productGalleryUrls: string[] = [];
+  public readonly productImageError = signal<string | null>(null);
+
+  public addProductGalleryUrl(): void {
+    if (this.productGalleryUrls.length < 8) this.productGalleryUrls.push('');
+  }
+
+  public removeProductGalleryUrl(index: number): void {
+    this.productGalleryUrls.splice(index, 1);
+    this.productImageError.set(null);
+  }
 
   /**
    * Loads admin dashboard KPIs, categories, products, and platform orders.
@@ -764,6 +776,8 @@ export class AdminWorkspaceService {
   public openNewProductForm(): void {
     this.editingProductId.set(null);
     this.productForm = this.emptyProductForm();
+    this.productGalleryUrls = [];
+    this.productImageError.set(null);
     const firstCat = this.categories()[0];
     if (firstCat) {
       this.productForm = { ...this.productForm, categoryId: firstCat.id };
@@ -785,6 +799,8 @@ export class AdminWorkspaceService {
       return;
     }
     this.editingProductId.set(prod.id);
+    this.productGalleryUrls = [...(prod.galleryUrls ?? [])];
+    this.productImageError.set(null);
     this.productForm = {
       sku: prod.sku,
       title: prod.title,
@@ -806,6 +822,9 @@ export class AdminWorkspaceService {
    * Creates or updates a catalog product depending on the current form mode.
    */
   public saveProduct(): void {
+    const imageError = productImageError(this.productForm.imageUrl ?? '', this.productGalleryUrls);
+    this.productImageError.set(imageError);
+    if (imageError) return;
     const editId = this.editingProductId();
     if (editId !== null) {
       const updatePayload: ProductUpdateForm = {
@@ -819,6 +838,7 @@ export class AdminWorkspaceService {
         stockQuantity: Number(this.productForm.stockQuantity),
         categoryId: Number(this.productForm.categoryId),
         imageUrl: this.productForm.imageUrl || undefined,
+        galleryUrls: [...this.productGalleryUrls],
         isPrimeEligible: this.productForm.isPrimeEligible,
       };
       this.adminService.updateProduct(editId, updatePayload).subscribe({
@@ -835,6 +855,7 @@ export class AdminWorkspaceService {
 
     const createPayload: ProductCreateForm = {
       ...this.productForm,
+      galleryUrls: [...this.productGalleryUrls],
       price: Number(this.productForm.price),
       mrp: Number(this.productForm.mrp),
       gstRatePercent: Number(this.productForm.gstRatePercent),

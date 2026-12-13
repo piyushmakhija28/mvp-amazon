@@ -31,6 +31,7 @@ export interface ProductUpdateForm {
   readonly stockQuantity?: number;
   readonly categoryId?: number;
   readonly imageUrl?: string;
+  readonly galleryUrls?: readonly string[];
   readonly isPrimeEligible?: boolean;
   readonly active?: boolean;
 }
