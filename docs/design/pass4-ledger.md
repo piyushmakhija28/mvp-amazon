@@ -5,7 +5,7 @@
 - BLOCKED: P02 Checkout fixes â€” three failed verification attempts: two builds exceeded the 8 kB checkout style budget (263 bytes, then 2 bytes); third build passed at 7.97 kB, but ui:lint found three lines over 160 characters. Draft screenshots opened at 1440 and 390 showed duplicate edit controls and an overly wide Back to bag link. Draft reverted; checkout remains unchanged.
 - [x] P03 Auth — build passed (style warnings), UI lint passed (118 files), 58 unit tests passed, fixture e2e passed (10). Live test selectors only updated for intended labels. Opened after/desktop-auth.png and mobile-auth.png, plus desktop-checkout.png and mobile-checkout.png. Weakest: large gap before mobile footer; demo controls occupy prominent space when enabled.
 - [x] P04 Catalog and stock states â€” build passed (existing style warnings), ui:lint passed, unit tests 56 passed, fixture e2e 9 passed. Opened after/desktop-home.png, mobile-home.png, pass4-desktop-out-of-stock.png and pass4-mobile-out-of-stock.png. Weakest: mobile catalog stock state falls below first viewport; synthetic PDP image is visually plain.
-- [ ] P05 Admin overview polish
+- [x] P05 Admin overview polish — build passed with style warnings; UI lint passed (118 files); unit tests passed (58); fixture e2e passed (10). Opened after/{desktop,mobile}-admin-{overview,products,product-drawer,orders,categories,inventory-ledger,coupons,returns,reviews,support-tickets,customers}.png. Weakest: third mobile KPI leaves unused space; recent orders begins below the desktop viewport.
 - [ ] P06 Titles and meta
 - [ ] P07 Order deep link and timeline
 - [ ] P08 Admin product form
@@ -31,4 +31,3 @@
 - Baseline build passed with existing style-budget warnings; UI lint passed (117 files); headless unit tests passed (56); fixture e2e passed (9).
 - P03 prior block was superseded by the selector-only exception; it was retried and verified.
 
-- P05 is in progress, uncommitted: build passed with existing warnings, UI lint passed, 57 unit tests passed, and fixture e2e passed (9). Opened desktop-admin-overview.png and mobile-admin-overview.png. Remaining review: chart tooltip readability and touch targets, plus screenshots of all affected admin routes.

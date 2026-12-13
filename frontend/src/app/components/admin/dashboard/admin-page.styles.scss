@@ -235,6 +235,8 @@
   background: #852222;
 }
 .admin-page .text-action {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   border: 0;
   background: transparent;
@@ -648,6 +650,20 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.admin-page .chart-layout {
+  display: flex;
+  gap: 8px;
+}
+.admin-page .chart-axis {
+  display: flex;
+  flex: 0 0 64px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 0 16px;
+  color: var(--admin-muted);
+  font-size: 11px;
+  text-align: right;
+}
 .admin-page .revenue-chart {
   display: block;
   width: 100%;
@@ -661,11 +677,23 @@
   fill: var(--color-accent);
   rx: 5px;
 }
-.admin-page .chart-bar:hover {
+.admin-page .chart-bar:hover,
+.admin-page .chart-bar:focus-visible {
   fill: var(--color-accent-hover);
+  outline: 2px solid var(--color-accent-hover);
+}
+.admin-page .chart-tooltip {
+  min-height: 20px;
+  color: var(--admin-ink);
+  font-size: 14px;
+  text-align: right;
+}
+.admin-page .sku-cell {
+  white-space: nowrap;
 }
 .admin-page .chart-labels {
   display: grid;
+  margin-left: 72px;
   gap: 4px;
   color: var(--admin-muted);
   font-size: 11px;

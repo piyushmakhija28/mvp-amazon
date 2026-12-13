@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AdminWorkspaceService } from '../admin-workspace.service';
 import { AdminMobileTableLabelsDirective } from '../mobile-table-labels.directive';
 import { BadgeComponent } from '../../shared/ui-primitives.component';
@@ -14,4 +14,9 @@ import { StatusLabelPipe } from '../../shared/status-label.pipe';
 })
 export class AdminOverviewSectionComponent {
   protected readonly workspace = inject(AdminWorkspaceService);
+  protected readonly chartTooltip = signal('');
+
+  protected revenueMaximum(series: readonly { capturedRevenue: number }[]): number {
+    return Math.max(0, ...series.map((point) => point.capturedRevenue));
+  }
 }

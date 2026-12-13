@@ -128,7 +128,21 @@ describe('AdminComponent business overview', () => {
 
     const action = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.recent-orders-panel a[routerLink="/admin/orders"]');
     expect(action).toBeDefined();
-    expect(action?.textContent?.trim()).toBe('View orders');
+    expect(action?.textContent?.trim()).toBe('View all');
+  });
+
+  it('labels the chart scale and makes revenue bars keyboard accessible', () => {
+    const fixture = TestBed.createComponent(AdminComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelectorAll('.chart-baseline').length).toBe(3);
+    expect(element.querySelector('.chart-axis')?.textContent).toContain('12,500');
+    const bar = element.querySelector('.chart-bar');
+    expect(bar?.getAttribute('tabindex')).toBe('0');
+    expect(bar?.getAttribute('aria-label')).toContain('Dec 1');
+    bar?.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    expect(element.querySelector('.chart-tooltip')?.textContent).toContain('Dec 1');
   });
 
   it('renders the section selected by its admin route', () => {

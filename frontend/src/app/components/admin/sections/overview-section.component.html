@@ -72,20 +72,39 @@
             </div>
           </div>
           @if (data.series.length > 0) {
-            <svg class="revenue-chart" viewBox="0 0 1000 240" role="img"
+            @let maxRevenue = revenueMaximum(data.series);
+            <div class="chart-tooltip" aria-hidden="true">{{ chartTooltip() }}</div>
+            <div class="chart-layout">
+            <div class="chart-axis" aria-hidden="true">
+              <span>{{ maxRevenue | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+              <span>{{ maxRevenue / 2 | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+              <span>{{ 0 | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+            </div>
+            <svg class="revenue-chart" viewBox="0 0 1000 240" role="group"
               [attr.aria-label]="workspace.revenueChartLabel(data.series.length)"
               preserveAspectRatio="none">
+              <line x1="0" y1="20" x2="1000" y2="20" class="chart-baseline" />
+              <line x1="0" y1="120" x2="1000" y2="120" class="chart-baseline" />
               <line x1="0" y1="220" x2="1000" y2="220" class="chart-baseline" />
               @for (point of data.series; track point.bucketStart; let index = $index) {
-                <rect class="chart-bar"
+                @let pointLabel = point.label + ': ' + (point.capturedRevenue | currency: 'INR');
+                <g class="chart-point">
+                <rect class="chart-bar" tabindex="0" role="img"
+                  [attr.aria-label]="pointLabel"
+                  (focus)="chartTooltip.set(pointLabel)"
+                  (blur)="chartTooltip.set('')"
+                  (mouseenter)="chartTooltip.set(pointLabel)"
+                  (mouseleave)="chartTooltip.set('')"
                   [attr.x]="workspace.revenueBarX(index, data.series.length)"
                   [attr.y]="220 - workspace.revenueBarHeight(point.capturedRevenue, data.series) * 2"
                   [attr.width]="workspace.revenueBarWidth(data.series.length)"
                   [attr.height]="workspace.revenueBarHeight(point.capturedRevenue, data.series) * 2">
                   <title>{{ point.label }}: {{ point.capturedRevenue | currency: 'INR' }}</title>
                 </rect>
+                </g>
               }
             </svg>
+            </div>
             <div class="chart-labels" aria-hidden="true"
               [style.grid-template-columns]="workspace.chartGridColumns(data.series.length)">
               @for (point of data.series; track point.bucketStart) {
@@ -189,7 +208,7 @@
                 <tbody>
                   @for (product of kpi.lowStockProductList; track product.id) {
                     <tr>
-                      <td>{{ product.sku }}</td>
+                      <td class="sku-cell">{{ product.sku }}</td>
                       <td>{{ product.title }}</td>
                       <td>{{ product.availableStockQuantity }}</td>
                     </tr>
@@ -216,7 +235,7 @@
       <article class="recent-orders-panel">
         <div class="section-heading">
           <h2>Recent orders</h2>
-          <a class="text-action" routerLink="/admin/orders">View orders</a>
+          <a class="text-action" routerLink="/admin/orders">View all</a>
         </div>
         @if (workspace.ordersLoading()) {
           <div class="skeleton skeleton-table" role="status" aria-label="Loading"></div>
