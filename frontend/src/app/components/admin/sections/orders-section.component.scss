@@ -1,0 +1,48 @@
+
+.payment-summary {
+  display: block;
+  margin-top: 3px;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+.order-detail-list {
+  display: grid;
+  gap: 0;
+  margin: 20px 0;
+}
+.order-detail-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--admin-line);
+}
+.order-detail-list dt {
+  color: var(--admin-muted);
+}
+.order-detail-list dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (max-width: 768px) {
+  #admin-panel-orders .data-table td:nth-child(1)::before {
+    content: "Order";
+  }
+  #admin-panel-orders .data-table td:nth-child(2)::before {
+    content: "Date";
+  }
+  #admin-panel-orders .data-table td:nth-child(3)::before {
+    content: "Items";
+  }
+  #admin-panel-orders .data-table td:nth-child(4)::before {
+    content: "Total";
+  }
+  #admin-panel-orders .data-table td:nth-child(5)::before {
+    content: "Status";
+  }
+  #admin-panel-orders .data-table td:nth-child(6)::before {
+    content: "Fulfillment";
+  }
+}

@@ -16,6 +16,7 @@ import { BadgeComponent } from '../../shared/ui-primitives.component';
     BadgeComponent,
   ],
   templateUrl: './categories-section.component.html',
+  styleUrl: './categories-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCategoriesSectionComponent {

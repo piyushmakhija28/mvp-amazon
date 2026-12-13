@@ -1,0 +1,22 @@
+
+
+@media (max-width: 768px) {
+  #admin-panel-reviews .data-table td:nth-child(1)::before {
+    content: "Product";
+  }
+  #admin-panel-reviews .data-table td:nth-child(2)::before {
+    content: "Author";
+  }
+  #admin-panel-reviews .data-table td:nth-child(3)::before {
+    content: "Rating";
+  }
+  #admin-panel-reviews .data-table td:nth-child(4)::before {
+    content: "Review";
+  }
+  #admin-panel-reviews .data-table td:nth-child(5)::before {
+    content: "Status";
+  }
+  #admin-panel-reviews .data-table td:nth-child(6)::before {
+    content: "Actions";
+  }
+}

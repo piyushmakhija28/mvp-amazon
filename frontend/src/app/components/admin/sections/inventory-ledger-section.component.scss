@@ -1,0 +1,25 @@
+
+
+@media (max-width: 768px) {
+  #admin-panel-inventory-audit .data-table td:nth-child(1)::before {
+    content: "When";
+  }
+  #admin-panel-inventory-audit .data-table td:nth-child(2)::before {
+    content: "Product";
+  }
+  #admin-panel-inventory-audit .data-table td:nth-child(3)::before {
+    content: "Reason";
+  }
+  #admin-panel-inventory-audit .data-table td:nth-child(4)::before {
+    content: "Delta";
+  }
+  #admin-panel-inventory-audit .data-table td:nth-child(5)::before {
+    content: "Before / after";
+  }
+  #admin-panel-inventory-audit .data-table td:nth-child(6)::before {
+    content: "Actor";
+  }
+  #admin-panel-inventory-audit .data-table td:nth-child(7)::before {
+    content: "Note";
+  }
+}

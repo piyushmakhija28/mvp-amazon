@@ -19,6 +19,7 @@ import { StatusLabelPipe } from '../../shared/status-label.pipe';
     StatusLabelPipe,
   ],
   templateUrl: './returns-section.component.html',
+  styleUrl: './returns-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminReturnsSectionComponent {

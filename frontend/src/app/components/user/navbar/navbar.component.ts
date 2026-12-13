@@ -3,10 +3,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   HostListener,
   OnInit,
-  ViewChild,
   computed,
   inject,
   signal,
@@ -32,7 +30,7 @@ import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { ToastService } from '../../../services/shared/toast.service';
 import { IconComponent } from '../../shared/icon/icon.component';
-import { SkeletonComponent } from '../../shared/ui-primitives.component';
+import { CartDrawerComponent, type GuestCartPreview } from './cart-drawer.component';
 import {
   FREE_SHIPPING_THRESHOLD,
   MAX_CART_LINE_QUANTITY,
@@ -50,9 +48,10 @@ import {
     RouterLink,
     FormsModule,
     IconComponent,
-    SkeletonComponent,
+    CartDrawerComponent,
   ],
   templateUrl: './navbar.component.html',
+  styleUrl: './navbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavbarComponent implements OnInit {
@@ -65,8 +64,6 @@ export class NavbarComponent implements OnInit {
   protected readonly guestCartService = inject(GuestCartService);
   protected readonly wishlistService = inject(WishlistService);
   private readonly toastService = inject(ToastService);
-  @ViewChild('cartClose')
-  private cartCloseButton?: ElementRef<HTMLButtonElement>;
 
   protected readonly categories = signal<readonly CategoryDto[]>([]);
   protected readonly suggestions = signal<readonly ProductSummaryDto[]>([]);
@@ -289,7 +286,6 @@ export class NavbarComponent implements OnInit {
     } else {
       this.loadGuestCartPreview();
     }
-    queueMicrotask(() => this.cartCloseButton?.nativeElement.focus());
   }
 
   protected closeCartDrawer(): void {
@@ -396,12 +392,3 @@ export class NavbarComponent implements OnInit {
   }
 }
 
-interface GuestCartPreview {
-  readonly productId: number;
-  readonly title: string;
-  readonly imageUrl?: string;
-  readonly price: number;
-  readonly quantity: number;
-  readonly stock: number;
-  readonly lineTotal: number;
-}

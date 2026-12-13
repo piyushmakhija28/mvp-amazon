@@ -1,0 +1,19 @@
+
+
+@media (max-width: 768px) {
+  #admin-panel-users .data-table td:nth-child(1)::before {
+    content: "Name";
+  }
+  #admin-panel-users .data-table td:nth-child(2)::before {
+    content: "Email";
+  }
+  #admin-panel-users .data-table td:nth-child(3)::before {
+    content: "Role";
+  }
+  #admin-panel-users .data-table td:nth-child(4)::before {
+    content: "Account";
+  }
+  #admin-panel-users .data-table td:nth-child(5)::before {
+    content: "Actions";
+  }
+}

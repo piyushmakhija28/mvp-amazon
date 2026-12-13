@@ -1,0 +1,125 @@
+:host { display: block; min-width: 0; }
+@media (max-width: 700px) { :host { grid-row: 1; } }
+
+
+.product-gallery {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.thumbnail-rail {
+  display: flex;
+  max-height: 620px;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.thumbnail {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+  place-items: center;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.thumbnail:hover,
+.thumbnail.is-active {
+  border-color: var(--color-accent);
+}
+
+.thumbnail.is-active {
+  background: var(--color-accent-soft);
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.main-image {
+  display: grid;
+  min-width: 0;
+  aspect-ratio: 1;
+  grid-column: 2;
+  grid-row: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-media);
+  background: var(--color-sunken);
+}
+
+.main-image img {
+  width: 100%;
+  height: 100%;
+  max-height: 720px;
+  object-fit: contain;
+}
+.is-out-of-stock img { opacity: 0.55; }
+
+.product-gallery:not(.has-thumbnails) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.product-gallery:not(.has-thumbnails) .main-image {
+  grid-column: 1;
+}
+
+.image-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--color-muted);
+}
+
+@media (max-width: 700px) {
+
+  .product-gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    grid-row: 1;
+  }
+
+  .main-image {
+    width: min(100%, 260px);
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    max-height: 260px;
+  }
+
+  .thumbnail-rail {
+    grid-row: 2;
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .thumbnail {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumbnail {
+    transition: none;
+  }
+}

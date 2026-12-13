@@ -1,0 +1,4 @@
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.data-table th, .data-table td { padding: var(--space-3); border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: middle; }
+.data-table th { position: sticky; top: 0; z-index: 1; background: var(--color-sunken); color: var(--color-muted); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.data-table tbody tr:hover { background: var(--color-canvas); }

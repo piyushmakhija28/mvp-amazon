@@ -10,6 +10,7 @@ import { StatusLabelPipe } from '../../shared/status-label.pipe';
   standalone: true,
   imports: [CurrencyPipe, DatePipe, AdminMobileTableLabelsDirective, BadgeComponent, StatusLabelPipe],
   templateUrl: './overview-section.component.html',
+  styleUrl: './overview-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminOverviewSectionComponent {

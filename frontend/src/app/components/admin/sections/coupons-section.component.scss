@@ -1,0 +1,22 @@
+
+
+@media (max-width: 768px) {
+  #admin-panel-coupons .data-table td:nth-child(1)::before {
+    content: "Code";
+  }
+  #admin-panel-coupons .data-table td:nth-child(2)::before {
+    content: "Discount";
+  }
+  #admin-panel-coupons .data-table td:nth-child(3)::before {
+    content: "Minimum";
+  }
+  #admin-panel-coupons .data-table td:nth-child(4)::before {
+    content: "Usage";
+  }
+  #admin-panel-coupons .data-table td:nth-child(5)::before {
+    content: "Status";
+  }
+  #admin-panel-coupons .data-table td:nth-child(6)::before {
+    content: "Actions";
+  }
+}

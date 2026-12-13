@@ -20,6 +20,7 @@ import { StatusLabelPipe } from '../../shared/status-label.pipe';
     StatusLabelPipe,
   ],
   templateUrl: './orders-section.component.html',
+  styleUrl: './orders-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminOrdersSectionComponent {

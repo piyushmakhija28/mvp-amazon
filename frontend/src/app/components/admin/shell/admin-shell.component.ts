@@ -11,6 +11,7 @@ import { AdminUiStateService } from '../admin-ui-state.service';
   imports: [RouterLink, RouterLinkActive, IconComponent, AdminComponent],
   providers: [AdminUiStateService],
   templateUrl: './admin-shell.component.html',
+  styleUrl: './admin-shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminShellComponent {

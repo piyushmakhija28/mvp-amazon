@@ -23,8 +23,22 @@ function report(file, line, rule, excerpt = '') {
 }
 
 const files = await walk(sourceRoot);
+const sourceFiles = await walk(path.join(root, 'src'));
+for (const file of sourceFiles) {
+  const inSharedStyles = file.startsWith(`${path.join(root, 'src', 'styles')}${path.sep}`);
+  const rootStyles = file === path.join(root, 'src', 'styles.scss');
+  if (!inSharedStyles && !rootStyles && /(?:^|[.\-_])(global|styles)(?:[.\-_]|$)/i.test(path.basename(file))
+      && file.endsWith('.scss')) {
+    report(file, 0, 'non-shared global stylesheet');
+  }
+  if (file.endsWith('.scss') && !rootStyles) {
+    const content = await readFile(file, 'utf8');
+    if (/@(?:use|forward|import)\s+["'][^"']*\bstyles\//m.test(content)) {
+      report(file, 0, 'shared styles imported outside root stylesheet');
+    }
+  }
+}
 for (const file of files) {
-  if (file.endsWith('.global.scss')) report(file, 0, 'global stylesheet');
   if (/components[\\/]admin[\\/]/.test(file) && file.endsWith('.ts')) {
     const text = await readFile(file, 'utf8');
     for (const match of text.matchAll(/Record\s*<\s*string\s*,\s*any\s*>/g)) {
@@ -89,10 +103,27 @@ const indexPath = path.join(root, 'src', 'index.html');
 const stylesPath = path.join(root, 'src', 'styles.scss');
 const indexHtml = await readFile(indexPath, 'utf8');
 const styles = await readFile(stylesPath, 'utf8');
+for (const match of styles.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
+  if (!match[1].startsWith('./styles/')) report(stylesPath, 0, 'root stylesheet imports a non-shared layer', match[1]);
+}
+const sharedStyleFiles = await walk(path.join(root, 'src', 'styles'));
+const sharedStyleContents = await Promise.all(sharedStyleFiles.map((file) => readFile(file, 'utf8')));
+const sharedStyleLines = sharedStyleContents.reduce((total, content) => total + content.split(/\r?\n/).length, 0);
+if (sharedStyleLines > 1500) report(path.join(root, 'src', 'styles'), 0, `shared styles exceed 1500 lines: ${sharedStyleLines}`);
+const angularPath = path.join(root, 'angular.json');
+const angular = JSON.parse(await readFile(angularPath, 'utf8'));
+const budgets = angular.projects.frontend.architect.build.configurations.production.budgets;
+const pinnedBudgets = [
+  { type: 'initial', maximumWarning: '500kB', maximumError: '1MB' },
+  { type: 'anyComponentStyle', maximumWarning: '4kB', maximumError: '8kB' }
+];
+if (JSON.stringify(budgets) !== JSON.stringify(pinnedBudgets)) report(angularPath, 0, 'Angular budgets differ from pinned values');
 const loadedFonts = [...indexHtml.matchAll(/family=([^&"']+)/g)].flatMap((match) => match[1].split('|')).map((font) => decodeURIComponent(font.split(':')[0].replaceAll('+', ' ')));
 for (const font of loadedFonts) {
   const cssFontName = font.replace(/["']/g, '');
-  if (!styles.includes(cssFontName)) report(indexPath, 0, `loaded font unused in styles.scss: ${cssFontName}`);
+  if (![styles, ...sharedStyleContents].some((content) => content.includes(cssFontName))) {
+    report(indexPath, 0, `loaded font unused in shared styles: ${cssFontName}`);
+  }
 }
 
 if (violations.length) {

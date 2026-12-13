@@ -19,6 +19,7 @@ import { StatusLabelPipe } from '../../shared/status-label.pipe';
     StatusLabelPipe,
   ],
   templateUrl: './support-tickets-section.component.html',
+  styleUrl: './support-tickets-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminSupportTicketsSectionComponent {

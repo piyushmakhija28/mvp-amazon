@@ -18,6 +18,7 @@ import { StatusLabelPipe } from '../../shared/status-label.pipe';
     StatusLabelPipe,
   ],
   templateUrl: './reviews-section.component.html',
+  styleUrl: './reviews-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminReviewsSectionComponent {

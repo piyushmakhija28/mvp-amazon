@@ -1,2 +1,69 @@
 :host { display: block; min-width: 0; }
 .admin-section-content { min-width: 0; }
+.admin-page-title {
+  margin: 0 0 24px;
+  color: var(--brand-ink);
+  font: 800 32px/1.15 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.admin-page {
+  --admin-line: var(--color-line);
+  --admin-ink: var(--color-ink);
+  --admin-muted: var(--color-muted);
+  min-width: 0;
+  width: 100%;
+  padding: 0 0 48px;
+  color: var(--admin-ink);
+}.admin-page-title {
+  margin: 0 0 28px;
+  font: 800 32px/1.15 var(--font-heading);
+  letter-spacing: -0.02em;
+}.admin-page .admin-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}.admin-page .admin-titlebar .admin-page-title {
+  margin: 0;
+}.admin-page .range-segment {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  background: var(--color-surface);
+}.admin-page .range-segment button {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--admin-muted);
+  font: inherit;
+  cursor: pointer;
+}.admin-page .range-segment button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  .admin-page .admin-titlebar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .admin-page .range-segment {
+    width: 100%;
+  }
+  .admin-page .range-segment button {
+    flex: 1;
+    padding-inline: 6px;
+  }
+  .admin-page-title {
+    margin-bottom: 20px;
+    font-size: 28px;
+  }
+}

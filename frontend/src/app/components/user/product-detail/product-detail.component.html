@@ -32,53 +32,9 @@
 
     <section class="product-layout" aria-label="Product details">
       <div class="gallery-column">
-        <div class="product-gallery" [class.has-thumbnails]="galleryImages().length > 1"
-          [class.is-out-of-stock]="!hasAvailableStock(prod)">
-          @if (galleryImages().length > 1) {
-            <div class="thumbnail-rail" aria-label="Product images">
-              @for (image of galleryImages(); track image; let imageIndex = $index) {
-                <button
-                  type="button"
-                  class="thumbnail"
-                  [class.is-active]="activeImage() === image"
-                  [attr.aria-label]="'Show product image ' + (imageIndex + 1)"
-                  [attr.aria-pressed]="activeImage() === image"
-                  (click)="selectImage(image)">
-                  @if (imageIsAvailable(image)) {
-                    <img
-                      [src]="image"
-                      alt=""
-                      width="64"
-                      height="64"
-                      loading="lazy"
-                      (error)="handleImageError(image)" />
-                  } @else {
-                    <app-icon name="image" />
-                  }
-                </button>
-              }
-            </div>
-          }
-
-          <div class="main-image">
-            @if (imageIsAvailable(activeImage())) {
-              <img
-                [src]="activeImage()"
-                [alt]="prod.title"
-                width="700"
-                height="700"
-                fetchpriority="high"
-                (error)="handleImageError(activeImage())" />
-            } @else {
-              <div
-                class="image-fallback"
-                role="img"
-                [attr.aria-label]="'Product image unavailable for ' + prod.title">
-                <app-icon name="package" [size]="40" />
-              </div>
-            }
-          </div>
-        </div>
+        <app-product-gallery [product]="prod" [images]="galleryImages()" [activeImage]="activeImage()"
+          [failedImages]="failedImageUrls()" [inStock]="hasAvailableStock(prod)"
+          (imageSelected)="selectImage($event)" (imageFailed)="handleImageError($event)" />
 
         <nav class="detail-tabs" role="tablist" aria-label="Product information">
           <button
@@ -321,107 +277,11 @@
         }
       </div>
 
-      <aside class="buy-box" aria-label="Purchase options">
-        @if (prod.brand) {
-          <a class="brand-link" routerLink="/" [queryParams]="{ q: prod.brand }">
-            {{ prod.brand }}
-          </a>
-        }
-        <h1>{{ prod.title }}</h1>
-        @if (prod.reviewCount > 0) {
-          <a
-            class="rating-link"
-            href="#reviews-tab"
-            [attr.aria-label]="prod.averageRating + ' rating, ' + prod.reviewCount + ' reviews'"
-            (click)="activeDetailTab.set('reviews')">
-            <app-star-rating [rating]="prod.averageRating" [reviewCount]="prod.reviewCount" />
-          </a>
-        } @else {
-          <button type="button" class="rating-link no-rating" (click)="activeDetailTab.set('reviews')">
-            Be the first to review
-          </button>
-        }
-
-        <div class="price-block tabular-nums">
-          <strong class="product-price">{{ prod.price | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
-          @if (prod.mrp > prod.price) {
-            <span class="list-price">
-              <span class="sr-only">List price</span>
-              {{ prod.mrp | currency: 'INR' : 'symbol' : '1.0-2' }}
-            </span>
-            <span class="discount-copy">{{ prod.discountPercent }}% off</span>
-          }
-        </div>
-
-        @if (hasAvailableStock(prod)) {
-        <div class="stock-status" aria-live="polite">
-          @if (hasComfortableStock(prod)) {
-            <span class="badge badge-success">In stock</span>
-          } @else if (hasAvailableStock(prod)) {
-            <span class="badge badge-warning">Only {{ prod.availableStockQuantity }} left</span>
-          }
-        </div>
-        }
-
-        @if (hasAvailableStock(prod)) {
-        <div class="quantity-control">
-          <label for="product-quantity">Quantity</label>
-          <div class="quantity-stepper">
-            <button
-              type="button"
-              aria-label="Decrease quantity"
-              [disabled]="quantity <= 1 || !hasAvailableStock(prod)"
-              (click)="changeQuantity(prod, -1)">
-              <app-icon name="minus" />
-            </button>
-            <input
-              id="product-quantity"
-              type="number"
-              min="1"
-              [max]="maxQuantity(prod)"
-              [(ngModel)]="quantity"
-              (change)="clampQuantity(prod)"
-              [disabled]="!hasAvailableStock(prod)"
-              aria-live="polite" />
-            <button
-              type="button"
-              aria-label="Increase quantity"
-              [disabled]="quantity >= maxQuantity(prod) || !hasAvailableStock(prod)"
-              (click)="changeQuantity(prod, 1)">
-              <app-icon name="plus" />
-            </button>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="btn btn-primary purchase-action"
-          [disabled]="!hasAvailableStock(prod) || addingToCart()"
-          [attr.aria-busy]="addingToCart()"
-          (click)="addToCart(false)">
-          @if (addingToCart()) { <span class="button-spinner" aria-hidden="true"></span> }
-          Add to bag
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary purchase-action"
-          [disabled]="!hasAvailableStock(prod) || addingToCart()"
-          [attr.aria-busy]="addingToCart()"
-          (click)="addToCart(true)">
-          Buy now
-        </button>
-        } @else {
-          <button type="button" class="btn btn-secondary purchase-action unavailable-action" disabled aria-disabled="true">Out of stock</button>
-        }
-        <button
-          type="button"
-          class="btn btn-ghost wishlist-action"
-          [attr.aria-pressed]="isSaved()"
-          (click)="toggleWishlist()">
-          <app-icon name="heart" />
-          {{ isSaved() ? 'Saved' : 'Save for later' }}
-        </button>
-      </aside>
+      <app-product-buy-box [product]="prod" [quantity]="quantity" [maxQuantity]="maxQuantity(prod)"
+        [inStock]="hasAvailableStock(prod)" [comfortableStock]="hasComfortableStock(prod)"
+        [adding]="addingToCart()" [saved]="isSaved()" (quantityChange)="quantity = $event"
+        (quantityStep)="changeQuantity(prod, $event)" (quantityBlur)="clampQuantity(prod)"
+        (reviewsRequested)="activeDetailTab.set('reviews')" (purchase)="addToCart($event)" (toggleSaved)="toggleWishlist()" />
     </section>
   }
 </main>

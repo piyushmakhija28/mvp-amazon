@@ -1,0 +1,47 @@
+<div class="product-gallery" [class.has-thumbnails]="images().length > 1"
+          [class.is-out-of-stock]="!inStock()">
+          @if (images().length > 1) {
+            <div class="thumbnail-rail" aria-label="Product images">
+              @for (image of images(); track image; let imageIndex = $index) {
+                <button
+                  type="button"
+                  class="thumbnail"
+                  [class.is-active]="activeImage() === image"
+                  [attr.aria-label]="'Show product image ' + (imageIndex + 1)"
+                  [attr.aria-pressed]="activeImage() === image"
+                  (click)="imageSelected.emit(image)">
+                  @if (imageIsAvailable(image)) {
+                    <img
+                      [src]="image"
+                      alt=""
+                      width="64"
+                      height="64"
+                      loading="lazy"
+                      (error)="imageFailed.emit(image)" />
+                  } @else {
+                    <app-icon name="image" />
+                  }
+                </button>
+              }
+            </div>
+          }
+
+          <div class="main-image">
+            @if (imageIsAvailable(activeImage())) {
+              <img
+                [src]="activeImage()"
+                [alt]="product().title"
+                width="700"
+                height="700"
+                fetchpriority="high"
+                (error)="imageFailed.emit(activeImage())" />
+            } @else {
+              <div
+                class="image-fallback"
+                role="img"
+                [attr.aria-label]="'Product image unavailable for ' + product().title">
+                <app-icon name="package" [size]="40" />
+              </div>
+            }
+          </div>
+        </div>

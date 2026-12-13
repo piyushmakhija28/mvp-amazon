@@ -11,6 +11,7 @@ import { StatusLabelPipe } from '../../shared/status-label.pipe';
   standalone: true,
   imports: [FormsModule, DatePipe, AdminMobileTableLabelsDirective, BadgeComponent, StatusLabelPipe],
   templateUrl: './inventory-ledger-section.component.html',
+  styleUrl: './inventory-ledger-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminInventoryLedgerSectionComponent {

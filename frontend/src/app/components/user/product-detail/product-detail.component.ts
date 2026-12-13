@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +16,8 @@ import { WishlistService } from '../../../services/user/wishlist.service';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { SkeletonComponent } from '../../shared/ui-primitives.component';
+import { ProductGalleryComponent } from './product-gallery.component';
+import { ProductBuyBoxComponent } from './product-buy-box.component';
 
 /**
  * Product detail page displaying image gallery, specifications, buy box, and customer reviews.
@@ -23,8 +25,10 @@ import { SkeletonComponent } from '../../shared/ui-primitives.component';
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, StarRatingComponent, IconComponent, SkeletonComponent],
+  imports: [RouterLink, FormsModule, DatePipe, StarRatingComponent, IconComponent, SkeletonComponent,
+    ProductGalleryComponent, ProductBuyBoxComponent],
   templateUrl: './product-detail.component.html',
+  styleUrl: './product-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProductDetailComponent implements OnInit {
@@ -106,10 +110,6 @@ export class ProductDetailComponent implements OnInit {
    */
   protected selectImage(url: string): void {
     this.activeImage.set(url);
-  }
-
-  protected imageIsAvailable(url: string | null | undefined): url is string {
-    return Boolean(url && !this.failedImageUrls().has(url));
   }
 
   protected hasComfortableStock(product: ProductDto): boolean {

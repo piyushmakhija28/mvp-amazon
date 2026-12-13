@@ -1,0 +1,101 @@
+<aside class="buy-box" aria-label="Purchase options">
+        @if (product().brand) {
+          <a class="brand-link" routerLink="/" [queryParams]="{ q: product().brand }">
+            {{ product().brand }}
+          </a>
+        }
+        <h1>{{ product().title }}</h1>
+        @if (product().reviewCount > 0) {
+          <a
+            class="rating-link"
+            href="#reviews-tab"
+            [attr.aria-label]="product().averageRating + ' rating, ' + product().reviewCount + ' reviews'"
+            (click)="$event.preventDefault(); reviewsRequested.emit()">
+            <app-star-rating [rating]="product().averageRating" [reviewCount]="product().reviewCount" />
+          </a>
+        } @else {
+          <button type="button" class="rating-link no-rating" (click)="reviewsRequested.emit()">
+            Be the first to review
+          </button>
+        }
+
+        <div class="price-block tabular-nums">
+          <strong class="product-price">{{ product().price | currency: 'INR' : 'symbol' : '1.0-2' }}</strong>
+          @if (product().mrp > product().price) {
+            <span class="list-price">
+              <span class="sr-only">List price</span>
+              {{ product().mrp | currency: 'INR' : 'symbol' : '1.0-2' }}
+            </span>
+            <span class="discount-copy">{{ product().discountPercent }}% off</span>
+          }
+        </div>
+
+        @if (inStock()) {
+        <div class="stock-status" aria-live="polite">
+          @if (comfortableStock()) {
+            <span class="badge badge-success">In stock</span>
+          } @else if (inStock()) {
+            <span class="badge badge-warning">Only {{ product().availableStockQuantity }} left</span>
+          }
+        </div>
+        }
+
+        @if (inStock()) {
+        <div class="quantity-control">
+          <label for="product-quantity">Quantity</label>
+          <div class="quantity-stepper">
+            <button
+              type="button"
+              aria-label="Decrease quantity"
+              [disabled]="quantity() <= 1 || !inStock()"
+              (click)="quantityStep.emit(-1)">
+              <app-icon name="minus" />
+            </button>
+            <input
+              id="product-quantity"
+              type="number"
+              min="1"
+              [max]="maxQuantity()"
+              [ngModel]="quantity()" (ngModelChange)="quantityChange.emit($event)"
+              (change)="quantityBlur.emit()"
+              [disabled]="!inStock()"
+              aria-live="polite" />
+            <button
+              type="button"
+              aria-label="Increase quantity"
+              [disabled]="quantity() >= maxQuantity() || !inStock()"
+              (click)="quantityStep.emit(1)">
+              <app-icon name="plus" />
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-primary purchase-action"
+          [disabled]="!inStock() || adding()"
+          [attr.aria-busy]="adding()"
+          (click)="purchase.emit(false)">
+          @if (adding()) { <span class="button-spinner" aria-hidden="true"></span> }
+          Add to bag
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary purchase-action"
+          [disabled]="!inStock() || adding()"
+          [attr.aria-busy]="adding()"
+          (click)="purchase.emit(true)">
+          Buy now
+        </button>
+        } @else {
+          <button type="button" class="btn btn-secondary purchase-action unavailable-action" disabled aria-disabled="true">Out of stock</button>
+        }
+        <button
+          type="button"
+          class="btn btn-ghost wishlist-action"
+          [attr.aria-pressed]="saved()"
+          (click)="toggleSaved.emit()">
+          <app-icon name="heart" />
+          {{ saved() ? 'Saved' : 'Save for later' }}
+        </button>
+      </aside>
