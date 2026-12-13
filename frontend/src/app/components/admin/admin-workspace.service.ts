@@ -14,7 +14,6 @@ import type {
   CouponDto,
   OrderStatus,
   OrderSummaryDto,
-  ProductDto,
   ReturnRequestDto,
   ReturnStatus,
   SupportTicketDto,
@@ -36,6 +35,9 @@ import { ProductService } from '../../services/shared/product.service';
 import { AuthService } from '../../services/user/auth.service';
 import { ToastService } from '../../services/shared/toast.service';
 import { productImageError } from './sections/product-image.utils';
+import { orderStatusOptions, revenueBarHeight } from './admin-workspace.utils';
+import { AdminProductsStore } from './admin-products.store';
+import { AdminOrdersStore } from './admin-orders.store';
 
 type AdminSection =
   | 'overview'
@@ -60,6 +62,8 @@ export class AdminWorkspaceService {
   private readonly productService = inject(ProductService);
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
+  private readonly productStore = inject(AdminProductsStore);
+  private readonly orderStore = inject(AdminOrdersStore);
   public readonly confirmation = signal<{
     readonly heading: string;
     readonly detail: string;
@@ -106,24 +110,24 @@ export class AdminWorkspaceService {
   public readonly analyticsLoading = signal(false);
   public readonly analyticsError = signal<string | null>(null);
   public readonly analyticsRange = signal<'7d' | '30d' | '12m'>('30d');
-  public readonly products = signal<readonly ProductDto[]>([]);
+  public readonly products = this.productStore.products;
   public readonly categories = signal<readonly CategoryDto[]>([]);
-  public readonly orders = signal<readonly OrderSummaryDto[]>([]);
+  public readonly orders = this.orderStore.orders;
   public readonly users = signal<readonly UserSummaryDto[]>([]);
   public readonly dashboardLoading = signal(false);
   public readonly dashboardError = signal<string | null>(null);
-  public readonly productsLoading = signal(false);
-  public readonly productsError = signal<string | null>(null);
-  public readonly ordersLoading = signal(false);
-  public readonly ordersError = signal<string | null>(null);
+  public readonly productsLoading = this.productStore.loading;
+  public readonly productsError = this.productStore.error;
+  public readonly ordersLoading = this.orderStore.loading;
+  public readonly ordersError = this.orderStore.error;
   public readonly usersLoading = signal(false);
   public readonly usersError = signal<string | null>(null);
-  public readonly productPage = signal(0);
-  public readonly productTotalElements = signal(0);
-  public readonly productTotalPages = signal(0);
-  public readonly orderPage = signal(0);
-  public readonly orderTotalElements = signal(0);
-  public readonly orderTotalPages = signal(0);
+  public readonly productPage = this.productStore.page;
+  public readonly productTotalElements = this.productStore.totalElements;
+  public readonly productTotalPages = this.productStore.totalPages;
+  public readonly orderPage = this.orderStore.page;
+  public readonly orderTotalElements = this.orderStore.totalElements;
+  public readonly orderTotalPages = this.orderStore.totalPages;
   public readonly selectedOrderId = signal<number | null>(null);
   public readonly userPage = signal(0);
   public readonly userTotalElements = signal(0);
@@ -252,24 +256,7 @@ export class AdminWorkspaceService {
   ];
 
   /** Restricts the editor to transitions accepted by the backend state machine. */
-  public orderStatusOptions(current: OrderStatus): readonly OrderStatus[] {
-    switch (current) {
-      case 'PLACED':
-        return ['PLACED', 'PAYMENT_PENDING', 'CANCELLED'];
-      case 'PAYMENT_PENDING':
-        return ['PAYMENT_PENDING', 'CANCELLED'];
-      case 'PAID':
-        return ['PAID', 'CONFIRMED', 'CANCELLED'];
-      case 'CONFIRMED':
-        return ['CONFIRMED', 'SHIPPED', 'CANCELLED'];
-      case 'SHIPPED':
-        return ['SHIPPED', 'DELIVERED'];
-      case 'DELIVERED':
-        return ['DELIVERED'];
-      case 'CANCELLED':
-        return ['CANCELLED'];
-    }
-  }
+  public readonly orderStatusOptions = orderStatusOptions;
 
   public productForm: ProductCreateForm = this.emptyProductForm();
   public productGalleryUrls: string[] = [];
@@ -1085,26 +1072,7 @@ export class AdminWorkspaceService {
    * Reloads the admin orders table using the active status filter.
    */
   public loadOrders(): void {
-    const status =
-      this.orderStatusFilter === '' ? undefined : this.orderStatusFilter;
-    this.ordersLoading.set(true);
-    this.ordersError.set(null);
-    this.adminService
-      .listOrders(status, this.orderPage(), this.pageSize)
-      .subscribe({
-        next: (page) => {
-          this.orders.set(page.content);
-          this.orderPage.set(page.pagination.page);
-          this.orderTotalElements.set(page.pagination.totalElements);
-          this.orderTotalPages.set(page.pagination.totalPages);
-          this.ordersLoading.set(false);
-        },
-        error: (err: Error) => {
-          this.ordersError.set(err.message || 'Orders could not be loaded.');
-          this.ordersLoading.set(false);
-          this.toastService.showError(err.message);
-        },
-      });
+    this.orderStore.load(this.orderStatusFilter, this.pageSize);
   }
 
   public changeOrderPage(page: number): void {
@@ -1562,17 +1530,7 @@ export class AdminWorkspaceService {
   }
 
   /** Returns a bounded visual height without changing source analytics values. */
-  public revenueBarHeight(
-    capturedRevenue: number,
-    series: readonly { readonly capturedRevenue: number }[],
-  ): number {
-    const maxRevenue = Math.max(
-      0,
-      ...series.map((point) => point.capturedRevenue),
-    );
-    if (maxRevenue <= 0 || !Number.isFinite(capturedRevenue)) return 0;
-    return Math.min(100, Math.max(0, (capturedRevenue / maxRevenue) * 100));
-  }
+  public readonly revenueBarHeight = revenueBarHeight;
 
   public revenueBarX(index: number, count: number): number {
     return index * (1000 / count) + 6;
@@ -1598,30 +1556,7 @@ export class AdminWorkspaceService {
   }
 
   public loadProducts(): void {
-    const active =
-      this.productActiveFilter === 'all'
-        ? undefined
-        : this.productActiveFilter === 'active';
-    this.productsLoading.set(true);
-    this.productsError.set(null);
-    this.adminService
-      .listProducts(active, this.productPage(), this.pageSize)
-      .subscribe({
-        next: (page) => {
-          this.products.set(page.content);
-          this.productPage.set(page.pagination.page);
-          this.productTotalElements.set(page.pagination.totalElements);
-          this.productTotalPages.set(page.pagination.totalPages);
-          this.productsLoading.set(false);
-        },
-        error: (err: Error) => {
-          this.productsError.set(
-            err.message || 'Products could not be loaded.',
-          );
-          this.productsLoading.set(false);
-          this.toastService.showError(err.message);
-        },
-      });
+    this.productStore.load(this.productActiveFilter, this.pageSize);
   }
 
   public changeProductPage(page: number): void {

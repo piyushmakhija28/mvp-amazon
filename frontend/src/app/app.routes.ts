@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './guards/admin.guard';
 import { authGuard } from './guards/auth.guard';
+import { AdminProductsStore } from './components/admin/admin-products.store';
+import { AdminOrdersStore } from './components/admin/admin-orders.store';
 
 /**
  * Lazy-loaded routes for the Marketlane storefront and operations workspace.
@@ -54,11 +56,13 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
+    providers: [AdminProductsStore, AdminOrdersStore],
     canActivate: [adminGuard],
     loadComponent: () => import('./components/admin/shell/admin-shell.component').then((m) => m.AdminShellComponent)
   },
   {
     path: 'admin/:section',
+    providers: [AdminProductsStore, AdminOrdersStore],
     canActivate: [adminGuard],
     loadComponent: () => import('./components/admin/shell/admin-shell.component').then((m) => m.AdminShellComponent)
   },

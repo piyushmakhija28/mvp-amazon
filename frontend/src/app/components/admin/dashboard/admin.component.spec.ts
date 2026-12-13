@@ -9,6 +9,8 @@ import { AdminService } from '../../../services/admin/admin.service';
 import { ProductService } from '../../../services/shared/product.service';
 import { AuthService } from '../../../services/user/auth.service';
 import { ToastService } from '../../../services/shared/toast.service';
+import { AdminProductsStore } from '../admin-products.store';
+import { AdminOrdersStore } from '../admin-orders.store';
 
 describe('AdminComponent business overview', () => {
   const dashboard: AdminDashboardDto = {
@@ -92,6 +94,8 @@ describe('AdminComponent business overview', () => {
     await TestBed.configureTestingModule({
       imports: [AdminComponent],
       providers: [
+        AdminProductsStore,
+        AdminOrdersStore,
         { provide: ActivatedRoute, useValue: { paramMap: routeParams.asObservable() } },
         { provide: Router, useValue: router },
         { provide: AdminService, useValue: adminApi },
