@@ -1,4 +1,4 @@
-﻿import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import type {
   AdminDashboardAnalyticsDto,
   AdminDashboardDto,
@@ -692,7 +692,13 @@ export async function installScreenshotFixtures(
     localStorage.setItem('amazon_mvp_user', JSON.stringify(user));
   }, seedAuth);
 
+  await mockApi(page);
+}
+
+/** Install synthetic API responses, optionally handling requests first. */
+export async function mockApi(page: Page, overrides?: (route: Route) => Promise<boolean>): Promise<void> {
   await page.route('**/api/v1/**', async (route) => {
+    if (overrides && await overrides(route)) return;
     const requestUrl = new URL(route.request().url());
     const path = requestUrl.pathname.replace('/api/v1', '');
     let data: unknown;
@@ -795,7 +801,7 @@ export async function installScreenshotFixtures(
         grandTotal: 4599.64,
       };
     else {
-      await route.continue();
+      await route.fulfill({ status: 501, json: { message: 'No fixture for this request' } });
       return;
     }
 
