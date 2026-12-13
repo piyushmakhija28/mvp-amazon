@@ -9,7 +9,8 @@ import { AuthService } from '../../../services/user/auth.service';
 import { CartService } from '../../../services/user/cart.service';
 import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
-import { environment } from '../../../../environments/environment';
+import { DemoModeService } from '../../../services/shared/demo-mode.service';
+import { PaymentService } from '../../../services/user/payment.service';
 
 /**
  * Authentication view supporting customer sign-in, registration, demo account fill, and 2FA OTP verification.
@@ -30,6 +31,8 @@ export class AuthComponent implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly demoMode = inject(DemoModeService);
+  private readonly paymentService = inject(PaymentService);
 
   protected readonly mode = signal<'login' | 'signup' | 'forgot' | 'reset'>('login');
   protected readonly loading = signal<boolean>(false);
@@ -37,7 +40,8 @@ export class AuthComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly forgotSuccessMessage = signal<string | null>(null);
   protected readonly resendLoading = signal<boolean>(false);
-  protected readonly showDemoAccounts = !environment.production;
+  protected readonly showDemoAccounts = signal(false);
+  protected readonly showPassword = signal(false);
 
   protected loginEmail = '';
   protected loginPassword = '';
@@ -68,6 +72,10 @@ export class AuthComponent implements OnInit {
    * Captures any redirect return URL and switches to sign-up mode when requested by the route.
    */
   ngOnInit(): void {
+    this.paymentService.getConfiguration().subscribe({
+      next: (configuration) => this.showDemoAccounts.set(this.demoMode.isEnabled(configuration)),
+      error: () => this.showDemoAccounts.set(false)
+    });
     this.route.queryParamMap.subscribe((params) => {
       this.returnUrl = params.get('returnUrl') || '/';
       const requestedMode = params.get('mode');

@@ -8,6 +8,7 @@ import { CartService } from '../../../services/user/cart.service';
 import { GuestCartService } from '../../../services/user/guest-cart.service';
 import { WishlistService } from '../../../services/user/wishlist.service';
 import { ToastService } from '../../../services/shared/toast.service';
+import { PaymentService } from '../../../services/user/payment.service';
 
 describe('AuthComponent accessible account entry', () => {
   const authApi = jasmine.createSpyObj<AuthService>('AuthService', [
@@ -57,6 +58,7 @@ describe('AuthComponent accessible account entry', () => {
         { provide: CartService, useValue: cartApi },
         { provide: GuestCartService, useValue: guestCartApi },
         { provide: WishlistService, useValue: wishlistApi },
+        { provide: PaymentService, useValue: { getConfiguration: () => of({ razorpayEnabled: false }) } },
         { provide: ToastService, useValue: toast }
       ]
     }).compileComponents();

@@ -33,6 +33,7 @@ import { AddressService } from '../../../services/user/address.service';
 import { CartService } from '../../../services/user/cart.service';
 import { OrderService } from '../../../services/user/order.service';
 import { PaymentService } from '../../../services/user/payment.service';
+import { DemoModeService } from '../../../services/shared/demo-mode.service';
 import { COD_MAX_ORDER_TOTAL } from '../../../config/store-policy';
 
 interface RazorpaySuccessResponse {
@@ -89,6 +90,7 @@ export class CheckoutComponent implements OnInit {
   private readonly addressService = inject(AddressService);
   private readonly orderService = inject(OrderService);
   private readonly paymentService = inject(PaymentService);
+  private readonly demoMode = inject(DemoModeService);
   private readonly toastService = inject(ToastService);
   private readonly router = inject(Router);
   private paymentDialogElement: HTMLElement | null = null;
@@ -205,7 +207,7 @@ export class CheckoutComponent implements OnInit {
   }
 
   protected get isDemoMode(): boolean {
-    return this.paymentConfiguration()?.razorpayEnabled === false;
+    return this.demoMode.isEnabled(this.paymentConfiguration());
   }
 
   protected canPlaceOrder(cart: CartDto | null): boolean {

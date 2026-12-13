@@ -41,7 +41,7 @@
       >
         <h2 id="login-title">Sign in to Marketlane</h2>
 
-        @if (showDemoAccounts) {
+        @if (showDemoAccounts()) {
           <div class="demo-bar" aria-label="Development demo accounts">
             <span class="demo-label">Quick Demo Fill:</span>
             <button
@@ -71,23 +71,41 @@
             type="email"
             [(ngModel)]="loginEmail"
             name="loginEmail"
-            autocomplete="username"
+            autocomplete="email"
+            #loginEmailField="ngModel"
+            [attr.aria-invalid]="loginEmailField.touched && loginEmailField.invalid ? true : null"
+            [attr.aria-describedby]="loginEmailField.touched && loginEmailField.invalid ? 'login-email-error' : null"
+            email
             autocapitalize="none"
             spellcheck="false"
             required
           />
+          @if (loginEmailField.touched && loginEmailField.invalid) {
+            <small id="login-email-error" class="field-error">Enter a valid email address.</small>
+          }
         </div>
 
         <div class="form-field">
           <label for="login-password">Password</label>
+          <div class="password-input">
           <input
             id="login-password"
-            type="password"
+            [type]="showPassword() ? 'text' : 'password'"
             [(ngModel)]="loginPassword"
             name="loginPassword"
             autocomplete="current-password"
+            #loginPasswordField="ngModel"
+            [attr.aria-invalid]="loginPasswordField.touched && loginPasswordField.invalid ? true : null"
+            [attr.aria-describedby]="loginPasswordField.touched && loginPasswordField.invalid ? 'login-password-error' : null"
             required
           />
+          <button type="button" class="password-toggle" [attr.aria-pressed]="showPassword()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            (click)="showPassword.set(!showPassword())">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+          </div>
+          @if (loginPasswordField.touched && loginPasswordField.invalid) {
+            <small id="login-password-error" class="field-error">Enter your password.</small>
+          }
         </div>
 
         <div class="auth-helper-row">
@@ -106,7 +124,7 @@
           [disabled]="loading()"
           [attr.aria-busy]="loading()"
         >
-          {{ loading() ? "Signing in..." : "Continue" }}
+          {{ loading() ? "Signing in..." : "Sign in" }}
         </button>
       </form>
     } @else if (mode() === "signup") {
@@ -126,6 +144,9 @@
           <label for="signup-name">Full Name</label>
           <input
             id="signup-name"
+            #signupNameField="ngModel"
+            [attr.aria-invalid]="signupNameField.touched && signupNameField.invalid ? true : null"
+            [attr.aria-describedby]="signupNameField.touched && signupNameField.invalid ? 'signup-name-error' : null"
             type="text"
             [(ngModel)]="signUpName"
             name="signUpName"
@@ -134,12 +155,19 @@
             maxlength="100"
             required
           />
+          @if (signupNameField.touched && signupNameField.invalid) {
+            <small id="signup-name-error" class="field-error">Enter a name between 2 and 100 characters.</small>
+          }
         </div>
 
         <div class="form-field">
           <label for="signup-email">Email</label>
           <input
             id="signup-email"
+            #signupEmailField="ngModel"
+            [attr.aria-invalid]="signupEmailField.touched && signupEmailField.invalid ? true : null"
+            [attr.aria-describedby]="signupEmailField.touched && signupEmailField.invalid ? 'signup-email-error' : null"
+            email
             type="email"
             [(ngModel)]="signUpEmail"
             name="signUpEmail"
@@ -148,12 +176,19 @@
             spellcheck="false"
             required
           />
+          @if (signupEmailField.touched && signupEmailField.invalid) {
+            <small id="signup-email-error" class="field-error">Enter a valid email address.</small>
+          }
         </div>
 
         <div class="form-field">
           <label for="signup-phone">Phone (Optional)</label>
           <input
             id="signup-phone"
+            #signupPhoneField="ngModel"
+            [attr.aria-invalid]="signupPhoneField.touched && signupPhoneField.invalid ? true : null"
+            [attr.aria-describedby]="signupPhoneField.touched && signupPhoneField.invalid
+              ? 'signup-phone-help signup-phone-error' : 'signup-phone-help'"
             type="tel"
             [(ngModel)]="signUpPhone"
             name="signUpPhone"
@@ -161,8 +196,11 @@
             inputmode="tel"
             maxlength="20"
             pattern="^\\+?[0-9]{7,15}$"
-            aria-describedby="signup-phone-help"
+
           />
+          @if (signupPhoneField.touched && signupPhoneField.invalid) {
+            <small id="signup-phone-error" class="field-error">Enter a valid phone number.</small>
+          }
           <small id="signup-phone-help" class="field-hint"
             >Optional. Enter 7–15 digits, with an optional leading +.</small
           >
@@ -170,9 +208,13 @@
 
         <div class="form-field">
           <label for="signup-password">Password (min 8 characters)</label>
+          <div class="password-input">
           <input
             id="signup-password"
-            type="password"
+            #signupPasswordField="ngModel"
+            [attr.aria-invalid]="signupPasswordField.touched && signupPasswordField.invalid ? true : null"
+            [attr.aria-describedby]="signupPasswordField.touched && signupPasswordField.invalid ? 'signup-password-error' : null"
+            [type]="showPassword() ? 'text' : 'password'"
             [(ngModel)]="signUpPassword"
             name="signUpPassword"
             autocomplete="new-password"
@@ -180,6 +222,13 @@
             maxlength="72"
             required
           />
+          <button type="button" class="password-toggle" [attr.aria-pressed]="showPassword()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            (click)="showPassword.set(!showPassword())">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+          </div>
+          @if (signupPasswordField.touched && signupPasswordField.invalid) {
+            <small id="signup-password-error" class="field-error">Enter a password of at least 8 characters.</small>
+          }
         </div>
 
         <div class="form-field consent-field">
@@ -203,7 +252,7 @@
           [attr.aria-busy]="loading()"
         >
           {{
-            loading() ? "Creating Account..." : "Create your Marketlane account"
+            loading() ? "Creating Account..." : "Create account"
           }}
         </button>
       </form>
@@ -231,6 +280,10 @@
           <label for="forgot-email">Account Email</label>
           <input
             id="forgot-email"
+            #forgotEmailField="ngModel"
+            [attr.aria-invalid]="forgotEmailField.touched && forgotEmailField.invalid ? true : null"
+            [attr.aria-describedby]="forgotEmailField.touched && forgotEmailField.invalid ? 'forgot-email-error' : null"
+            email
             type="email"
             [(ngModel)]="forgotEmail"
             name="forgotEmail"
@@ -239,6 +292,9 @@
             spellcheck="false"
             required
           />
+          @if (forgotEmailField.touched && forgotEmailField.invalid) {
+            <small id="forgot-email-error" class="field-error">Enter a valid email address.</small>
+          }
         </div>
 
         <button
@@ -285,6 +341,9 @@
           <label for="reset-token">Reset Token</label>
           <input
             id="reset-token"
+            #resetTokenField="ngModel"
+            [attr.aria-invalid]="resetTokenField.touched && resetTokenField.invalid ? true : null"
+            [attr.aria-describedby]="resetTokenField.touched && resetTokenField.invalid ? 'reset-token-error' : null"
             type="text"
             [(ngModel)]="resetToken"
             name="resetToken"
@@ -293,15 +352,22 @@
             maxlength="256"
             required
           />
+          @if (resetTokenField.touched && resetTokenField.invalid) {
+            <small id="reset-token-error" class="field-error">Enter a valid reset token.</small>
+          }
         </div>
 
         <div class="form-field">
           <label for="reset-new-password"
             >New Password (min 8 characters)</label
           >
+          <div class="password-input">
           <input
             id="reset-new-password"
-            type="password"
+            #resetNewField="ngModel"
+            [attr.aria-invalid]="resetNewField.touched && resetNewField.invalid ? true : null"
+            [attr.aria-describedby]="resetNewField.touched && resetNewField.invalid ? 'reset-new-password-error' : null"
+            [type]="showPassword() ? 'text' : 'password'"
             [(ngModel)]="resetNewPassword"
             name="resetNewPassword"
             autocomplete="new-password"
@@ -309,13 +375,24 @@
             maxlength="72"
             required
           />
+          <button type="button" class="password-toggle" [attr.aria-pressed]="showPassword()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            (click)="showPassword.set(!showPassword())">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+          </div>
+          @if (resetNewField.touched && resetNewField.invalid) {
+            <small id="reset-new-password-error" class="field-error">Enter a password of at least 8 characters.</small>
+          }
         </div>
 
         <div class="form-field">
           <label for="reset-confirm-password">Confirm New Password</label>
+          <div class="password-input">
           <input
             id="reset-confirm-password"
-            type="password"
+            #resetConfirmField="ngModel"
+            [attr.aria-invalid]="resetConfirmField.touched && resetConfirmField.invalid ? true : null"
+            [attr.aria-describedby]="resetConfirmField.touched && resetConfirmField.invalid ? 'reset-confirm-password-error' : null"
+            [type]="showPassword() ? 'text' : 'password'"
             [(ngModel)]="resetConfirmPassword"
             name="resetConfirmPassword"
             autocomplete="new-password"
@@ -323,6 +400,13 @@
             maxlength="72"
             required
           />
+          <button type="button" class="password-toggle" [attr.aria-pressed]="showPassword()"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            (click)="showPassword.set(!showPassword())">{{ showPassword() ? 'Hide' : 'Show' }}</button>
+          </div>
+          @if (resetConfirmField.touched && resetConfirmField.invalid) {
+            <small id="reset-confirm-password-error" class="field-error">Confirm your new password.</small>
+          }
         </div>
 
         <button
@@ -384,7 +468,7 @@
           <div class="alert-error" role="alert">{{ errorMessage() }}</div>
         }
 
-        @if (activeChallenge.devOtpHint) {
+        @if (showDemoAccounts() && activeChallenge.devOtpHint) {
           <div class="demo-otp-box">
             <span
               >Simulated Demo OTP:

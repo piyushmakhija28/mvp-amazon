@@ -46,7 +46,7 @@ test('guest adds a product, signs in, and places a COD order', async ({ page }) 
   await page.goto('/auth/login?returnUrl=%2Fcheckout');
   await page.getByLabel('Email', { exact: true }).fill('customer@example.test');
   await page.getByLabel('Password', { exact: true }).fill(crypto.randomUUID());
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/checkout/);
   await page.getByRole('button', { name: 'Continue to payment' }).click();
   await page.getByRole('radio', { name: 'Cash on delivery' }).check();

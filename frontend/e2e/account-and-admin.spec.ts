@@ -6,7 +6,7 @@ async function signInWithDemoOtp(page: import('@playwright/test').Page, role: 'b
 
   const email = role === 'buyer' ? 'buyer@amazonmvp.com' : 'admin@amazonmvp.com';
   await expect(page.getByLabel('Email')).toHaveValue(email);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
   await expect(dialog).toBeVisible();
@@ -28,11 +28,11 @@ async function registerAndSignInCustomer(page: import('@playwright/test').Page):
   await page.getByLabel('Password (min 8 characters)').fill(password);
   await page.getByRole('checkbox').check();
   const signupResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/signup'));
-  await page.getByRole('button', { name: 'Create your Marketlane account' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   expect((await signupResponse).status()).toBe(201);
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   const dialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Use Demo OTP' }).click();
@@ -373,7 +373,7 @@ test('login rejects invalid credentials without entering the authenticated shell
   await page.goto('/auth/login');
   await page.getByLabel('Email').fill('buyer@amazonmvp.com');
   await page.getByLabel('Password').fill('DefinitelyWrong123!');
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' })).toBeHidden();
@@ -391,16 +391,16 @@ test('anonymous and customer sessions cannot enter admin operations, and signup 
   await page.getByLabel('Password (min 8 characters)').fill('Playwright-Password-123!');
   const consent = page.getByRole('checkbox');
   expect(await consent.evaluate((element) => (element as HTMLInputElement).validity.valueMissing)).toBe(true);
-  await page.getByRole('button', { name: 'Create your Marketlane account' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('tab', { name: 'Create Account' })).toHaveAttribute('aria-selected', 'true');
   await consent.check();
   const signupResponse = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/signup'));
-  await page.getByRole('button', { name: 'Create your Marketlane account' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   expect((await signupResponse).status()).toBe(201);
 
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password').fill('Playwright-Password-123!');
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   const otpDialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
   await expect(otpDialog).toBeVisible();
   await otpDialog.getByLabel('6-Digit OTP').fill('000000');
@@ -766,12 +766,12 @@ test('authenticated customer can change password on account page and sign in wit
   const signupResponse = page.waitForResponse(
     (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/auth/signup')
   );
-  await page.getByRole('button', { name: 'Create your Marketlane account' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   expect((await signupResponse).status()).toBe(201);
 
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password').fill(initialPassword);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   const dialog = page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Use Demo OTP' }).click();
@@ -805,7 +805,7 @@ test('authenticated customer can change password on account page and sign in wit
   await page.goto('/auth/login');
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password').fill(updatedPassword);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('dialog', { name: 'Two-Step Verification (2FA)' })).toBeVisible();
 });
 

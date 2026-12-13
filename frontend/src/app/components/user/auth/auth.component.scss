@@ -65,6 +65,10 @@
   color: var(--color-text-secondary);
 }
 
+@media (max-width: 480px) {
+  .demo-label { display: none; }
+}
+
 .alert-error {
   background: var(--color-error-bg);
   color: var(--color-error);
@@ -87,6 +91,24 @@
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
 }
+
+.password-input {
+  position: relative;
+  input { padding-right: 72px; }
+}
+.password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 56px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-ink);
+  cursor: pointer;
+}
+.field-error { color: var(--color-error); }
 
 .auth-helper-row {
   display: flex;
