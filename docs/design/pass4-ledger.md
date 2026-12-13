@@ -23,7 +23,7 @@
 - `npm run e2e`: interrupted after two failures while a usable test server was unavailable; no passing result.
 - Backend `mvn test -q`: started but completion not established.
 - Screenshots and requested fixture-driven P01 journeys: not completed.
-- [ ] P13 Live backend verification
+- BLOCKED: P13 Live backend verification — NOT RUN: port 8080 already has a pre-existing Java service; GET /api/v1/products returned 200, but its dev profile and workspace could not be verified. Starting the requested isolated server would collide, and live tests mutate data. Existing service was not stopped or used.
 
 ## Current-session verification
 
