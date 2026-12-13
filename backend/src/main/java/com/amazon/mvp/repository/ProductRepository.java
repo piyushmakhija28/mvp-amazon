@@ -20,6 +20,12 @@ import org.springframework.data.repository.query.Param;
  */
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
 
+    /** Related active products in the same category, ranked by rating and review count. */
+    @Query("SELECT p FROM Product p JOIN FETCH p.category WHERE p.active = true "
+            + "AND p.category.id = :categoryId AND p.id <> :productId "
+            + "ORDER BY p.averageRating DESC, p.reviewCount DESC, p.id ASC")
+    List<Product> findRelated(@Param("categoryId") Long categoryId, @Param("productId") Long productId, Pageable pageable);
+
     /** Locks a product row so concurrent review writes serialize rating aggregate updates. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id")

@@ -20,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 public interface ProductServices {
 
+    @Transactional(propagation = Propagation.REQUIRED, readOnly = true)
+    ApiResponseDto<List<ProductSummaryDto>> relatedProducts(Long productId, int limit);
+
     /**
      * Searches, filters, sorts, and paginates active catalog products.
      *

@@ -21,6 +21,29 @@ import org.springframework.test.context.ActiveProfiles;
 @DisplayName("ProductRepository Integration Tests")
 class ProductRepositoryIntegrationTest {
 
+    @Test
+    void relatedProductsFilterAndRankByRatingThenReviewCount() {
+        Category category = categoryRepository.save(Category.builder()
+                .name("Synthetic category").slug("synthetic-related").description("Synthetic").build());
+        Category other = categoryRepository.save(Category.builder()
+                .name("Other category").slug("synthetic-other").description("Synthetic").build());
+        Product source = relatedFixture(category, "REL-SOURCE", 5.0, 99, true);
+        Product lower = relatedFixture(category, "REL-LOWER", 4.0, 20, true);
+        Product fewer = relatedFixture(category, "REL-FEWER", 4.5, 2, true);
+        Product more = relatedFixture(category, "REL-MORE", 4.5, 5, true);
+        relatedFixture(category, "REL-INACTIVE", 5.0, 99, false);
+        relatedFixture(other, "REL-OTHER", 5.0, 99, true);
+        assertThat(productRepository.findRelated(category.getId(), source.getId(),
+                org.springframework.data.domain.PageRequest.of(0, 3)))
+                .extracting(Product::getId).containsExactly(more.getId(), fewer.getId(), lower.getId());
+    }
+
+    private Product relatedFixture(Category category, String sku, double rating, int reviews, boolean active) {
+        return productRepository.save(Product.builder().sku(sku).title("Synthetic item").description("Synthetic")
+                .price(BigDecimal.ONE).mrp(BigDecimal.ONE).stockQuantity(1).category(category)
+                .averageRating(rating).reviewCount(reviews).active(active).build());
+    }
+
     @Autowired
     private ProductRepository productRepository;
 

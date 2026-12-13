@@ -153,6 +153,16 @@ class ProductServicesImpl extends ProductServiceHelper implements ProductService
     }
 
     @Override
+    public ApiResponseDto<List<ProductSummaryDto>> relatedProducts(Long productId, int limit) {
+        Product product = findActiveProductOrThrow(productId);
+        int safeLimit = Math.min(12, Math.max(1, limit));
+        List<ProductSummaryDto> related = productRepository
+                .findRelated(product.getCategory().getId(), productId, PageRequest.of(0, safeLimit))
+                .stream().map(this::toSummaryDto).toList();
+        return ApiResponseDto.ok(related, ServiceMessageConstants.PRODUCTS_FETCHED, HttpStatus.OK.value());
+    }
+
+    @Override
     public ApiResponseDto<ProductDto> getProductById(Long productId) {
         Product product = findActiveProductOrThrow(productId);
         return ApiResponseDto.ok(

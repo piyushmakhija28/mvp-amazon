@@ -54,6 +54,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 @DisplayName("ProductServicesImpl Unit Tests")
 class ProductServicesImplUnitTest {
 
+    @Test
+    void relatedProductsBoundsLimitAndUsesProductCategory() {
+        given(productRepository.findById(100L)).willReturn(Optional.of(activeProduct));
+        given(productRepository.findRelated(org.mockito.ArgumentMatchers.eq(10L),
+                org.mockito.ArgumentMatchers.eq(100L), any(Pageable.class))).willReturn(List.of());
+        assertThat(productService.relatedProducts(100L, 50).getData()).isEmpty();
+        then(productRepository).should().findRelated(10L, 100L, org.springframework.data.domain.PageRequest.of(0, 12));
+    }
+
     @Mock
     private ProductRepository productRepository;
 

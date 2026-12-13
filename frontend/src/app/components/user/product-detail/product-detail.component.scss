@@ -434,3 +434,8 @@
 }
 
 }
+ .related-products { margin: 48px 0; }
+ .related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 220px)); gap: 16px; }
+ .related-product { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
+ .related-product img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; }
+ .related-placeholder { display: grid; place-items: center; aspect-ratio: 1; background: #eeeae3; border-radius: 8px; }

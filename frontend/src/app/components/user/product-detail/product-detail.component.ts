@@ -1,10 +1,10 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import type { PageMetadata, ProductDto, ReviewDto } from '../../../dto/shared';
+import type { PageMetadata, ProductDto, ProductSummaryDto, ReviewDto } from '../../../dto/shared';
 import type { ReviewCreateForm, ReviewUpdateForm } from '../../../forms/shared/review.form';
 import { ProductService } from '../../../services/shared/product.service';
 import { LOW_STOCK_THRESHOLD } from '../../../config/store-policy';
@@ -25,7 +25,7 @@ import { ProductBuyBoxComponent } from './product-buy-box.component';
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe, StarRatingComponent, IconComponent, SkeletonComponent,
+  imports: [RouterLink, FormsModule, DatePipe, CurrencyPipe, StarRatingComponent, IconComponent, SkeletonComponent,
     ProductGalleryComponent, ProductBuyBoxComponent],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.scss',
@@ -44,6 +44,7 @@ export class ProductDetailComponent implements OnInit {
 
   protected readonly authService = inject(AuthService);
   protected readonly product = signal<ProductDto | null>(null);
+  protected readonly related = signal<readonly ProductSummaryDto[]>([]);
   protected readonly reviews = signal<readonly ReviewDto[]>([]);
   protected readonly reviewsPage = signal<PageMetadata | null>(null);
   protected readonly reviewsLoading = signal<boolean>(true);
@@ -93,6 +94,11 @@ export class ProductDetailComponent implements OnInit {
         return;
       }
       this.currentProductId = id;
+      this.related.set([]);
+      this.productService.relatedProducts(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (products) => { if (this.currentProductId === id) this.related.set(products); },
+        error: () => { if (this.currentProductId === id) this.related.set([]); },
+      });
       this.quantity = 1;
       this.activeDetailTab.set('details');
       this.reviewRating = 5;

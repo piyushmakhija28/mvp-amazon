@@ -117,6 +117,14 @@ public class ProductController {
         return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
     }
 
+    @GetMapping("/products/{productId}/related")
+    @Operation(summary = "List related products")
+    public ResponseEntity<ApiResponseDto<List<ProductSummaryDto>>> relatedProducts(
+            @PathVariable Long productId, @RequestParam(defaultValue = "4") int limit) {
+        ApiResponseDto<List<ProductSummaryDto>> response = ProductServices.relatedProducts(productId, limit);
+        return ResponseEntity.status(HttpStatus.valueOf(response.getStatus())).body(response);
+    }
+
     /**
      * Lists paginated customer reviews for a product.
      *

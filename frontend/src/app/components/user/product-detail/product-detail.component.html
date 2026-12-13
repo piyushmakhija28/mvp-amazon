@@ -283,5 +283,20 @@
         (quantityStep)="changeQuantity(prod, $event)" (quantityBlur)="clampQuantity(prod)"
         (reviewsRequested)="activeDetailTab.set('reviews')" (purchase)="addToCart($event)" (toggleSaved)="toggleWishlist()" />
     </section>
+    @if (related().length && prod.category; as category) {
+      <section class="related-products" aria-labelledby="related-heading">
+        <h2 id="related-heading">More in {{ category.name }}</h2>
+        <div class="related-grid">
+          @for (item of related(); track item.id) {
+            <a class="related-product" [routerLink]="['/products', item.id]">
+              @if (item.imageUrl) { <img [src]="item.imageUrl" alt="" loading="lazy" /> }
+              @else { <span class="related-placeholder">Image unavailable</span> }
+              <span>{{ item.title }}</span>
+              <strong>{{ item.price | currency:'INR':'symbol':'1.0-2' }}</strong>
+            </a>
+          }
+        </div>
+      </section>
+    }
   }
 </main>

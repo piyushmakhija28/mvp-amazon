@@ -60,6 +60,10 @@ export class ProductService {
     return this.api.get<ProductDto>(`/products/${productId}`);
   }
 
+  relatedProducts(productId: number): Observable<readonly ProductSummaryDto[]> {
+    return this.api.get<readonly ProductSummaryDto[]>(`/products/${productId}/related`);
+  }
+
   /**
    * Lists all active catalog categories with product counts.
    *

@@ -46,6 +46,17 @@ import org.springframework.test.web.servlet.MvcResult;
 @DisplayName("Catalog and Review Integration Tests")
 class CatalogAndReviewIntegrationTest extends IntegrationTestSupport {
 
+    @Test
+    void relatedProductsArePublicAndExcludeTheSource() throws Exception {
+        Product source = productRepository.findBySkuIgnoreCase("ELC-1001").orElseThrow();
+        mockMvc.perform(get("/api/v1/products/{id}/related", source.getId()).param("limit", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(lessThanOrEqualTo(1))))
+                .andExpect(jsonPath("$.data[*].id", org.hamcrest.Matchers.not(hasItem(source.getId().intValue()))));
+        mockMvc.perform(get("/api/v1/products/{id}/related", Long.MAX_VALUE))
+                .andExpect(status().isNotFound());
+    }
+
     @Autowired
     private ReviewRepository reviewRepository;
 
