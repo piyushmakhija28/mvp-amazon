@@ -551,6 +551,39 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/products/{productId}/related:
+    get:
+      tags: [Products]
+      summary: List related products
+      description: Active products in the same category, ordered by rating and review count.
+      operationId: relatedProducts
+      security: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          required: false
+          description: Requested result count; values are bounded to 1 through 12.
+          schema:
+            type: integer
+            default: 4
+      responses:
+        '200':
+          description: Related product summaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListProductSummaryDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/products/categories:
     get:
       tags: [Products]
