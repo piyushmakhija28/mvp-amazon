@@ -1,0 +1,133 @@
+    <aside class="card order-summary" aria-label="Checkout order summary">
+      <button type="button" class="mobile-summary-toggle" [attr.aria-expanded]="expanded()"
+        aria-controls="checkout-summary-content" (click)="expanded.set(!expanded())">
+        <span>{{ expanded() ? 'Hide summary' : 'Show summary' }}</span>
+        <strong>{{ appliedQuote()?.grandTotal ?? cart()?.grandTotal | currency:'INR':'symbol':'1.2-2' }}</strong>
+      </button>
+      <div id="checkout-summary-content" class="summary-content" [class.expanded]="expanded()">
+      <h2>Order Summary</h2>
+      @if (cartLoading()) {
+        <p class="checkout-inline-state" role="status" aria-label="Loading bag" aria-busy="true">
+          <span class="skeleton skeleton-line" aria-hidden="true"></span>
+        </p>
+      } @else if (cartLoadError()) {
+        <div class="checkout-inline-error" role="alert">
+          <p>We couldn't load your bag, so checkout is paused.</p>
+          <button type="button" class="btn btn-secondary" (click)="retry.emit()">
+            Try again
+          </button>
+        </div>
+      } @else if (cart(); as cart) {
+        @if (cart.items.length === 0) {
+          <p>Your bag is empty.</p>
+          <a routerLink="/" class="btn btn-secondary full-btn"
+            >Continue shopping</a
+          >
+        } @else {
+          @if (unavailable()) {
+            <p class="field-error" role="alert">
+              Remove unavailable items from your bag before placing this order.
+            </p>
+          }
+          <div class="coupon-box">
+            <label for="checkout-coupon">Promo code</label>
+            <div class="coupon-input-row">
+              <input
+                id="checkout-coupon"
+                type="text"
+                maxlength="40"
+                placeholder="Enter coupon code"
+                [ngModel]="couponCodeInput()"
+                (ngModelChange)="couponCodeChange.emit($event)"
+                name="couponCodeInput"
+                [disabled]="couponLoading() || appliedQuote() !== null"
+              />
+              @if (appliedQuote()) {
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="remove.emit()"
+                >
+                  Remove
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  [disabled]="couponLoading()"
+                  (click)="apply.emit()"
+                >
+                  {{ couponLoading() ? "Applying…" : "Apply" }}
+                </button>
+              }
+            </div>
+            @if (couponError()) {
+              <p class="inline-error" role="alert">{{ couponError() }}</p>
+            }
+            @if (appliedQuote(); as quote) {
+              <p class="coupon-applied-msg" role="status">
+                {{ quote.couponCode }} applied ({{ quote.couponDescription }})
+              </p>
+            }
+          </div>
+          <div class="summary-line tabular-nums">
+            <span>Subtotal ({{ cart.totalItems }} items)</span>
+            <span>{{
+              appliedQuote()?.subtotal ?? cart.subtotal
+                | currency: "INR" : "symbol" : "1.2-2"
+            }}</span>
+          </div>
+          <div class="summary-line tabular-nums">
+            <span>Estimated GST</span>
+            <span>{{
+              appliedQuote()?.gstAmount ?? cart.estimatedGst
+                | currency: "INR" : "symbol" : "1.2-2"
+            }}</span>
+          </div>
+          <div class="summary-line tabular-nums">
+            <span>Delivery</span>
+            <span>{{
+              (appliedQuote()?.shippingFee ?? cart.deliveryFee) === 0
+                ? "FREE"
+                : (appliedQuote()?.shippingFee ?? cart.deliveryFee
+                  | currency: "INR" : "symbol" : "1.2-2")
+            }}</span>
+          </div>
+          @if (appliedQuote(); as quote) {
+            <div class="summary-line tabular-nums coupon-discount-line">
+              <span>Promo ({{ quote.couponCode }})</span>
+              <span
+                >-{{
+                  quote.discountAmount | currency: "INR" : "symbol" : "1.2-2"
+                }}</span
+              >
+            </div>
+          }
+          <hr class="divider" />
+          <div class="summary-total tabular-nums">
+            <span>Total</span>
+            <span>{{
+              appliedQuote()?.grandTotal ?? cart.grandTotal
+                | currency: "INR" : "symbol" : "1.2-2"
+            }}</span>
+          </div>
+
+        }
+      } @else if (pendingOrder(); as order) {
+        <p>Order #{{ order.id }} is awaiting payment.</p>
+        <button
+          type="button"
+          class="btn btn-primary full-btn"
+          [disabled]="processing()"
+          (click)="place.emit()"
+        >
+          {{ processing() ? "Processing…" : "Retry payment" }}
+        </button>
+      } @else {
+        <p>
+          Your bag isn't available right now. Refresh checkout after
+          reconnecting.
+        </p>
+      }
+      </div>
+    </aside>

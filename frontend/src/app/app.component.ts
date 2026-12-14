@@ -21,11 +21,17 @@ export class AppComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly isAdminRoute = signal(this.router.url.startsWith('/admin'));
+  protected readonly minimalChrome = signal(false);
 
   constructor() {
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe((event) => this.isAdminRoute.set(event.urlAfterRedirects.startsWith('/admin')));
+    ).subscribe((event) => {
+      this.isAdminRoute.set(event.urlAfterRedirects.startsWith('/admin'));
+      let route = this.router.routerState.snapshot.root;
+      while (route.firstChild) route = route.firstChild;
+      this.minimalChrome.set(route.data['minimalChrome'] === true);
+    });
   }
 }

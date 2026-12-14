@@ -1,6 +1,6 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 
-<header class="site-header" [class.search-is-open]="mobileSearchOpen()">
+<header class="site-header" [class.search-is-open]="mobileSearchOpen()" [class.checkout-minimal]="minimal()">
   <div class="nav-primary">
     <div class="container-app nav-primary-inner">
       <a routerLink="/" class="brand-logo" aria-label="Marketlane home">
@@ -13,6 +13,7 @@
         </svg>
         <span class="brand-name">Marketlane</span>
       </a>
+      @if (minimal()) { <a routerLink="/cart" class="checkout-back">Back to bag</a> }
 
       <div class="search-wrap">
         <form class="search-bar" role="search" (ngSubmit)="onSearchSubmit()">

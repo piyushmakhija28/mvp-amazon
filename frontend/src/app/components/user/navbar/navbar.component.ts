@@ -7,6 +7,7 @@ import {
   OnInit,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -55,6 +56,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavbarComponent implements OnInit {
+  readonly minimal = input(false);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly productService = inject(ProductService);

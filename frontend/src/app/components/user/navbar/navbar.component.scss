@@ -379,3 +379,11 @@
     border-radius: var(--radius-control);
   }
 }
+.checkout-minimal .search-wrap,
+.checkout-minimal .nav-actions,
+.checkout-minimal .category-nav,
+.checkout-minimal .mobile-search-row,
+.checkout-minimal .mobile-nav-drawer,
+.checkout-minimal .mobile-nav-scrim { display: none; }
+.checkout-minimal .nav-primary-inner { justify-content: space-between; }
+.checkout-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand-accent); font-weight: 600; }

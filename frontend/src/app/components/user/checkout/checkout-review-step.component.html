@@ -1,0 +1,36 @@
+<section aria-labelledby="review-heading">
+  <h2 id="review-heading">Review your order</h2>
+  <h3>Items</h3>
+  @for (item of cart()?.items ?? []; track item.id) {
+    <div class="review-item">
+      @if (item.imageUrl) { <img [src]="item.imageUrl" alt="" /> }
+      <div><strong>{{ item.title }}</strong><p>Qty {{ item.quantity }}</p></div>
+      <strong>{{ item.lineTotal | currency:'INR':'symbol':'1.2-2' }}</strong>
+    </div>
+  }
+  <div class="review-section">
+    <div class="review-heading"><h3>Delivery address</h3>
+      <button type="button" aria-label="Edit delivery address" (click)="edit.emit(0)">Edit</button>
+    </div>
+    @if (address(); as selected) {
+      <p>{{ selected.fullName }}</p><p>{{ selected.line1 }} @if (selected.line2) {, {{ selected.line2 }} }</p>
+      <p>{{ selected.city }}, {{ selected.state }} {{ selected.postalCode }}, {{ selected.country }}</p>
+      <p>{{ selected.phone }}</p>
+    }
+    @if (notes()) { <p>Instructions: {{ notes() }}</p> }
+  </div>
+  <div class="review-section">
+    <div class="review-heading"><h3>Payment method</h3>
+      <button type="button" aria-label="Edit payment method" (click)="edit.emit(1)">Edit</button>
+    </div>
+    <p>{{ method() === 'COD' ? 'Cash on delivery' : method() === 'CARD' ? 'Card' :
+      method() === 'UPI' ? 'UPI' : 'Net banking' }}
+      @if (method() === 'CARD' && cardLast4()) { <span> ending in {{ cardLast4() }}</span> }
+    </p>
+  </div>
+  @if (cart()?.items?.length) {
+    <button type="button" class="btn btn-primary place-order" [disabled]="!canPlace()" (click)="place.emit()">
+      {{ processing() ? 'Processing…' : 'Place order' }}
+    </button>
+  }
+</section>

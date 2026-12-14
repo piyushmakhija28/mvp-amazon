@@ -1,10 +1,10 @@
 <div class="app-shell">
-  @if (!isAdminRoute()) { <app-navbar /> }
+  @if (!isAdminRoute()) { <app-navbar [minimal]="minimalChrome()" /> }
   <main id="main-content" class="app-main" tabindex="-1">
     <router-outlet />
   </main>
   @if (!isAdminRoute()) {
-    <app-footer />
+    <app-footer [minimal]="minimalChrome()" />
   }
   <app-toast-container />
 </div>

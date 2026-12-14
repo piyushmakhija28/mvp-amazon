@@ -35,6 +35,9 @@ import { OrderService } from '../../../services/user/order.service';
 import { PaymentService } from '../../../services/user/payment.service';
 import { DemoModeService } from '../../../services/shared/demo-mode.service';
 import { COD_MAX_ORDER_TOTAL } from '../../../config/store-policy';
+import { CheckoutStepperComponent } from './checkout-stepper.component';
+import { CheckoutSummaryComponent } from './checkout-summary.component';
+import { CheckoutReviewStepComponent } from './checkout-review-step.component';
 
 interface RazorpaySuccessResponse {
   readonly razorpay_payment_id: string;
@@ -75,7 +78,8 @@ let razorpayScriptPromise: Promise<void> | undefined;
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [RouterLink, FormsModule, CurrencyPipe, IconComponent],
+  imports: [RouterLink, FormsModule, CurrencyPipe, IconComponent, CheckoutStepperComponent,
+    CheckoutSummaryComponent, CheckoutReviewStepComponent],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -102,6 +106,9 @@ export class CheckoutComponent implements OnInit {
   protected readonly addressesLoadError = signal(false);
   protected readonly savingAddress = signal(false);
   protected readonly selectedAddressId = signal<number | null>(null);
+  protected selectedAddress(): AddressDto | undefined {
+    return this.addresses().find(address => address.id === this.selectedAddressId());
+  }
   protected readonly showAddressForm = signal<boolean>(false);
   protected readonly processing = signal<boolean>(false);
   protected readonly activePayment = signal<PaymentDto | null>(null);

@@ -33,6 +33,7 @@ export const routes: Routes = [
   {
     path: 'checkout',
     title: 'Checkout',
+    data: { minimalChrome: true },
     canActivate: [authGuard],
     loadComponent: () => import('./components/user/checkout/checkout.component').then((m) => m.CheckoutComponent)
   },

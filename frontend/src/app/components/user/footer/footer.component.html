@@ -1,5 +1,5 @@
 <footer class="site-footer">
-  <div class="container-app footer-main">
+  @if (!minimal()) { <div class="container-app footer-main">
     <a routerLink="/" class="footer-brand" aria-label="Marketlane home">
       <svg viewBox="0 0 28 28" aria-hidden="true">
         <path d="M4 20V8h3.5l3.4 5.6L14.3 8h3.5v12h-3.4v-6.2l-3.5 5.4-3.5-5.4V20H4Z" fill="currentColor" />
@@ -26,7 +26,7 @@
         <a routerLink="/auth/login">Sign in</a>
       </section>
     </nav>
-  </div>
+  </div> }
 
   <div class="footer-legal">
     <div class="container-app">© {{ year }} Marketlane</div>

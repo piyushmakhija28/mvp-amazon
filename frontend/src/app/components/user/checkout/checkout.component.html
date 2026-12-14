@@ -8,24 +8,14 @@
           {{ cartService.itemCount() === 1 ? "item" : "items" }})</span
         >
       </h1>
-      <p class="checkout-intro">
-        Confirm delivery, choose how to pay, and review the final total.
-      </p>
     </div>
   </div>
 
-  <ol class="checkout-progress" aria-label="Checkout steps">
-    @for (step of ['Address', 'Payment', 'Review']; track step; let i = $index) {
-      <li [attr.aria-current]="checkoutStep() === i ? 'step' : null" [class.complete]="checkoutStep() > i">
-        <span>{{ i + 1 }}</span>
-        <strong>{{ step }}</strong>
-      </li>
-    }
-  </ol>
+  <app-checkout-stepper [step]="checkoutStep()" />
 
   <div class="checkout-layout">
     <div class="checkout-steps">
-      @if (checkoutStep() > 0) {
+      @if (checkoutStep() === 1) {
         <div class="completed-step"><span>Address selected</span><button type="button" class="step-edit" (click)="checkoutStep.set(0)">Edit</button></div>
       }
       @if (checkoutStep() === 0) {
@@ -218,12 +208,6 @@
       </section>
       }
 
-      @if (checkoutStep() > 1) {
-        <div class="completed-step">
-          <span>Payment method selected</span>
-          <button type="button" class="step-edit" (click)="checkoutStep.set(1)">Edit</button>
-        </div>
-      }
       @if (checkoutStep() === 1) {
       <section class="card" aria-label="Payment method">
         <h2>Payment method</h2>
@@ -395,150 +379,19 @@
         <button type="button" class="btn btn-primary step-continue" (click)="continueToReview()">Review order</button>
       </section>
       }
-      @if (checkoutStep() === 2) { <section class="card"><h2>Review your order</h2><p>Check your bag and total before placing the order.</p></section> }
+      @if (checkoutStep() === 2) {
+        <app-checkout-review-step [cart]="cartService.cart()" [address]="selectedAddress()" [notes]="deliveryNotes"
+          [method]="paymentMethod" [cardLast4]="cardLast4.slice(-4)" [canPlace]="canPlaceOrder(cartService.cart())"
+          [processing]="processing()" (edit)="checkoutStep.set($event)" (place)="placeOrderAndPay()" />
+      }
     </div>
 
-    @if (checkoutStep() === 2) {
-    <aside class="card order-summary" aria-label="Checkout order summary">
-      <h2>Order Summary</h2>
-      @if (cartService.cartLoading()) {
-        <p class="checkout-inline-state" role="status" aria-label="Loading bag" aria-busy="true">
-          <span class="skeleton skeleton-line" aria-hidden="true"></span>
-        </p>
-      } @else if (cartService.cartLoadError()) {
-        <div class="checkout-inline-error" role="alert">
-          <p>We couldn't load your bag, so checkout is paused.</p>
-          <button type="button" class="btn btn-secondary" (click)="retryCart()">
-            Try again
-          </button>
-        </div>
-      } @else if (cartService.cart(); as cart) {
-        @if (cart.items.length === 0) {
-          <p>Your bag is empty.</p>
-          <a routerLink="/" class="btn btn-secondary full-btn"
-            >Continue shopping</a
-          >
-        } @else {
-          @if (hasUnavailableItems(cart)) {
-            <p class="field-error" role="alert">
-              Remove unavailable items from your bag before placing this order.
-            </p>
-          }
-          <div class="coupon-box">
-            <label for="checkout-coupon">Promo code</label>
-            <div class="coupon-input-row">
-              <input
-                id="checkout-coupon"
-                type="text"
-                maxlength="40"
-                placeholder="Enter coupon code"
-                [(ngModel)]="couponCodeInput"
-                name="couponCodeInput"
-                [disabled]="couponLoading() || appliedQuote() !== null"
-              />
-              @if (appliedQuote()) {
-                <button
-                  type="button"
-                  class="btn btn-secondary"
-                  (click)="removeCoupon()"
-                >
-                  Remove
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="btn btn-secondary"
-                  [disabled]="couponLoading()"
-                  (click)="applyCoupon()"
-                >
-                  {{ couponLoading() ? "Applying…" : "Apply" }}
-                </button>
-              }
-            </div>
-            @if (couponError()) {
-              <p class="inline-error" role="alert">{{ couponError() }}</p>
-            }
-            @if (appliedQuote(); as quote) {
-              <p class="coupon-applied-msg" role="status">
-                {{ quote.couponCode }} applied ({{ quote.couponDescription }})
-              </p>
-            }
-          </div>
-          <div class="summary-line tabular-nums">
-            <span>Subtotal ({{ cart.totalItems }} items)</span>
-            <span>{{
-              appliedQuote()?.subtotal ?? cart.subtotal
-                | currency: "INR" : "symbol" : "1.2-2"
-            }}</span>
-          </div>
-          <div class="summary-line tabular-nums">
-            <span>Estimated GST</span>
-            <span>{{
-              appliedQuote()?.gstAmount ?? cart.estimatedGst
-                | currency: "INR" : "symbol" : "1.2-2"
-            }}</span>
-          </div>
-          <div class="summary-line tabular-nums">
-            <span>Delivery</span>
-            <span>{{
-              (appliedQuote()?.shippingFee ?? cart.deliveryFee) === 0
-                ? "FREE"
-                : (appliedQuote()?.shippingFee ?? cart.deliveryFee
-                  | currency: "INR" : "symbol" : "1.2-2")
-            }}</span>
-          </div>
-          @if (appliedQuote(); as quote) {
-            <div class="summary-line tabular-nums coupon-discount-line">
-              <span>Promo ({{ quote.couponCode }})</span>
-              <span
-                >-{{
-                  quote.discountAmount | currency: "INR" : "symbol" : "1.2-2"
-                }}</span
-              >
-            </div>
-          }
-          <hr class="divider" />
-          <div class="summary-total tabular-nums">
-            <span>Total</span>
-            <span>{{
-              appliedQuote()?.grandTotal ?? cart.grandTotal
-                | currency: "INR" : "symbol" : "1.2-2"
-            }}</span>
-          </div>
-
-          <button
-            type="button"
-            class="btn btn-primary full-btn"
-            [disabled]="!canPlaceOrder(cart)"
-            (click)="placeOrderAndPay()"
-          >
-            {{
-              processing()
-                ? "Processing…"
-                : paymentMethod === "COD"
-                  ? "Place order"
-                  : "Continue to secure payment"
-            }}
-          </button>
-        }
-      } @else if (pendingOrder(); as order) {
-        <p>Order #{{ order.id }} is awaiting payment.</p>
-        <button
-          type="button"
-          class="btn btn-primary full-btn"
-          [disabled]="processing()"
-          (click)="placeOrderAndPay()"
-        >
-          {{ processing() ? "Processing…" : "Retry payment" }}
-        </button>
-      } @else {
-        <p>
-          Your bag isn't available right now. Refresh checkout after
-          reconnecting.
-        </p>
-      }
-    </aside>
-    }
+    <app-checkout-summary [cart]="cartService.cart()" [cartLoading]="cartService.cartLoading()"
+      [cartLoadError]="cartService.cartLoadError()" [unavailable]="cartService.cart() ? hasUnavailableItems(cartService.cart()!) : false"
+      [appliedQuote]="appliedQuote()" [couponLoading]="couponLoading()"
+      [couponError]="couponError()" [couponCodeInput]="couponCodeInput" [processing]="processing()"
+      [pendingOrder]="pendingOrder()" (couponCodeChange)="couponCodeInput = $event"
+      (retry)="retryCart()" (apply)="applyCoupon()" (remove)="removeCoupon()" (place)="placeOrderAndPay()" />
   </div>
 </div>
 

@@ -1,0 +1,7 @@
+<ol class="checkout-progress" aria-label="Checkout steps">
+  @for (label of ['Address', 'Payment', 'Review']; track label; let i = $index) {
+    <li [attr.aria-current]="step() === i ? 'step' : null" [class.complete]="step() > i">
+      <span>{{ i + 1 }}</span><strong>{{ label }}</strong>
+    </li>
+  }
+</ol>
