@@ -12,7 +12,7 @@
 - [x] P09 Style architecture, done honestly — build passed (style warnings), UI lint passed (140 files), unit tests passed (64), fixture e2e passed (17). Opened after/{desktop,mobile}-{home,cart-drawer,product-detail,product-reviews} and after/{desktop,mobile}-admin-{overview,products,product-drawer,orders,categories,inventory-ledger,coupons,returns,reviews,support-tickets,customers}.png. Weakest: mobile overview has unused KPI space; checkout summary remains hidden before review (P02).
 - [x] P10 Stretch: admin facade seams — extracted pure status/chart helpers and route-provided products/orders stores; product mutations, status updates, shipment drafts and COD orchestration delegate to stores. Build and UI lint passed; 70 unit tests and 23 fixture e2e passed. Opened after/pass4-{desktop,mobile}-gallery.png and after/{desktop,mobile}-admin-orders.png. Weakest: mobile product drawer needs scrolling; mobile order cards are tall.
 - [x] P11 Related products — user approved adding this endpoint to the maintained contract; full backend suite passed (375 tests), public bounded related endpoint, category/rating ordering and PDP row; backend ProductServicesImplUnitTest (10), ProductRepositoryIntegrationTest and related controller integration passed; build, UI lint, 68 unit tests and 19 fixture e2e passed. Opened after/pass4-desktop-related.png and pass4-mobile-related.png. Weakest: generic missing-image placeholder; long mobile category heading wraps.
-- BLOCKED: P12 Admin orders CSV export — full backend contract test fails because documenting the new route requires forbidden docs/api/openapi.yaml edits; streamed admin-only CSV, 5,000-row cap, formula escaping and status/search filtering; backend exporter unit tests and customer-403/admin-stream integration passed, build and UI lint passed, 68 unit tests and 21 fixture e2e passed. Opened after/pass4-desktop-export.png and pass4-mobile-export.png. Weakest: long mobile order cards; search only filters the current page on screen while CSV searches all matching orders.
+- [x] P12 Admin orders CSV export — user approved adding this endpoint to the maintained contract; full backend suite passed (375 tests), streamed admin-only CSV, 5,000-row cap, formula escaping and status/search filtering; backend exporter unit tests and customer-403/admin-stream integration passed, build and UI lint passed, 68 unit tests and 21 fixture e2e passed. Opened after/pass4-desktop-export.png and pass4-mobile-export.png. Weakest: long mobile order cards; search only filters the current page on screen while CSV searches all matching orders.
 
 ## Baseline observations
 
@@ -27,7 +27,7 @@
 
 ## Final backend gate
 
-- FAILED: full `mvn -q test` exited 1; ApiContractIntegrationTest requires the two new routes in docs/api/openapi.yaml. The pass explicitly prohibits editing that file; the test was not weakened. P11 and P12 changes and their passing targeted tests remain on the branch for review.
+- Previous full `mvn -q test` failed because the two new routes were missing from the maintained contract. The user approved those two documentation entries; the contract test passed (6 tests) and the subsequent full backend suite passed (375 tests, 0 failures).
 
 ## Current-session verification
 

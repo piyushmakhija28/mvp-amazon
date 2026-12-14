@@ -1926,6 +1926,38 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /api/v1/admin/orders/export:
+    get:
+      tags: [Admin]
+      summary: Export filtered orders as CSV
+      description: Streams at most 5,000 matching orders; administrator access required.
+      operationId: exportOrders
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive search across the order summary.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: CSV download
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/v1/admin/orders/{orderId}/status:
     patch:
       tags: [Admin]
