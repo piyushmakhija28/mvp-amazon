@@ -40,9 +40,9 @@ export class ApiClientService {
    * @param path - Endpoint path relative to the API base URL
    * @returns Observable emitting the binary Blob
    */
-  getBlob(path: string): Observable<Blob> {
+  getBlob(path: string, query?: Record<string, QueryParamValue>): Observable<Blob> {
     return this.http
-      .get(`${this.baseUrl}${path}`, { responseType: 'blob' })
+      .get(`${this.baseUrl}${path}`, { responseType: 'blob', params: this.buildParams(query) })
       .pipe(catchError((err: unknown) => this.handleError(err)));
   }
 

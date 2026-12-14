@@ -101,6 +101,10 @@ export class AdminService {
     return this.api.get<PageDto<OrderSummaryDto>>('/admin/orders', { status, page, size });
   }
 
+  exportOrders(status?: OrderStatus, q?: string): Observable<Blob> {
+    return this.api.getBlob('/admin/orders/export', { status, q });
+  }
+
   /**
    * Updates an order's fulfillment status and records a timeline entry.
    *

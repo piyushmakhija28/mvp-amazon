@@ -22,6 +22,7 @@
       </select>
       <span class="count-pill">{{ workspace.orderTotalElements() }} orders</span>
       <button type="button" class="btn btn-primary" (click)="workspace.loadOrders()">Refresh</button>
+      <button type="button" class="btn btn-secondary" (click)="workspace.exportOrders()">Export CSV</button>
     </div>
     <div
       class="table-wrap"

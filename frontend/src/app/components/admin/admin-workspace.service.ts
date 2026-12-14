@@ -1075,6 +1075,20 @@ export class AdminWorkspaceService {
     this.orderStore.load(this.orderStatusFilter, this.pageSize);
   }
 
+  public exportOrders(): void {
+    this.adminService.exportOrders(this.orderStatusFilter || undefined, this.adminSearch().trim()).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'orders.csv';
+        anchor.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (err: Error) => this.toastService.showError(err.message || 'Orders could not be exported.'),
+    });
+  }
+
   public changeOrderPage(page: number): void {
     if (page < 0 || page >= this.orderTotalPages()) return;
     this.orderPage.set(page);

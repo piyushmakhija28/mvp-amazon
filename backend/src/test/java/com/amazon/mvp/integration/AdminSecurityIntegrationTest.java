@@ -47,10 +47,26 @@ import org.springframework.test.web.servlet.MvcResult;
  * dashboard KPIs, catalog CRUD, order fulfillment transitions, and RBAC enforcement.
  */
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 @DisplayName("Admin & Security RBAC Integration Tests")
 class AdminSecurityIntegrationTest {
+
+    @Test
+    void customerCannotExportOrders() throws Exception {
+        String email = "synthetic-" + UUID.randomUUID() + "@example.test";
+        String customerToken = registerAndLoginCustomer(email);
+        mockMvc.perform(get("/api/v1/admin/orders/export").header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isForbidden());
+        var user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        user.setRole(Role.ADMIN);
+        userRepository.saveAndFlush(user);
+        mockMvc.perform(get("/api/v1/admin/orders/export")
+                        .param("status", "PAID").header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .contentTypeCompatibleWith("text/csv"));
+    }
 
     @Autowired
     private MockMvc mockMvc;

@@ -4,6 +4,7 @@ import com.amazon.mvp.service.AdminCatalogCouponService;
 import com.amazon.mvp.service.AdminOperationsService;
 import com.amazon.mvp.service.AdminServices;
 import com.amazon.mvp.service.AdminDashboardAnalyticsService;
+import com.amazon.mvp.service.AdminOrderCsvExporter;
 import com.amazon.mvp.service.ReturnService;
 import com.amazon.mvp.service.SupportTicketService;
 
@@ -57,6 +58,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpHeaders;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 /**
  * REST controller exposing store administrator dashboard metrics, catalog CRUD, and order fulfillment endpoints.
@@ -67,6 +71,17 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasRole('ADMIN')")
 @Tag(name = "Admin", description = "Store administrator dashboard metrics, catalog CRUD, and order fulfillment")
 public class AdminController {
+
+    private final AdminOrderCsvExporter orderCsvExporter;
+
+    @GetMapping(value = "/orders/export", produces = "text/csv")
+    @Operation(summary = "Export filtered orders as CSV")
+    public void exportOrders(@RequestParam(required = false) OrderStatus status,
+            @RequestParam(required = false) String q, HttpServletResponse response) throws IOException {
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=orders.csv");
+        response.setContentType("text/csv;charset=UTF-8");
+        orderCsvExporter.write(status, q, response.getOutputStream());
+    }
 
     private final AdminServices AdminServices;
     private final AdminDashboardAnalyticsService dashboardAnalyticsService;
