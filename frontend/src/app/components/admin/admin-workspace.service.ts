@@ -132,21 +132,8 @@ export class AdminWorkspaceService {
   public readonly userPage = signal(0);
   public readonly userTotalElements = signal(0);
   public readonly userTotalPages = signal(0);
-  public readonly codCollectionReferences = signal<
-    Readonly<Record<number, string>>
-  >({});
-  public readonly shipmentDrafts = signal<
-    Readonly<
-      Record<
-        number,
-        {
-          readonly shippingCarrier: string;
-          readonly trackingNumber: string;
-          readonly trackingUrl: string;
-        }
-      >
-    >
-  >({});
+  public readonly codCollectionReferences = this.orderStore.codCollectionReferences;
+  public readonly shipmentDrafts = this.orderStore.shipmentDrafts;
   public readonly pageSize = 50;
   public readonly activeTab = signal<
     | 'overview'
@@ -828,15 +815,7 @@ export class AdminWorkspaceService {
         galleryUrls: [...this.productGalleryUrls],
         isPrimeEligible: this.productForm.isPrimeEligible,
       };
-      this.adminService.updateProduct(editId, updatePayload).subscribe({
-        next: () => {
-          this.showProductForm.set(false);
-          this.loadProducts();
-          this.loadDashboard();
-          this.toastService.showSuccess('Product updated.');
-        },
-        error: (err: Error) => this.toastService.showError(err.message),
-      });
+      this.productStore.update(editId, updatePayload, () => this.refreshAfterProductSave());
       return;
     }
 
@@ -850,15 +829,17 @@ export class AdminWorkspaceService {
       stockQuantity: Number(this.productForm.stockQuantity),
       categoryId: Number(this.productForm.categoryId),
     };
-    this.adminService.createProduct(createPayload).subscribe({
-      next: () => {
-        this.showProductForm.set(false);
-        this.loadProducts();
-        this.loadDashboard();
-        this.toastService.showSuccess('Product created.');
-      },
-      error: (err: Error) => this.toastService.showError(err.message),
-    });
+    this.productStore.create(createPayload, () => this.refreshAfterProductSave());
+  }
+
+  private refreshAfterProductSave(): void {
+    this.showProductForm.set(false);
+    this.refreshAfterProductChange();
+  }
+
+  private refreshAfterProductChange(): void {
+    this.loadProducts();
+    this.loadDashboard();
   }
 
   /**
@@ -876,28 +857,12 @@ export class AdminWorkspaceService {
   }
 
   private archiveProduct(productId: number): void {
-    this.adminService.deleteProduct(productId).subscribe({
-      next: () => {
-        this.loadProducts();
-        this.loadDashboard();
-        this.toastService.showInfo('Product archived.');
-      },
-      error: (err: Error) => this.toastService.showError(err.message),
-    });
+    this.productStore.archive(productId, () => this.refreshAfterProductChange());
   }
 
   /** Re-enables or archives a catalog item using the backend's active flag. */
   public setProductActive(productId: number, active: boolean): void {
-    this.adminService.updateProduct(productId, { active }).subscribe({
-      next: () => {
-        this.loadProducts();
-        this.loadDashboard();
-        this.toastService.showSuccess(
-          active ? 'Product restored.' : 'Product archived.',
-        );
-      },
-      error: (err: Error) => this.toastService.showError(err.message),
-    });
+    this.productStore.setActive(productId, active, () => this.refreshAfterProductChange());
   }
 
   /**
@@ -920,38 +885,12 @@ export class AdminWorkspaceService {
   }
 
   private applyOrderStatus(orderId: number, status: OrderStatus): void {
-    const draft = this.shipmentDraft(orderId);
-    const payload =
-      status === 'SHIPPED'
-        ? {
-            status,
-            ...(draft.shippingCarrier.trim()
-              ? { shippingCarrier: draft.shippingCarrier.trim() }
-              : {}),
-            ...(draft.trackingNumber.trim()
-              ? { trackingNumber: draft.trackingNumber.trim() }
-              : {}),
-            ...(draft.trackingUrl.trim()
-              ? { trackingUrl: draft.trackingUrl.trim() }
-              : {}),
-          }
-        : { status };
+    this.orderStore.updateStatus(orderId, status, () => this.refreshAfterOrderChange());
+  }
 
-    this.adminService.updateOrderStatus(orderId, payload).subscribe({
-      next: () => {
-        if (status === 'SHIPPED') {
-          this.shipmentDrafts.update((current) => {
-            const next = { ...current };
-            delete next[orderId];
-            return next;
-          });
-        }
-        this.loadOrders();
-        this.loadDashboard();
-        this.toastService.showSuccess(`Order status updated to ${status}.`);
-      },
-      error: (err: Error) => this.toastService.showError(err.message),
-    });
+  private refreshAfterOrderChange(): void {
+    this.loadOrders();
+    this.loadDashboard();
   }
 
   public shipmentDraft(orderId: number): {
@@ -959,13 +898,7 @@ export class AdminWorkspaceService {
     readonly trackingNumber: string;
     readonly trackingUrl: string;
   } {
-    return (
-      this.shipmentDrafts()[orderId] ?? {
-        shippingCarrier: '',
-        trackingNumber: '',
-        trackingUrl: '',
-      }
-    );
+    return this.orderStore.shipmentDraft(orderId);
   }
 
   public setShipmentDraftField(
@@ -973,14 +906,7 @@ export class AdminWorkspaceService {
     field: 'shippingCarrier' | 'trackingNumber' | 'trackingUrl',
     value: string,
   ): void {
-    this.shipmentDrafts.update((current) => {
-      const existing = current[orderId] ?? {
-        shippingCarrier: '',
-        trackingNumber: '',
-        trackingUrl: '',
-      };
-      return { ...current, [orderId]: { ...existing, [field]: value } };
-    });
+    this.orderStore.setShipmentDraftField(orderId, field, value);
   }
 
   public needsCodCollection(order: OrderSummaryDto): boolean {
@@ -1011,24 +937,7 @@ export class AdminWorkspaceService {
 
   /** Records cash received for a delivered COD order; actor identity comes from the authenticated API session. */
   public recordCodCollection(orderId: number): void {
-    const reference = this.codCollectionReference(orderId).trim();
-    this.adminService
-      .recordCodCollection(orderId, reference ? { reference } : {})
-      .subscribe({
-        next: (collection) => {
-          this.codCollectionReferences.update((current) => {
-            const next = { ...current };
-            delete next[orderId];
-            return next;
-          });
-          this.loadOrders();
-          this.loadDashboard();
-          this.toastService.showSuccess(
-            `COD collection recorded for ${collection.orderNumber}${collection.reference ? ` (${collection.reference})` : ''}.`,
-          );
-        },
-        error: (err: Error) => this.toastService.showError(err.message),
-      });
+    this.orderStore.recordCodCollection(orderId, () => this.refreshAfterOrderChange());
   }
 
   /** Updates a user's role or enabled state; server-side last-admin and authorization checks remain authoritative. */

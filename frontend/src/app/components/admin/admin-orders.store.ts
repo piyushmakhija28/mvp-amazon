@@ -13,6 +13,54 @@ export class AdminOrdersStore {
   readonly page = signal(0);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+  readonly codCollectionReferences = signal<Readonly<Record<number, string>>>({});
+  readonly shipmentDrafts = signal<Readonly<Record<number, {
+    readonly shippingCarrier: string; readonly trackingNumber: string; readonly trackingUrl: string;
+  }>>>({});
+
+  shipmentDraft(orderId: number): { readonly shippingCarrier: string; readonly trackingNumber: string; readonly trackingUrl: string } {
+    return this.shipmentDrafts()[orderId] ?? { shippingCarrier: '', trackingNumber: '', trackingUrl: '' };
+  }
+
+  setShipmentDraftField(orderId: number, field: 'shippingCarrier' | 'trackingNumber' | 'trackingUrl', value: string): void {
+    this.shipmentDrafts.update(current => ({ ...current, [orderId]: { ...this.shipmentDraft(orderId), [field]: value } }));
+  }
+
+  updateStatus(orderId: number, status: OrderStatus, onUpdated: () => void): void {
+    const draft = this.shipmentDraft(orderId);
+    const payload = status === 'SHIPPED' ? {
+      status,
+      ...(draft.shippingCarrier.trim() ? { shippingCarrier: draft.shippingCarrier.trim() } : {}),
+      ...(draft.trackingNumber.trim() ? { trackingNumber: draft.trackingNumber.trim() } : {}),
+      ...(draft.trackingUrl.trim() ? { trackingUrl: draft.trackingUrl.trim() } : {}),
+    } : { status };
+    this.api.updateOrderStatus(orderId, payload).subscribe({
+      next: () => {
+        if (status === 'SHIPPED') this.shipmentDrafts.update(current => {
+          const next = { ...current }; delete next[orderId]; return next;
+        });
+        onUpdated();
+        this.toast.showSuccess(`Order status updated to ${status}.`);
+      },
+      error: (err: Error) => this.toast.showError(err.message),
+    });
+  }
+
+  recordCodCollection(orderId: number, onUpdated: () => void): void {
+    const reference = (this.codCollectionReferences()[orderId] ?? '').trim();
+    this.api.recordCodCollection(orderId, reference ? { reference } : {}).subscribe({
+      next: collection => {
+        this.codCollectionReferences.update(current => {
+          const next = { ...current }; delete next[orderId]; return next;
+        });
+        onUpdated();
+        this.toast.showSuccess(
+          `COD collection recorded for ${collection.orderNumber}${collection.reference ? ` (${collection.reference})` : ''}.`,
+        );
+      },
+      error: (err: Error) => this.toast.showError(err.message),
+    });
+  }
 
   load(status: OrderStatus | '', pageSize: number): void {
     this.loading.set(true);

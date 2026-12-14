@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { ProductDto } from '../../dto/shared';
+import type { ProductCreateForm, ProductUpdateForm } from '../../forms/admin/product.form';
 import { AdminService } from '../../services/admin/admin.service';
 import { ToastService } from '../../services/shared/toast.service';
 
@@ -13,6 +14,34 @@ export class AdminProductsStore {
   readonly page = signal(0);
   readonly totalElements = signal(0);
   readonly totalPages = signal(0);
+
+  create(payload: ProductCreateForm, onSaved: () => void): void {
+    this.api.createProduct(payload).subscribe({
+      next: () => { onSaved(); this.toast.showSuccess('Product created.'); },
+      error: (err: Error) => this.toast.showError(err.message),
+    });
+  }
+
+  update(id: number, payload: ProductUpdateForm, onSaved: () => void): void {
+    this.api.updateProduct(id, payload).subscribe({
+      next: () => { onSaved(); this.toast.showSuccess('Product updated.'); },
+      error: (err: Error) => this.toast.showError(err.message),
+    });
+  }
+
+  archive(id: number, onSaved: () => void): void {
+    this.api.deleteProduct(id).subscribe({
+      next: () => { onSaved(); this.toast.showInfo('Product archived.'); },
+      error: (err: Error) => this.toast.showError(err.message),
+    });
+  }
+
+  setActive(id: number, active: boolean, onSaved: () => void): void {
+    this.api.updateProduct(id, { active }).subscribe({
+      next: () => { onSaved(); this.toast.showSuccess(active ? 'Product restored.' : 'Product archived.'); },
+      error: (err: Error) => this.toast.showError(err.message),
+    });
+  }
 
   load(filter: 'all' | 'active' | 'archived', pageSize: number): void {
     const active = filter === 'all' ? undefined : filter === 'active';
