@@ -11,7 +11,7 @@ export default defineConfig({
   timeout: 45_000,
   projects: [
     { name: 'fixtures', testIgnore: '**/account-and-admin.spec.ts' },
-    { name: 'live', testMatch: '**/account-and-admin.spec.ts' }
+    { name: 'live', testMatch: '**/account-and-admin.spec.ts', use: { trace: 'off', screenshot: 'off' } }
   ],
   webServer: {
     command: 'npm run start -- --host 127.0.0.1 --port 4200',

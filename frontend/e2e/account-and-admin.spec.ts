@@ -520,10 +520,12 @@ test('buyer payment failure can be retried and the successful card payment keeps
   expect((await addressResponse).status()).toBe(201);
   await expect(page.getByRole('radio', { name: new RegExp(recipient) })).toBeChecked();
 
+  await page.getByRole('button', { name: 'Continue to payment' }).click();
   await page.getByLabel(/last four digits/i).fill('4242');
 
   const orderPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
   const firstPaymentPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/initiate'));
+  await page.getByRole('button', { name: 'Review order' }).click();
   await page.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
   const [orderResponse, firstPaymentResponse] = await Promise.all([orderPromise, firstPaymentPromise]);
   expect(orderResponse.status()).toBe(201);
@@ -589,6 +591,7 @@ for (const method of ['UPI', 'NetBanking'] as const) {
     await product.getByRole('button', { name: /Add .* to bag/ }).click();
     expect((await addResponse).ok()).toBeTruthy();
     await page.goto('/checkout');
+    await page.getByRole('button', { name: 'Continue to payment' }).click();
     await page.getByRole('radio', { name: method === 'UPI' ? 'UPI' : 'Net banking' }).check();
     if (method === 'UPI') {
       await page.getByLabel('UPI ID').fill('playwright@okaxis');
@@ -596,6 +599,7 @@ for (const method of ['UPI', 'NetBanking'] as const) {
 
     const orderPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
     const paymentPromise = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/payments/initiate'));
+    await page.getByRole('button', { name: 'Review order' }).click();
     await page.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
     const [orderResponse, paymentResponse] = await Promise.all([orderPromise, paymentPromise]);
     expect(orderResponse.status()).toBe(201);
@@ -635,10 +639,12 @@ test('buyer completes a COD order, sees the saved order, and cancels it', async 
   await page.goto('/checkout');
   await expect(page.getByRole('heading', { name: /Checkout/ })).toBeVisible();
   await expect(page.locator('input[name="selectedAddress"]:checked')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Continue to payment' }).click();
   await page.getByRole('radio', { name: 'Cash on delivery' }).check();
 
   const orderResponse = page.waitForResponse((response) =>
     response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  await page.getByRole('button', { name: 'Review order' }).click();
   await page.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
   const createdOrder = await orderResponse;
   expect(createdOrder.status(), await createdOrder.text()).toBeLessThan(400);
@@ -681,8 +687,10 @@ test('administrator reconciles cash for a delivered COD order', async ({ browser
   await product.getByRole('button', { name: /Add .* to bag/ }).click();
   expect((await addResponse).ok()).toBeTruthy();
   await buyerPage.goto('/checkout');
+  await buyerPage.getByRole('button', { name: 'Continue to payment' }).click();
   await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
   const orderResponsePromise = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  await buyerPage.getByRole('button', { name: 'Review order' }).click();
   await buyerPage.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
   const orderResponse = await orderResponsePromise;
   expect(orderResponse.ok(), await orderResponse.text()).toBeTruthy();
@@ -822,8 +830,10 @@ test('admin ships order with tracking details and customer sees tracking and not
   expect((await addResponse).ok()).toBeTruthy();
 
   await buyerPage.goto('/checkout');
+  await buyerPage.getByRole('button', { name: 'Continue to payment' }).click();
   await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
   const orderResponsePromise = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  await buyerPage.getByRole('button', { name: 'Review order' }).click();
   await buyerPage.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
   const orderResponse = await orderResponsePromise;
   expect(orderResponse.ok(), await orderResponse.text()).toBeTruthy();
@@ -908,10 +918,12 @@ test('admin creates coupon and buyer applies it on checkout for a discounted ord
   expect((await quoteResponse).status()).toBe(200);
   await expect(buyerPage.getByText(`Promo (${couponCode}):`)).toBeVisible();
 
+  await buyerPage.getByRole('button', { name: 'Continue to payment' }).click();
   await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
   const orderResponsePromise = buyerPage.waitForResponse(
     (response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders')
   );
+  await buyerPage.getByRole('button', { name: 'Review order' }).click();
   await buyerPage.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
   expect((await orderResponsePromise).status()).toBe(201);
 
@@ -933,8 +945,10 @@ test('buyer requests return on delivered order and admin completes restock and r
   expect((await addResponse).ok()).toBeTruthy();
 
   await buyerPage.goto('/checkout');
+  await buyerPage.getByRole('button', { name: 'Continue to payment' }).click();
   await buyerPage.getByRole('radio', { name: 'Cash on delivery' }).check();
   const orderResponsePromise = buyerPage.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/api/v1/orders'));
+  await buyerPage.getByRole('button', { name: 'Review order' }).click();
   await buyerPage.getByRole('button', { name: /Continue to secure payment|Place order/ }).click();
   const orderResponse = await orderResponsePromise;
   expect(orderResponse.status()).toBe(201);
